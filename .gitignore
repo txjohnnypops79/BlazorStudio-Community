@@ -20,6 +20,9 @@ mono_crash.*
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
+!docs/release/
+docs/release/*
+!docs/release/package-readme.md
 [Rr]eleases/
 x64/
 x86/
