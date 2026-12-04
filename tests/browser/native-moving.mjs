@@ -77,6 +77,8 @@ export async function checkNativeMoving(page, folder, evidenceDirectory) {
   await props.getByLabel('Layer · z-index', { exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(evidenceDirectory, 'native-position-size-layers.png') });
   await image.click();
+  // Selection travels through the server. Wait for the inspector before editing its fields.
+  await props.getByText(/^<img>/).waitFor();
   await props.getByLabel('Layer · z-index', { exact: true }).fill('8');
   await props.getByLabel('Layer · z-index', { exact: true }).press('Tab');
   await page.waitForFunction(() => document.querySelector('.native-canvas iframe')?.contentDocument?.querySelector('#asset-image')?.style.position === 'relative');
