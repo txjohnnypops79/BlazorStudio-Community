@@ -1,0 +1,190 @@
+@namespace BlazorStudio.Core
+@inject IWorkspaceService Workspace
+
+<div class="ws-welcome">
+    <div class="vs-start-window">
+        <header class="vs-start-titlebar">
+            <div><span class="vs-mark">FS</span><strong>Blazor Studio</strong><span>Start Window</span></div>
+            <button title="Continue to the designer" @onclick="ContinueDesigner">×</button>
+        </header>
+
+        @if (!creating)
+        {
+            <div class="vs-start-body">
+                <aside class="vs-get-started">
+                    <h1>Get started</h1>
+                    <button class="vs-start-command" @onclick="StartCreate">
+                        <span class="vs-command-icon">＋</span><span><strong>Create a new project</strong><small>Choose a project template</small></span>
+                    </button>
+                    <button class="vs-start-command" @onclick="OpenExistingAsync" disabled="@busy">
+                        <span class="vs-command-icon">↗</span><span><strong>Open a project or solution</strong><small>.slnx, .sln, or .csproj</small></span>
+                    </button>
+                    <button class="vs-start-command" @onclick="ContinueDesigner">
+                        <span class="vs-command-icon">▣</span><span><strong>Open the visual page designer</strong><small>Design a website and its Razor pages</small></span>
+                    </button>
+                    <button class="vs-continue-link" @onclick="ContinueDesigner">Continue without a solution</button>
+                </aside>
+
+                <section class="vs-recent">
+                    <div class="vs-section-heading"><h1>Open recent</h1><span>Projects and solutions</span></div>
+                    <div class="vs-recent-empty">
+                        <span class="vs-empty-icon">◇</span>
+                        <strong>No recent projects</strong>
+                        <p>Projects you open or create will appear here.</p>
+                    </div>
+
+                    @if (!Workspace.SupportsNativeDialogs)
+                    {
+                        <div class="vs-server-open">
+                            <label>Open from server workspace</label>
+                            <div><input @bind="openPath" @bind:event="oninput" aria-label="Solution or project path" placeholder="Path to .slnx, .sln, or .csproj" /><button @onclick="OpenPathAsync" disabled="@busy">Open</button></div>
+                            <small>Workspace root: @Workspace.DefaultProjectsDirectory</small>
+                        </div>
+                    }
+                </section>
+            </div>
+        }
+        else
+        {
+            <div class="vs-new-project">
+                <div class="vs-new-heading">
+                    <button @onclick="CancelCreate" disabled="@busy">←</button>
+                    <div><h1>Create a new project</h1><p>Select a project template.</p></div>
+                </div>
+
+                <div class="vs-template-toolbar">
+                    <input @bind="templateSearch" @bind:event="oninput" placeholder="Search for templates" />
+                    <select disabled><option>C#</option></select>
+                    <select disabled><option>All platforms</option></select>
+                    <select disabled><option>All project types</option></select>
+                </div>
+
+                <div class="vs-new-layout">
+                    <section class="vs-template-list">
+                        @foreach (var template in FilteredTemplates)
+                        {
+                            <button class="vs-template-row @(template.IsAvailable && request.Template == template.Kind ? "selected" : null)"
+                                    disabled="@(!template.IsAvailable || busy)" @onclick="() => SelectTemplate(template)">
+                                <span class="vs-template-icon">C#</span>
+                                <span><strong>@template.Name</strong><small>@template.Description</small></span>
+                                @if (!template.IsAvailable)
+                                {
+                                    <em>@template.AvailabilityNote</em>
+                                }
+                            </button>
+                        }
+                    </section>
+
+                    <section class="vs-configure">
+                        <h2>Configure your new project</h2>
+                        <label><span>Project name</span><input @bind="request.ProjectName" disabled="@busy" /></label>
+                        <label><span>Solution name</span><input @bind="request.SolutionName" disabled="@busy" /></label>
+                        <label><span>Location</span><div class="ws-input-action"><input @bind="request.DestinationDirectory" disabled="@busy" /><button @onclick="BrowseDestinationAsync" disabled="@(!Workspace.SupportsNativeDialogs || busy)">…</button></div></label>
+                        <div class="vs-config-grid">
+                            <label><span>Framework</span><select @bind="request.TargetFramework" disabled="@busy"><option>net10.0</option><option>net9.0</option><option>net8.0</option></select></label>
+                            <label>
+                                <span>Authentication</span>
+                                <select @bind="request.Authentication" disabled="@(!SupportsIndividual || busy)">
+                                    <option>None</option>
+                                    @if (SupportsIndividual)
+                                    {
+                                        <option>Individual</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <label class="ws-check"><input type="checkbox" @bind="request.IncludeSampleContent" disabled="@busy" /><span>Include template sample content</span></label>
+                        <label class="ws-check"><input type="checkbox" @bind="request.InitializeGit" disabled="@busy" /><span>Initialize a Git repository</span></label>
+                        <p class="vs-config-note">Database provider: None. Database tooling is planned for Phase 3.</p>
+                    </section>
+                </div>
+
+                <footer class="vs-new-actions">
+                    <span>@(busy ? "Creating solution with the .NET SDK…" : "Existing files are never overwritten.")</span>
+                    <button @onclick="CancelCreate" disabled="@busy">Cancel</button>
+                    <button class="primary" @onclick="CreateAsync" disabled="@busy">Create</button>
+                </footer>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="ws-error">
+                <strong>@error</strong>
+                @if (!string.IsNullOrWhiteSpace(details))
+                {
+                    <pre>@details</pre>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<WorkspaceSolution> Opened { get; set; }
+    [Parameter] public EventCallback ContinueDesigner { get; set; }
+
+    NewProjectRequest request = new();
+    bool creating;
+    bool busy;
+    string openPath = "";
+    string templateSearch = "";
+    string? error;
+    string? details;
+
+    bool SupportsIndividual => request.Template is ProjectTemplateKind.BlazorWebApp or ProjectTemplateKind.Mvc or ProjectTemplateKind.CleanArchitecture;
+    IEnumerable<ProjectTemplateDefinition> FilteredTemplates => Workspace.Templates.Where(t =>
+        string.IsNullOrWhiteSpace(templateSearch) ||
+        t.Name.Contains(templateSearch, StringComparison.OrdinalIgnoreCase) ||
+        t.Description.Contains(templateSearch, StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized() => request.DestinationDirectory = Workspace.DefaultProjectsDirectory;
+
+    void StartCreate() { creating = true; ClearError(); }
+    void CancelCreate() { creating = false; ClearError(); }
+    void SelectTemplate(ProjectTemplateDefinition template)
+    {
+        request.Template = template.Kind;
+        if (!SupportsIndividual) request.Authentication = "None";
+    }
+
+    async Task BrowseDestinationAsync()
+    {
+        var selected = await Workspace.ChooseDestinationAsync();
+        if (selected is not null) request.DestinationDirectory = selected;
+    }
+
+    async Task OpenExistingAsync()
+    {
+        ClearError();
+        if (!Workspace.SupportsNativeDialogs) return;
+        var selected = await Workspace.ChooseExistingAsync();
+        if (selected is not null) await OpenAsync(selected);
+    }
+
+    Task OpenPathAsync() => OpenAsync(openPath);
+
+    async Task OpenAsync(string path)
+    {
+        await ExecuteAsync(async () => await Opened.InvokeAsync(await Workspace.OpenAsync(path)));
+    }
+
+    async Task CreateAsync()
+    {
+        await ExecuteAsync(async () => await Opened.InvokeAsync(await Workspace.CreateAsync(request)));
+    }
+
+    async Task ExecuteAsync(Func<Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        ClearError();
+        try { await action(); }
+        catch (WorkspaceOperationException ex) { error = ex.Message; details = ex.Details; }
+        catch (OperationCanceledException) { error = "The operation was cancelled."; }
+        catch (Exception ex) { error = "The workspace operation failed."; details = ex.Message; }
+        finally { busy = false; }
+    }
+
+    void ClearError() { error = null; details = null; }
+}

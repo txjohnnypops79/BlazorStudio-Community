@@ -1,0 +1,3 @@
+@inject IWidgetGreeting Greeting
+<p>@Prefix: @Greeting.Message</p>
+@code { [Parameter] public string Prefix { get; set; } = "Service"; }

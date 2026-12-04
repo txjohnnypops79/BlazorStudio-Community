@@ -1,0 +1,91 @@
+@namespace BlazorStudio.Core
+
+<div class="st-group">Data Binding</div>
+@if (Control.Kind is not (ControlKind.Grid or ControlKind.DataList or ControlKind.Image))
+{
+    <label class="st-row">
+        <span>@(ComponentCapabilities.IsBoolean(Control.Kind) ? "Checked" : BindingCatalog.CanEdit(Control) || ComponentCapabilities.IsValueDisplay(Control.Kind) ? "Value" : "Text")</span>
+        <select value="@Control.Binding.Source" @onchange="SetSource">
+            <option value="">(not bound)</option>
+            @if (Control.Binding.Source.Length > 0 && !members.Any(m => m.Path == Control.Binding.Source && BindingCatalog.SupportsValue(Control, m)))
+            {
+                <option value="@Control.Binding.Source">@Control.Binding.Source (unavailable)</option>
+            }
+            @foreach (var member in members.Where(m => BindingCatalog.SupportsValue(Control, m)))
+            {
+                <option value="@member.Path">@member.Path (@member.Type)</option>
+            }
+        </select>
+    </label>
+    @if (BindingCatalog.CanEdit(Control) && Control.Binding.Source.Length > 0)
+    {
+        <label class="st-row"><span>Mode</span><select @bind="Control.Binding.Mode">
+            <option value="@BindingMode.OneWay">One way</option>
+            @if (members.Any(m => m.Path == Control.Binding.Source && m.Writable))
+            {
+                <option value="@BindingMode.TwoWay">Two way</option>
+            }
+        </select></label>
+    }
+}
+@if (Control.Kind is ControlKind.Grid or ControlKind.Dropdown or ControlKind.DataList)
+{
+    <label class="st-row"><span>Items</span><select value="@Control.Binding.CollectionSource" @onchange="SetCollection">
+        <option value="">(not bound)</option>
+        @if (Control.Binding.CollectionSource.Length > 0 && !members.Any(m => m.Path == Control.Binding.CollectionSource && BindingCatalog.SupportsCollection(Control, m)))
+        {
+            <option value="@Control.Binding.CollectionSource">@Control.Binding.CollectionSource (unavailable)</option>
+        }
+        @foreach (var member in members.Where(m => BindingCatalog.SupportsCollection(Control, m)))
+        {
+            <option value="@member.Path">@member.Path (@member.Type)</option>
+        }
+    </select></label>
+    @if (Control.Kind is ControlKind.Grid or ControlKind.DataList && Control.Binding.CollectionSource.Length > 0)
+    {
+        <button class="st-binding-columns" @onclick="GenerateColumns">Generate columns</button>
+    }
+}
+@if (Control.Kind == ControlKind.Image)
+{
+    <p class="st-hint">Image binding is not available yet.</p>
+}
+else
+{
+    <p class="st-binding-hint">Sources come from fields and properties in @(Project.Name).cs. Add your model in Code, then select a member here.</p>
+}
+@foreach (var error in BindingCatalog.Validate(Project, members).Where(e => e.Message.StartsWith(Control.Name + ":")))
+{
+    <p class="st-binding-error">@error.Message</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public PageDocument Project { get; set; } = default!;
+    [Parameter, EditorRequired] public FsControl Control { get; set; } = default!;
+    IReadOnlyList<BindingMember> members = [];
+    string? inspectedCode;
+    string? inspectedName;
+
+    protected override void OnParametersSet()
+    {
+        if (inspectedCode == Project.Code && inspectedName == Project.Name) return;
+        inspectedCode = Project.Code;
+        inspectedName = Project.Name;
+        members = BindingCatalog.Inspect(Project);
+    }
+
+    void SetSource(ChangeEventArgs e)
+    {
+        Control.Binding.Source = e.Value?.ToString() ?? "";
+        Control.Binding.Mode = BindingCatalog.CanEdit(Control) && members.Any(m => m.Path == Control.Binding.Source && m.Writable)
+            ? BindingMode.TwoWay : BindingMode.OneWay;
+    }
+
+    void SetCollection(ChangeEventArgs e) => Control.Binding.CollectionSource = e.Value?.ToString() ?? "";
+
+    void GenerateColumns()
+    {
+        var member = members.FirstOrDefault(m => m.Path == Control.Binding.CollectionSource);
+        if (member is not null) Control.Columns = member.Columns.ToList();
+    }
+}

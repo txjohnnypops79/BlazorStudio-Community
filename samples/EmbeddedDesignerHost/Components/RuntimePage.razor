@@ -1,0 +1,15 @@
+@page "/forms/run/{Id:guid}"
+@page "/forms/run/{Id:guid}/{ResponseId:guid}"
+@using BlazorStudio.Forms
+@inject NavigationManager Navigation
+<FormShell>
+    <header class="host-header"><div><small>PUBLISHED FORM · SERVER VALIDATED</small><h1>Complete a form</h1></div><a href="@("/forms/designer/" + Id)">Designer</a></header>
+    <section class="host-content"><FormRuntime FormId="Id" ResponseId="ResponseId" ResponseSaved="Saved" NavigateRequested="url => Navigation.NavigateTo(url)" /></section>
+    <footer class="host-status">@message @if (responseId is { } response) { <a href="@($"/forms/run/{Id}/{response}")">Reopen my saved response</a> }</footer>
+</FormShell>
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [Parameter] public Guid? ResponseId { get; set; }
+    Guid? responseId; string message = "Tenant identity and permissions are resolved on the server.";
+    void Saved(FormResponse response) { responseId = response.Id; message = response.State == ResponseState.Submitted ? "Submission stored with its published version and audit identity." : "Response draft saved separately from the form definition."; }
+}

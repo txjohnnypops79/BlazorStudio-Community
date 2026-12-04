@@ -1,0 +1,38 @@
+@namespace BlazorStudio.Designer
+@using System.Text.Json
+<div class="emb-parameter"><label>@Parameter.Name (@Parameter.Kind)</label>
+    @if (Parameter.Kind == DesignerValueKind.Unsupported) { <small>This parameter requires host configuration.</small> }
+    else
+    {
+        @if (Parameter.Nullable && !Parameter.Required) { <label><input type="checkbox" aria-label="@("Set " + Parameter.Name + " to null")" @bind="isNull" /> Null</label> }
+        @if (!isNull)
+        {
+            @if (Parameter.Kind == DesignerValueKind.Boolean) { <select aria-label="@Parameter.Name" @bind="text"><option value="true">True</option><option value="false">False</option></select> }
+            else if (Parameter.Kind == DesignerValueKind.Enum) { <select aria-label="@Parameter.Name" @bind="text">@foreach (var option in Parameter.EnumValues) { <option>@option</option> }</select> }
+            else { <input aria-label="@Parameter.Name" type="@(Parameter.Kind is DesignerValueKind.Integer or DesignerValueKind.Decimal ? "number" : "text")" step="@(Parameter.Kind == DesignerValueKind.Integer ? "1" : "any")" @bind="text" @bind:event="oninput" /> }
+        }
+        <button @onclick="ApplyAsync">Apply @Parameter.Name</button><small role="alert">@error</small>
+    }
+</div>
+@code {
+    [Parameter, EditorRequired] public DesignerParameterDefinition Parameter { get; set; } = default!;
+    [Parameter] public JsonElement Value { get; set; }
+    [Parameter] public EventCallback<JsonElement> Changed { get; set; }
+    string text = "", error = "", observed = ""; bool isNull;
+    protected override void OnParametersSet()
+    {
+        var signature = Value.ValueKind == JsonValueKind.Undefined ? "" : Value.GetRawText(); if (signature == observed) return; observed = signature;
+        var missing = Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined;
+        isNull = Parameter.Nullable && !Parameter.Required && missing;
+        text = missing ? Parameter.Kind switch { DesignerValueKind.Boolean => "false", DesignerValueKind.Integer or DesignerValueKind.Decimal => "0", DesignerValueKind.Enum => Parameter.EnumValues.FirstOrDefault() ?? "", _ => "" } : Value.ValueKind == JsonValueKind.String ? Value.GetString() ?? "" : Value.GetRawText();
+    }
+    async Task ApplyAsync()
+    {
+        try
+        {
+            JsonElement result = isNull ? DesignerValues.Json(null) : Parameter.Kind switch { DesignerValueKind.String or DesignerValueKind.Enum => DesignerValues.Json(text), DesignerValueKind.Boolean => DesignerValues.Json(bool.Parse(text)), DesignerValueKind.Integer => DesignerValues.Json(int.Parse(text, System.Globalization.CultureInfo.InvariantCulture)), DesignerValueKind.Decimal => DesignerValues.Json(decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture)), _ => throw new InvalidDataException("Unsupported value") };
+            DesignerValues.Validate(Parameter, result); error = ""; await Changed.InvokeAsync(result);
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException or InvalidDataException) { error = "Enter a valid value within the host's constraints."; }
+    }
+}

@@ -1,0 +1,40 @@
+@namespace BlazorStudio.Forms
+@using System.Globalization
+@using System.Text.Json
+
+<div class="form-field">
+    <label for="@Id">@Field.Label @if (Field.Rules.Any(r => r.Kind == FormRuleKind.Required)) { <span aria-hidden="true">*</span> }</label>
+    @if (Field.Type == FormFieldType.Boolean)
+    { <input id="@Id" type="checkbox" checked="@(Value.ValueKind == JsonValueKind.True)" disabled="@Disabled" @onchange="e => Changed.InvokeAsync(JsonSerializer.SerializeToElement(e.Value is true))" aria-invalid="@HasErrors.ToString().ToLowerInvariant()" aria-describedby="@(Id + "-errors")" /> }
+    else if (Field.Type is FormFieldType.Choice or FormFieldType.TextCollection)
+    {
+        <select id="@Id" multiple="@(Field.Type == FormFieldType.TextCollection)" disabled="@Disabled" @onchange="ChoiceChanged" aria-invalid="@HasErrors.ToString().ToLowerInvariant()" aria-describedby="@(Id + "-errors")">
+            @if (Field.Type == FormFieldType.Choice) { <option value="" selected="@string.IsNullOrEmpty(Text)">Choose…</option> }
+            @foreach (var choice in Choices) { <option value="@choice.Value" selected="@(Field.Type == FormFieldType.Choice ? Text == choice.Value : Selected.Contains(choice.Value))">@choice.Label</option> }
+        </select>
+    }
+    else
+    { <input id="@Id" type="@(Field.Type == FormFieldType.Date ? "date" : Field.Type is FormFieldType.Integer or FormFieldType.Decimal ? "number" : "text")" step="@(Field.Type == FormFieldType.Integer ? "1" : "any")" value="@Text" maxlength="2000" disabled="@Disabled" @oninput="InputChanged" aria-invalid="@HasErrors.ToString().ToLowerInvariant()" aria-describedby="@(Id + "-errors")" /> }
+    <div id="@(Id + "-errors")" role="status">@foreach (var issue in Issues.Where(i => i.Field == Field.Key)) { <small>@issue.Message</small> }</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FormField Field { get; set; } = default!;
+    [Parameter] public string Id { get; set; } = "";
+    [Parameter] public JsonElement Value { get; set; }
+    [Parameter] public IReadOnlyList<FormOption> Choices { get; set; } = [];
+    [Parameter] public IReadOnlyList<FormIssue> Issues { get; set; } = [];
+    [Parameter] public EventCallback<JsonElement> Changed { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    string Text => Value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? "" : Value.ToString();
+    string[] Selected => Value.ValueKind == JsonValueKind.Array ? Value.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!).ToArray() : [];
+    bool HasErrors => Issues.Any(i => i.Field == Field.Key);
+    Task ChoiceChanged(ChangeEventArgs e) => Changed.InvokeAsync(Field.Type == FormFieldType.TextCollection ? JsonSerializer.SerializeToElement(e.Value is string[] values ? values : Array.Empty<string>()) : JsonSerializer.SerializeToElement(string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value.ToString()));
+    Task InputChanged(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString() ?? "";
+        object? value = text.Length == 0 ? null : Field.Type == FormFieldType.Integer && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer) ? integer :
+            Field.Type == FormFieldType.Decimal && decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) ? number : text;
+        return Changed.InvokeAsync(JsonSerializer.SerializeToElement(value));
+    }
+}

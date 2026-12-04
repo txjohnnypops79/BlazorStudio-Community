@@ -1,0 +1,48 @@
+@namespace BlazorStudio.Core.Runtime
+@* Tab state belongs to this renderer instance. *@
+
+<div class="fs-tabs" style="@C.ResponsiveStyle">
+    <div class="fs-tab-strip" role="tablist" aria-label="@C.Name">
+        @foreach (var tab in Tabs)
+        {
+            <button @ref="tabElements[tab.Id]" id="@(DomIdPrefix + "tab-" + tab.Id)" role="tab" aria-selected="@((tab.Id == Active?.Id).ToString().ToLowerInvariant())" aria-controls="@(DomIdPrefix + "panel-" + tab.Id)"
+                    tabindex="@(tab.Id == Active?.Id ? 0 : -1)" data-select-id="@(Design ? tab.Id : null)"
+                    @onkeydown="e => MoveByKeyboard(e, tab.Id)" @onclick="() => selectedId = tab.Id">@tab.Text</button>
+        }
+    </div>
+    @if (Active is { } active)
+    {
+        <div id="@(DomIdPrefix + "panel-" + active.Id)" class="fs-page-layout fs-tab-panel" role="tabpanel" aria-labelledby="@(DomIdPrefix + "tab-" + active.Id)" data-drop-parent="@(Design ? active.Id : null)">
+            <PageControlTree Controls="Controls" ParentId="@active.Id" Design="Design" SelectedId="@SelectedId" OnEvent="OnEvent" OnInput="OnInput" OnNavigate="OnNavigate" ContextMenu="ContextMenu" DomIdPrefix="@DomIdPrefix" ControlTemplate="ControlTemplate" HasTemplate="HasTemplate" />
+            @if (Design && !Controls.Any(c => c.ParentId == active.Id)) { <div class="st-page-drop-hint">Drop components into this tab</div> }
+        </div>
+    }
+    else if (Design) { <div class="st-page-drop-hint">Add a Tab page inside this Tabs component</div> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FsControl C { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<FsControl> Controls { get; set; } = default!;
+    [Parameter] public bool Design { get; set; }
+    [Parameter] public string DomIdPrefix { get; set; } = "";
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public Func<string?, Task>? OnEvent { get; set; }
+    [Parameter] public Func<FsControl, Task>? OnInput { get; set; }
+    [Parameter] public Func<string, Task>? OnNavigate { get; set; }
+    [Parameter] public EventCallback<FsControl> ContextMenu { get; set; }
+    [Parameter] public Func<FsControl, bool>? HasTemplate { get; set; }
+    [Parameter] public RenderFragment<DesignerControlContext>? ControlTemplate { get; set; }
+    string? selectedId;
+    readonly Dictionary<string, ElementReference> tabElements = new();
+    List<FsControl> Tabs => Controls.Where(c => c.ParentId == C.Id && c.Kind == ControlKind.TabPage).ToList();
+    FsControl? Active => Tabs.FirstOrDefault(t => t.Id == selectedId) ?? Tabs.FirstOrDefault();
+    async Task MoveByKeyboard(KeyboardEventArgs e, string id)
+    {
+        var tabs = Tabs;
+        var index = tabs.FindIndex(t => t.Id == id);
+        var next = e.Key switch { "ArrowRight" => (index + 1) % tabs.Count, "ArrowLeft" => (index + tabs.Count - 1) % tabs.Count, "Home" => 0, "End" => tabs.Count - 1, _ => -1 };
+        if (next < 0) return;
+        selectedId = tabs[next].Id;
+        if (tabElements.TryGetValue(selectedId, out var element)) await element.FocusAsync();
+    }
+}

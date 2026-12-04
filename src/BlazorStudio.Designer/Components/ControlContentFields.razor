@@ -1,0 +1,59 @@
+@namespace BlazorStudio.Designer
+
+@if (HasText)
+{ <label class="st-row"><span>Text</span><input data-property="text" @bind="Control.Text" @bind:event="oninput" /></label> }
+@if (ComponentCapabilities.IsValueInput(Control.Kind) || Control.Kind is ControlKind.Progress or ControlKind.StatCard or ControlKind.Dialog)
+{ <label class="st-row"><span>Value</span><input type="@ValueType" value="@Control.Value" @oninput="e => Control.Value = e.Value?.ToString() ?? string.Empty" /></label> }
+@if (ComponentCapabilities.IsValueInput(Control.Kind) && Control.Kind is not (ControlKind.Dropdown or ControlKind.RadioGroup or ControlKind.DatePicker or ControlKind.RangeInput or ControlKind.ColorPicker))
+{ <label class="st-row"><span>Placeholder</span><input @bind="Control.Placeholder" @bind:event="oninput" /></label> }
+@if (ComponentCapabilities.IsBoolean(Control.Kind))
+{ <label class="st-row"><span>Checked</span><input type="checkbox" @bind="Control.Checked" /></label> }
+@if (Control.Kind == ControlKind.Image)
+{
+    <label class="st-row"><span>Source (src)</span><input @bind="Control.Src" placeholder="https://… or project web path" /></label>
+    <label class="st-row"><span>Alternative text (alt)</span><input @bind="Control.Text" /></label>
+}
+@if (Control.Kind == ControlKind.NavLink)
+{ <label class="st-row"><span>Link (href)</span><input @bind="Control.Href" placeholder="/inventory" /></label> }
+@if (Control.Kind is ControlKind.NumberInput or ControlKind.RangeInput)
+{
+    <label class="st-row"><span>Minimum</span><input type="number" step="any" @bind="Control.Minimum" /></label>
+    <label class="st-row"><span>Maximum</span><input type="number" step="any" @bind="Control.Maximum" /></label>
+    <label class="st-row"><span>Step</span><input type="number" step="any" @bind="Control.Step" /></label>
+}
+@if (Control.Kind is ControlKind.Dropdown or ControlKind.RadioGroup or ControlKind.ButtonGroup or ControlKind.Breadcrumbs or ControlKind.DataList or ControlKind.BarChart)
+{
+    <label class="st-row"><span>Items</span><textarea rows="3" value="@string.Join("\n", Control.Items)" @onchange="e => Control.Items = Lines(e.Value)"></textarea></label>
+    @if (Control.Kind == ControlKind.Breadcrumbs) { <small>One link per line, written as Label|/route.</small> }
+    @if (Control.Kind == ControlKind.BarChart) { <small>One bar per line, written as Label|value (0–100).</small> }
+}
+@if (Control.Kind is ControlKind.Grid or ControlKind.DataList)
+{ <label class="st-row"><span>Data columns</span><input value="@string.Join(", ", Control.Columns)" @onchange="e => Control.Columns = (e.Value?.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()" /></label> }
+@if (Control.Kind == ControlKind.Carousel)
+{
+    @foreach (var slide in Control.Slides)
+    {
+        <div @key="slide">
+            <label class="st-row"><span>Slide title</span><input @bind="slide.Title" /></label>
+            <label class="st-row"><span>Slide image</span><input @bind="slide.ImageUrl" /></label>
+            <label class="st-row"><span>Caption</span><textarea @bind="slide.Description"></textarea></label>
+            <button @onclick="() => Control.Slides.Remove(slide)">Remove slide</button>
+        </div>
+    }
+    <button @onclick='() => Control.Slides.Add(new() { Title = "New slide" })'>Add slide</button>
+}
+@if (Control.Kind is ControlKind.Container or ControlKind.Row or ControlKind.Column or ControlKind.Card or ControlKind.Header or ControlKind.Footer or ControlKind.Section or ControlKind.Sidebar or ControlKind.Navbar or ControlKind.Tabs or ControlKind.Accordion)
+{ <small>Select child controls on the canvas to edit their content.</small> }
+
+@code {
+    [Parameter, EditorRequired] public FsControl Control { get; set; } = default!;
+    bool HasText => Control.Kind is ControlKind.Button or ControlKind.Label or ControlKind.CheckBox or ControlKind.Panel or ControlKind.Heading or ControlKind.Paragraph or ControlKind.NavLink
+        or ControlKind.Toggle or ControlKind.TabPage or ControlKind.AccordionItem or ControlKind.Alert or ControlKind.Badge or ControlKind.Spinner or ControlKind.Dialog or ControlKind.StatCard or ControlKind.FilePicker
+        or ControlKind.Container or ControlKind.Row or ControlKind.Column or ControlKind.Card;
+    string ValueType => Control.Kind switch
+    {
+        ControlKind.NumberInput or ControlKind.RangeInput or ControlKind.Progress => "number",
+        ControlKind.DatePicker => "date", ControlKind.ColorPicker => "color", _ => "text"
+    };
+    static List<string> Lines(object? value) => (value?.ToString() ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+}

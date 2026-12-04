@@ -1,0 +1,7 @@
+.form-field { display:grid; gap:5px; padding:4px 0; min-width:0; }
+.form-field label { color:#66758a; font:600 10px/1.5 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.05em; }
+.form-field label span,.form-field small { color:#ad4d2a; }
+.form-field input:not([type=checkbox]),.form-field select { box-sizing:border-box; min-height:34px; width:100%; padding:6px 9px; border:1px solid #dce3ec; border-radius:5px; background:white; color:#2b3d55; font:13px system-ui,sans-serif; }
+.form-field input[type=checkbox] { justify-self:start; width:16px; height:16px; accent-color:#246cc5; }
+.form-field [aria-invalid=true] { border-color:#d1784d; }
+.form-field small { display:block; font:12px/1.4 system-ui,sans-serif; }

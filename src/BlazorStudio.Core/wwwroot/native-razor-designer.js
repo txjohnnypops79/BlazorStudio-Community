@@ -1,0 +1,381 @@
+const instances = new WeakMap();
+export function mount(root, frame, dotnet) {
+    dispose(root);
+    const state = { root, frame, dotnet, stopped: false, abort: new AbortController(), inner: null, token: crypto.randomUUID(), selected: null, ids: [] };
+    state.call = (method, ...args) => { if (!state.stopped) state.dotnet.invokeMethodAsync(method, ...args).catch(error => { if (!state.stopped) console.error('Source designer action failed:', error); }); };
+    instances.set(root, state);
+    root.addEventListener('dragstart', event => {
+        const item = event.target.closest('[data-native-tag]');
+        if (item && !item.disabled) event.dataTransfer.setData('application/x-native-razor', JSON.stringify({ token: state.token, tag: item.dataset.nativeTag }));
+    }, { signal: state.abort.signal });
+    frame.addEventListener('load', () => attach(state), { signal: state.abort.signal });
+}
+function attach(state) {
+    state.inner?.abort();
+    state.inner = new AbortController();
+    const doc = state.frame.contentDocument;
+    if (!doc) return;
+    const listen = (name, callback) => doc.addEventListener(name, callback, { signal: state.inner.signal });
+    const canvas = state.frame.parentElement;
+    const panning = () => canvas?.dataset.pan === 'true';
+    const busy = () => rootBusy(state);
+    let pan;
+    listen('pointerdown', event => {
+        if (!panning() || event.button !== 0 || !event.isPrimary) return;
+        const targets = [];
+        // Scroll the panel under the pointer first (for example an open modal).
+        // When it reaches its edge, pass the remaining distance to the canvas.
+        for (let node = event.target; node && node !== doc.documentElement; node = node.parentElement) {
+            const style = doc.defaultView.getComputedStyle(node);
+            if ([style.overflowY, style.overflowX].some(value => ['auto', 'scroll'].includes(value))) targets.push(node);
+        }
+        if (doc.scrollingElement && !targets.includes(doc.scrollingElement)) targets.push(doc.scrollingElement);
+        targets.push(canvas);
+        pan = { targets, x: event.screenX, y: event.screenY, pointer: event.pointerId };
+        doc.documentElement.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+    listen('pointermove', event => {
+        if (pan?.pointer !== event.pointerId) return;
+        let dx = pan.x - event.screenX, dy = pan.y - event.screenY;
+        pan.x = event.screenX;
+        pan.y = event.screenY;
+        for (const target of pan.targets) {
+            const x = target.scrollLeft, y = target.scrollTop;
+            target.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+            dx -= target.scrollLeft - x;
+            dy -= target.scrollTop - y;
+            if (!dx && !dy) break;
+        }
+    });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
+        listen(name, () => { pan = null; });
+    // A preview label or a skeleton cell has no source span. Do not redirect a
+    // click or drop there to an editable ancestor outside its component.
+    const targetOf = target => target.closest('[data-native-id], [data-native-boundary], .native-readonly');
+    let dropTarget;
+    let moving, suppressClick = false, pointerSelected = false;
+    const notifySelection = () => {
+        applySelection(state);
+        if (state.ids.length > 1) state.call('SelectManyNative', state.ids);
+        else state.call('SelectNative', state.selected);
+    };
+    const choose = (id, toggle = false, keepGroup = false) => {
+        if (toggle && id) state.ids = state.ids.includes(id) ? state.ids.filter(value => value !== id) : [...state.ids, id].slice(0, 200);
+        else if (!keepGroup || !state.ids.includes(id)) state.ids = id ? [id] : [];
+        state.selected = state.ids.at(-1) ?? null;
+        notifySelection();
+    };
+    const focusCanvas = () => {
+        state.frame.focus?.();
+        if (doc.body) { doc.body.tabIndex = -1; doc.body.focus?.({ preventScroll: true }); }
+    };
+    const clearDrop = () => {
+        if (dropTarget) delete dropTarget.dataset.nativeDrop;
+        dropTarget = null;
+    };
+    const dropLocation = event => {
+        const item = targetOf(event.target);
+        if (!item?.dataset.nativeId) return { item, parent: null, before: null };
+        const bounds = item.getBoundingClientRect();
+        // Text and inputs cannot contain another control. Dropping on them
+        // reorders before them. A container's top edge offers the same action;
+        // its middle still accepts children. Shift keeps the original shortcut.
+        const topEdge = event.clientY >= bounds.top && event.clientY < bounds.top + Math.min(14, bounds.height / 4);
+        const before = event.shiftKey || item.dataset.nativeContainer !== 'true' || topEdge;
+        return { item, parent: before ? item.parentElement?.closest('[data-native-id]') : item, before: before ? item : null };
+    };
+    const showDrop = location => {
+        clearDrop();
+        if (location.item?.dataset.nativeId) {
+            dropTarget = location.item;
+            dropTarget.dataset.nativeDrop = location.before ? 'before' : 'inside';
+        }
+    };
+    const moveTo = (id, location) => {
+        if (location.item && !location.item.dataset.nativeId) state.call('UnsupportedDrop');
+        else if (state.ids.length > 1) state.call('MoveSelectionNative', state.ids, location.parent?.dataset.nativeId ?? null, location.before?.dataset.nativeId ?? null);
+        else state.call('DropNative', id, location.parent?.dataset.nativeId ?? null, location.before?.dataset.nativeId ?? null, null);
+    };
+    const directions = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
+    if (doc.createElement) {
+        const handles = doc.createElement('div');
+        handles.className = 'native-resize-handles';
+        for (const [name, [x, y]] of Object.entries(directions)) {
+            const handle = doc.createElement('span');
+            handle.dataset.nativeResize = name;
+            handle.title = 'Resize ' + name.toUpperCase();
+            handle.style.cssText = `left:${(x + 1) * 50}%;top:${(y + 1) * 50}%;cursor:${name}-resize`;
+            handles.appendChild(handle);
+        }
+        const moveHandle = doc.createElement('span');
+        moveHandle.dataset.nativeMove = 'true';
+        moveHandle.textContent = 'Move';
+        moveHandle.title = 'Drag the selected control';
+        handles.appendChild(moveHandle);
+        doc.body.appendChild(handles);
+        state.updateHandles = () => {
+            if (!doc.defaultView || doc !== state.frame.contentDocument) return;
+            const selected = doc.querySelector(`[data-native-id="${state.selected}"]`);
+            handles.hidden = !selected || panning() || selected.classList.contains('native-component') || selected.hasAttribute('data-native-layout-locked');
+            if (handles.hidden) return;
+            const box = selected.getBoundingClientRect();
+            handles.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+            const positioned = ['absolute', 'fixed'].includes(doc.defaultView.getComputedStyle(selected).position);
+            for (const handle of handles.children) {
+                if (!handle.dataset.nativeResize) continue;
+                const [x, y] = directions[handle.dataset.nativeResize];
+                handle.hidden = state.ids.length > 1 || !positioned && (x < 0 || y < 0);
+            }
+        };
+        // Capture scroll events from contained panels as well as the page.
+        doc.addEventListener('scroll', state.updateHandles, { capture: true, signal: state.inner.signal });
+        doc.defaultView.addEventListener('resize', state.updateHandles, { signal: state.inner.signal });
+    }
+    // Moving existing controls uses pointer events. Browser-native HTML dragging
+    // is inconsistent for images/inputs inside sandboxed editing frames.
+    listen('pointerdown', event => {
+        suppressClick = false;
+        if (panning() || busy() || event.button !== 0 || !event.isPrimary) return;
+        const resize = event.target.closest('[data-native-resize]')?.dataset.nativeResize;
+        const selectedHandle = resize || event.target.closest('[data-native-move]');
+        const item = selectedHandle ? doc.querySelector(`[data-native-id="${state.selected}"]`) : targetOf(event.target);
+        if (!item?.dataset.nativeId) return;
+        event.preventDefault();
+        focusCanvas();
+        pointerSelected = true;
+        if (event.ctrlKey || event.metaKey || event.shiftKey) { choose(item.dataset.nativeId, true); moving = null; return; }
+        choose(item.dataset.nativeId, false, true);
+        const style = doc.defaultView.getComputedStyle(item);
+        const positioned = ['absolute', 'fixed'].includes(style.position);
+        const px = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
+        moving = { item, id: item.dataset.nativeId, pointer: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, positioned, resize,
+            width: px(style.width, item.offsetWidth), height: px(style.height, item.offsetHeight),
+            originalWidth: item.style.width, originalHeight: item.style.height,
+            inline: style.display === 'inline', originalDisplay: item.style.display,
+            right: px(style.right, null), bottom: px(style.bottom, null),
+            left: px(style.left, item.offsetLeft - (Number.parseFloat(style.marginLeft) || 0)),
+            top: px(style.top, item.offsetTop - (Number.parseFloat(style.marginTop) || 0)) };
+        if (state.ids.length > 1 && positioned) {
+            try { moving.group = positionedBoxes(state, state.ids); }
+            catch (error) { moving = null; state.call('DesignerNotice', error.message); }
+        }
+    });
+    const delta = event => {
+        let dx = event.clientX - moving.x, dy = event.clientY - moving.y;
+        const grid = event.altKey ? 0 : Number(state.root.dataset?.snap) || 0;
+        if (moving.resize) {
+            const [x, y] = directions[moving.resize];
+            if (x) dx = (Math.max(1, snapValue(moving.width + x * dx, grid)) - moving.width) / x;
+            if (y) dy = (Math.max(1, snapValue(moving.height + y * dy, grid)) - moving.height) / y;
+        } else if (moving.positioned) {
+            dx = snapValue(moving.left + dx, grid) - moving.left;
+            dy = snapValue(moving.top + dy, grid) - moving.top;
+        }
+        return { dx, dy };
+    };
+    listen('pointermove', event => {
+        if (moving?.pointer !== event.pointerId || panning()) return;
+        if (!moving.dragging && Math.hypot(event.clientX - moving.x, event.clientY - moving.y) < 5) return;
+        const { dx, dy } = delta(event);
+        if (!moving.dragging) {
+            moving.dragging = true;
+            doc.documentElement.setPointerCapture(event.pointerId);
+            moving.originalTransform = moving.item.style.transform;
+        }
+        event.preventDefault();
+        if (moving.resize) {
+            const [x, y] = directions[moving.resize];
+            if (moving.inline) moving.item.style.display = 'inline-block';
+            moving.item.style.width = `${Math.max(1, moving.width + x * dx)}px`;
+            moving.item.style.height = `${Math.max(1, moving.height + y * dy)}px`;
+            if (moving.positioned) moving.item.style.transform = `translate(${x < 0 ? Math.min(dx, moving.width - 1) : 0}px, ${y < 0 ? Math.min(dy, moving.height - 1) : 0}px) ${moving.originalTransform}`;
+            state.updateHandles?.();
+        } else if (moving.group) {
+            for (const box of moving.group) box.item.style.transform = `translate(${dx}px, ${dy}px) ${box.transform}`;
+            state.updateHandles?.();
+        } else if (moving.positioned) {
+            moving.item.style.transform = `translate(${dx}px, ${dy}px) ${moving.originalTransform}`;
+            state.updateHandles?.();
+        } else {
+            const target = doc.elementFromPoint(event.clientX, event.clientY);
+            if (target) showDrop(dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }));
+        }
+    });
+    const stopMoving = (event, commit) => {
+        if (moving?.pointer !== event.pointerId) return;
+        const { dx, dy } = delta(event);
+        const gesture = moving;
+        moving = null;
+        clearDrop();
+        if (!gesture.dragging) {
+            // Keep the group while a drag is possible; a plain click selects
+            // just this control once we know the pointer did not move.
+            if (state.ids.length > 1) choose(gesture.id);
+            return;
+        }
+        suppressClick = true;
+        gesture.item.style.transform = gesture.originalTransform;
+        gesture.item.style.width = gesture.originalWidth;
+        gesture.item.style.height = gesture.originalHeight;
+        gesture.item.style.display = gesture.originalDisplay;
+        if (gesture.group) for (const box of gesture.group) box.item.style.transform = box.transform;
+        state.updateHandles?.();
+        if (doc.documentElement.hasPointerCapture(event.pointerId)) doc.documentElement.releasePointerCapture(event.pointerId);
+        if (!commit || panning()) return;
+        if (gesture.resize) {
+            const [x, y] = directions[gesture.resize];
+            state.call('ResizeNative', gesture.id, Math.max(1, gesture.width + x * dx), Math.max(1, gesture.height + y * dy),
+                gesture.positioned ? gesture.left + (x < 0 ? Math.min(dx, gesture.width - 1) : 0) : null,
+                gesture.positioned ? gesture.top + (y < 0 ? Math.min(dy, gesture.height - 1) : 0) : null, gesture.inline);
+        } else if (gesture.group) state.call('LayoutSelectionNative', gesture.group.map(box => placement(box, dx, dy)));
+        else if (gesture.positioned) state.call('PositionNative', gesture.id, gesture.left + dx, gesture.top + dy,
+            gesture.right === null ? null : gesture.right - dx, gesture.bottom === null ? null : gesture.bottom - dy);
+        else {
+            const target = doc.elementFromPoint(event.clientX, event.clientY);
+            if (target) moveTo(gesture.id, dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }));
+        }
+    };
+    listen('pointerup', event => stopMoving(event, true));
+    listen('pointercancel', event => stopMoving(event, false));
+    listen('lostpointercapture', event => stopMoving(event, false));
+    listen('click', event => {
+        if (suppressClick || pointerSelected) { suppressClick = false; pointerSelected = false; event.preventDefault(); return; }
+        if (event.target.closest('[data-native-resize], [data-native-move]')) { event.preventDefault(); return; }
+        if (panning() || busy()) { event.preventDefault(); return; }
+        if (event.target.hasAttribute?.('data-native-disclosure')) return;
+        event.preventDefault();
+        const item = targetOf(event.target);
+        focusCanvas();
+        choose(item?.dataset.nativeId ?? null, event.ctrlKey || event.metaKey || event.shiftKey);
+    });
+    listen('dblclick', event => { event.preventDefault(); const item = targetOf(event.target); if (!panning() && item?.dataset.nativeId) state.call('DoubleClickNative', item.dataset.nativeId); });
+    listen('submit', event => event.preventDefault());
+    listen('dragstart', event => {
+        if (moving) { event.preventDefault(); return; }
+        if (panning()) { event.preventDefault(); return; }
+        const item = targetOf(event.target);
+        if (item?.dataset.nativeId) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('application/x-native-razor', JSON.stringify({ token: state.token, id: item.dataset.nativeId }));
+        }
+    });
+    listen('dragover', event => {
+        clearDrop();
+        if (panning() || ![...event.dataTransfer.types].includes('application/x-native-razor')) return;
+        event.preventDefault();
+        const location = dropLocation(event);
+        showDrop(location);
+    });
+    listen('dragend', clearDrop);
+    listen('dragleave', event => { if (event.relatedTarget?.ownerDocument !== doc) clearDrop(); });
+    listen('drop', event => {
+        event.preventDefault();
+        clearDrop();
+        if (panning()) return;
+        let payload;
+        try { payload = JSON.parse(event.dataTransfer.getData('application/x-native-razor')); } catch { return; }
+        if (payload.token !== state.token) return;
+        const { item, parent, before } = dropLocation(event);
+        if (item && !item.dataset.nativeId) {
+            state.call('UnsupportedDrop');
+            return;
+        }
+        state.call('DropNative', payload.id ?? null, parent?.dataset.nativeId ?? null, before?.dataset.nativeId ?? null, payload.tag ?? null);
+    });
+    listen('keydown', event => {
+        if (panning() || busy()) return;
+        if (event.key === 'Escape') { choose(null); event.preventDefault(); return; }
+        if (event.key === 'Delete' && state.selected) { event.preventDefault(); state.call('DeleteNative'); }
+    });
+    for (const item of doc.querySelectorAll('[data-native-id]')) item.draggable = false;
+    applySelection(state);
+}
+export function render(root, html, selected, ids) {
+    const state = instances.get(root);
+    if (!state) return;
+    // srcdoc navigation replaces the document asynchronously. Stop using the
+    // old document now, rather than waiting for the next frame load event.
+    state.inner?.abort();
+    state.updateHandles = null;
+    state.selected = selected;
+    state.ids = ids ?? (selected ? [selected] : []);
+    state.frame.srcdoc = html;
+}
+export function select(root, selected, ids) { const state = instances.get(root); if (state) { state.selected = selected; state.ids = ids ?? (selected ? [selected] : []); applySelection(state); } }
+function rootBusy(state) { return state.root.getAttribute?.('aria-busy') === 'true'; }
+function applySelection(state) {
+    const doc = state.frame.contentDocument;
+    doc?.documentElement?.toggleAttribute('data-studio-pan', state.frame.parentElement?.dataset.pan === 'true');
+    for (const item of doc?.querySelectorAll('[data-native-id]') ?? []) item.toggleAttribute('data-native-selected', state.ids.includes(item.dataset.nativeId));
+    state.updateHandles?.();
+}
+export function snapValue(value, grid) { return grid > 0 ? Math.round(value / grid) * grid : value; }
+export function reveal(root, id) {
+    const state = instances.get(root), doc = state?.frame.contentDocument;
+    const item = doc?.querySelector(`[data-native-id="${id}"]`);
+    if (!item || !item.getClientRects().length) return false;
+    item.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    state.updateHandles?.();
+    return true;
+}
+function positionedBoxes(state, ids) {
+    const doc = state.frame.contentDocument;
+    const boxes = ids.map(id => {
+        const item = doc.querySelector(`[data-native-id="${id}"]`);
+        if (!item || item.hasAttribute('data-native-layout-locked') || item.classList.contains('native-component')) throw new Error('Choose editable HTML controls with literal layout styles.');
+        const style = doc.defaultView.getComputedStyle(item);
+        if (!['absolute', 'fixed'].includes(style.position)) throw new Error('Choose Absolute or Fixed positioning for all controls before aligning or moving them as a positioned group. Flow groups can still be reordered or deleted.');
+        for (let ancestor = item; ancestor; ancestor = ancestor.parentElement)
+            if (doc.defaultView.getComputedStyle(ancestor).transform !== 'none') throw new Error('Alignment of transformed controls is not supported yet.');
+        const px = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
+        return { id, item, rect: item.getBoundingClientRect(), position: style.position, parent: item.offsetParent,
+            transform: item.style.transform, left: px(style.left, item.offsetLeft - (Number.parseFloat(style.marginLeft) || 0)),
+            top: px(style.top, item.offsetTop - (Number.parseFloat(style.marginTop) || 0)), right: px(style.right, null), bottom: px(style.bottom, null) };
+    });
+    if (boxes.some(box => box.item.parentElement !== boxes[0].item.parentElement || box.parent !== boxes[0].parent || box.position !== boxes[0].position))
+        throw new Error('Choose sibling controls in the same positioning container.');
+    return boxes;
+}
+function placement(box, dx, dy) {
+    return { id: box.id, left: box.left + dx, top: box.top + dy, right: box.right === null ? null : box.right - dx, bottom: box.bottom === null ? null : box.bottom - dy };
+}
+export function arrange(root, ids, action) {
+    const boxes = positionedBoxes(instances.get(root), ids);
+    if (boxes.length < 2) throw new Error('Select at least two controls.');
+    const anchor = boxes[0].rect;
+    if (action === 'distribute-x' || action === 'distribute-y') {
+        if (boxes.length < 3) throw new Error('Select at least three controls to distribute spacing.');
+        const horizontal = action === 'distribute-x', axis = horizontal ? 'left' : 'top', size = horizontal ? 'width' : 'height';
+        const sorted = [...boxes].sort((a, b) => a.rect[axis] - b.rect[axis]);
+        const first = sorted[0].rect[axis], last = sorted.at(-1).rect[axis] + sorted.at(-1).rect[size];
+        const gap = (last - first - sorted.reduce((sum, box) => sum + box.rect[size], 0)) / (sorted.length - 1);
+        let cursor = first;
+        const offsets = new Map();
+        for (const box of sorted) { offsets.set(box.id, cursor - box.rect[axis]); cursor += box.rect[size] + gap; }
+        return boxes.map(box => placement(box, horizontal ? offsets.get(box.id) : 0, horizontal ? 0 : offsets.get(box.id)));
+    }
+    return boxes.map(box => {
+        const rect = box.rect;
+        switch (action) {
+            case 'left': return placement(box, anchor.left - rect.left, 0);
+            case 'center-x': return placement(box, anchor.left + anchor.width / 2 - rect.left - rect.width / 2, 0);
+            case 'right': return placement(box, anchor.right - rect.right, 0);
+            case 'top': return placement(box, 0, anchor.top - rect.top);
+            case 'center-y': return placement(box, 0, anchor.top + anchor.height / 2 - rect.top - rect.height / 2);
+            case 'bottom': return placement(box, 0, anchor.bottom - rect.bottom);
+            default: throw new Error('Choose an alignment action.');
+        }
+    });
+}
+export function layer(root, id, front) {
+    const state = instances.get(root), doc = state?.frame.contentDocument;
+    const item = doc?.querySelector(`[data-native-id="${id}"]`);
+    if (!item) throw new Error('Select the element again.');
+    const siblings = [...item.parentElement.children].filter(el => el !== item && el.hasAttribute('data-native-id'));
+    const values = siblings.map(el => Number.parseInt(doc.defaultView.getComputedStyle(el).zIndex, 10) || 0);
+    const level = front ? Math.max(0, ...values) + 1 : Math.min(0, ...values) - 1;
+    const style = doc.defaultView.getComputedStyle(item);
+    return { zIndex: Math.max(-2147483648, Math.min(2147483647, level)), needsPosition: style.position === 'static', inline: style.display === 'inline' };
+}
+export function dispose(root) { const state = instances.get(root); if (state) { state.stopped = true; state.abort.abort(); state.inner?.abort(); state.dotnet = null; instances.delete(root); } }

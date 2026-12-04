@@ -1,0 +1,33 @@
+@page "/"
+@page "/error"
+@inject SessionDocumentStore Store
+<div class="host-shell">
+    <nav class="host-nav" aria-label="Host navigation"><strong>Warehouse</strong><a href="/">Page builder</a><a href="/forms/designer">Published forms</a><span>Host-owned navigation</span></nav>
+    <main class="host-main">
+        <header class="host-header"><div><small>INDEPENDENT BLAZOR APPLICATION</small><h1>Page builder</h1></div><input aria-label="Host notes" placeholder="Host input · shortcuts stay here" /><button @onclick="() => Store.FailNextSave = true">Fail next save</button></header>
+        <div class="host-tabs"><button class="@(tab == 0 ? "active" : "")" @onclick="() => tab = 0">Designer</button><button class="@(tab == 1 ? "active" : "")" @onclick="() => tab = 1">Two instances</button><button class="@(tab == 2 ? "active" : "")" @onclick="() => tab = 2">Saved page</button><label><input type="checkbox" @bind="readOnly" /> Read only</label><button @onclick="() => mounted = !mounted">@(mounted ? "Unmount first" : "Mount first")</button></div>
+        <section class="host-content">
+            <div class="host-designers @(tab == 1 ? "host-two" : "")" hidden="@(tab == 2)">
+                @if (mounted)
+                { <EmbeddedFormDesigner DocumentKey="primary" ReadOnly="readOnly" Options="options" Loaded="OnLoaded" Saved="OnSaved" DocumentChanged="_ => changes++" SelectionChanged="id => selection = id" Error="OnError" /> }
+                @if (tab == 1)
+                { <EmbeddedFormDesigner DocumentKey="secondary" Options="options" Saved="OnSecondSaved" /> }
+            </div>
+            @if (tab == 2)
+            { <div class="host-preview">@if (saved is not null) { <DesignerDefinitionView Document="saved" ActionInvoked="OnAction" NavigateRequested="OnNavigate" /> } else { <p>Load and save a page first.</p> }</div> }
+        </section>
+        <footer class="host-status">@message · Changes: @changes · Selection: @(selection is null ? "none" : "selected")</footer>
+    </main>
+</div>
+@code {
+    int tab, changes; bool readOnly, mounted = true;
+    string? selection; string message = "Session storage is isolated to this browser tab";
+    DesignerDefinition? saved;
+    readonly EmbeddedDesignerOptions options = new() { Height = "100%" };
+    void OnLoaded(DesignerDefinition definition) => saved ??= definition;
+    void OnSaved(DesignerDefinition definition) { saved = definition; message = "Saved through the host persistence service"; }
+    void OnError(DesignerFailure error) => message = error.Message;
+    void OnSecondSaved(DesignerDefinition _) => message = "Second page saved independently";
+    void OnNavigate(string url) => message = "Host received navigation request: " + url;
+    void OnAction(DesignerActionContext action) => message = "Host action: " + action.ActionId + " · value " + action.Value;
+}

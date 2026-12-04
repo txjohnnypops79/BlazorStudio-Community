@@ -1,0 +1,8 @@
+<button class="picker" @onclick="SelectAsync">Choose @(Value + 1)</button>
+<button @onclick="() => Confirmed.InvokeAsync()">Confirm choice</button>
+@code {
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public EventCallback Confirmed { get; set; }
+    private Task SelectAsync() => ValueChanged.InvokeAsync(Value + 1);
+}

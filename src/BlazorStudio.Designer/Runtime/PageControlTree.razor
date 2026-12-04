@@ -1,0 +1,39 @@
+@namespace BlazorStudio.Core.Runtime
+@* Shared by the IDE canvas and independently hosted designer. *@
+
+@foreach (var control in Controls.Where(c => c.ParentId == ParentId))
+{
+    <div @key="control.Id" class="fs-page-node @(Design ? "dc dc-responsive" : "") @(control.Id == SelectedId ? "sel" : "") @(!control.Visible && Design ? "dim" : "")"
+         style="@(Design ? $"grid-column:span {Math.Clamp(control.ColumnSpan, 1, 12)};min-width:0;" : control.PageNodeStyle)"
+         data-id="@(Design ? control.Id : null)" data-drop-parent="@(Design && control.IsContainer ? control.Id : null)"
+         data-parent-id="@(Design ? control.ParentId ?? "" : null)"
+         draggable="@Design.ToString().ToLowerInvariant()" @oncontextmenu="() => ContextMenu.InvokeAsync(control)" @oncontextmenu:preventDefault="Design">
+        @if (HasTemplate?.Invoke(control) == true && ControlTemplate is not null)
+        { @ControlTemplate(new DesignerControlContext(control, Children(control))) }
+        else
+        {
+        <ControlView C="control" Design="Design" Responsive="true" OnEvent="OnEvent" OnInput="OnInput" OnNavigate="OnNavigate" AllControls="Controls" SelectedId="@SelectedId" ContextMenu="ContextMenu" DomIdPrefix="@DomIdPrefix" ControlTemplate="ControlTemplate" HasTemplate="HasTemplate">
+            @Children(control)
+            @if (Design && control.IsContainer && !Controls.Any(c => c.ParentId == control.Id))
+            {
+                <div class="st-page-drop-hint">Drop components here</div>
+            }
+        </ControlView>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FsControl> Controls { get; set; } = default!;
+    [Parameter] public string? ParentId { get; set; }
+    [Parameter] public string DomIdPrefix { get; set; } = "";
+    [Parameter] public bool Design { get; set; }
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public Func<string?, Task>? OnEvent { get; set; }
+    [Parameter] public Func<FsControl, Task>? OnInput { get; set; }
+    [Parameter] public Func<string, Task>? OnNavigate { get; set; }
+    [Parameter] public EventCallback<FsControl> ContextMenu { get; set; }
+    [Parameter] public Func<FsControl, bool>? HasTemplate { get; set; }
+    [Parameter] public RenderFragment<DesignerControlContext>? ControlTemplate { get; set; }
+    RenderFragment Children(FsControl control) => @<PageControlTree Controls="Controls" ParentId="@control.Id" Design="Design" SelectedId="@SelectedId" OnEvent="OnEvent" OnInput="OnInput" OnNavigate="OnNavigate" ContextMenu="ContextMenu" DomIdPrefix="@DomIdPrefix" ControlTemplate="ControlTemplate" HasTemplate="HasTemplate" />;
+}

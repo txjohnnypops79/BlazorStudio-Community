@@ -1,0 +1,423 @@
+@namespace BlazorStudio.Core
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<section class="native-designer @(focusCanvas ? "native-focus" : null)" @ref="root" aria-busy="@working.ToString().ToLowerInvariant()" data-snap="@snapGrid">
+    <header><div class="native-document-title" title="@Document.Path"><strong>@System.IO.Path.GetFileName(Document.Path)</strong></div>
+        <select aria-label="Design viewport" title="Design viewport size" @bind="viewport">
+            <option value="page">Page</option><option value="fit">Fit pane</option>
+            <option value="laptop">Laptop · 1280 × 800</option><option value="tablet">Tablet · 768 × 1024</option><option value="phone">Phone · 390 × 844</option>
+            <option value="custom">Custom size</option>
+        </select>
+        @if (viewport == "custom")
+        {
+            <input type="number" aria-label="Canvas width in pixels" min="240" max="4096" @bind="Width" /><small>×</small>
+            <input type="number" aria-label="Canvas height in pixels" min="160" max="4096" @bind="Height" /><small>px</small>
+        }
+        <button aria-pressed="@panning.ToString().ToLowerInvariant()" @onclick="() => panning = !panning" title="Drag the page to scroll. Turn off to select elements.">Pan</button>
+        <button aria-pressed="@focusCanvas.ToString().ToLowerInvariant()" @onclick="() => focusCanvas = !focusCanvas" title="Hide toolbox and properties to give the page more room">Focus canvas</button>
+        <button disabled="@working" @onclick="() => StylesRequested.InvokeAsync()">Styles…</button>
+        <button disabled="@(working || selectedIds.Count == 0)" @onclick="DeleteNative">Delete selected</button>
+        <button disabled="@(!Document.CanUndo || working)" @onclick="() => EditAsync(Document.UndoAsync)">Undo</button>
+        <button disabled="@(!Document.CanRedo || working)" @onclick="() => EditAsync(Document.RedoAsync)">Redo</button>
+        <button class="native-primary" disabled="@working" @onclick="() => SaveRequested.InvokeAsync()">Save</button>
+    </header>
+    <div class="native-selection-tools" role="group" aria-label="Selection and alignment">
+        <span class="native-selection-count">@selectedIds.Count selected</span>
+        <label>Snap <select aria-label="Snap grid" @bind="snapGrid"><option value="0">Off</option><option value="4">4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></label>
+        <select aria-label="Arrange selection" @bind="arrangement">
+            <option value="left">Align left</option><option value="center-x">Center horizontally</option><option value="right">Align right</option>
+            <option value="top">Align top</option><option value="center-y">Center vertically</option><option value="bottom">Align bottom</option>
+            <option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option>
+        </select>
+        <button disabled="@(working || selectedIds.Count < 2)" @onclick="ArrangeAsync">Arrange</button>
+        <small title="Ctrl/Shift-click to select more. Align to first selected. Hold Alt to bypass snap.">Ctrl/Shift for multiselect · Alt for free move</small>
+    </div>
+    <div class="native-body">
+        <aside aria-label="Project toolbox">
+            <div class="native-panel-tabs" role="group" aria-label="Designer navigation">
+                <button aria-pressed="@((!showElements).ToString().ToLowerInvariant())" @onclick="() => showElements = false">Toolbox</button>
+                <button aria-pressed="@showElements.ToString().ToLowerInvariant()" @onclick="() => showElements = true">Elements</button>
+            </div>
+            @if (showElements)
+            {
+                <NativeElementOutline Document="Document" Selection="selectedIds" Selected="RevealElementAsync" />
+            }
+            else
+            {
+            <input class="st-toolbox-search" type="search" aria-label="Search project toolbox" placeholder="Search toolbox" @bind="toolSearch" @bind:event="oninput" />
+            @if (Document.DesignRegions.Any())
+            {
+                <details class="native-branches">
+                    <summary>Design branches</summary>
+                    <p>Choose the layout to inspect. Loops show one example. These choices apply only to this canvas.</p>
+                    @foreach (var region in Document.DesignRegions)
+                    {
+                        <label>@region.Branches[0].Label
+                            <select aria-label="@region.Branches[0].Label" value="@region.Selected" disabled="@working" @onchange="e => SwitchBranchAsync(region, e)">
+                                <option value="-1">Hide on canvas</option>
+                                @for (var i = 0; i < region.Branches.Count; i++)
+                                {
+                                    <option value="@i">@(region.Loop ? "Show one example" : region.Branches[i].Label)</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </details>
+            }
+            @foreach (var group in ToolboxCatalog.Groups)
+            {
+                var visible = group.Components.Where(kind => Matches(ToolboxCatalog.DisplayName(kind))).ToArray();
+                @if (visible.Length > 0)
+                {
+                    <details open class="st-toolbox-group" @key="group.Name"><summary>@group.Name</summary>
+                        @foreach (var kind in visible)
+                        {
+                            var hint = NativeToolbox.RegistrationHint(kind);
+                            var key = "tool:" + kind;
+                            @if (hint is null)
+                            {
+                                <button class="native-tool" draggable="true" data-native-tag="@key" disabled="@(!Document.Editable || working)"
+                                        @onclick="() => InsertToolAsync(key, selected)">
+                                    <span aria-hidden="true" class="st-tool-icon st-ic-@kind.ToString().ToLowerInvariant()"></span>@ToolboxCatalog.DisplayName(kind)
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="native-register-tool" title="@hint" disabled="@working" @onclick="() => RegisterRequested.InvokeAsync()">
+                                    @ToolboxCatalog.DisplayName(kind)<small>Register component…</small>
+                                </button>
+                            }
+                        }
+                    </details>
+                }
+            }
+            @if (Palette.Any(Matches))
+            {
+                <details class="st-toolbox-group" open="@(!string.IsNullOrWhiteSpace(toolSearch))"><summary>HTML elements</summary>
+                    @foreach (var tag in Palette.Where(Matches)) { <button draggable="true" data-native-tag="@tag" disabled="@(!Document.Editable || working)" @onclick="() => InsertToolAsync(tag, selected)">&lt;@tag&gt;</button> }
+                </details>
+            }
+            <p>Turn Pan off to move items. Drop onto text or a container’s top edge to insert before it (orange). Drop inside a container to nest (blue). Hold Shift to insert before any item.</p>
+            <button @onclick="() => SelectNative(null)">Select page root</button>
+            <h4>Custom components</h4>
+            <button disabled="@working" @onclick="() => RegisterRequested.InvokeAsync()">Register component…</button>
+            @foreach (var group in Document.Components.Components.Where(c => Matches(c.DisplayName)).GroupBy(c => c.Category))
+            {
+                <h4>@group.Key</h4>
+                @foreach (var component in group)
+                {
+                    var key = "component:" + component.Id;
+                    <button draggable="@(component.CanAdd ? "true" : "false")" data-native-tag="@key" title="@component.TypeName" disabled="@(!Document.Editable || working || !component.CanAdd)" @onclick="() => InsertToolAsync(key, selected)">@component.DisplayName</button>
+                }
+            }
+            }
+        </aside>
+        <PaneSplitter Pane="palette" Label="Resize project toolbox" />
+        <div class="native-canvas" data-viewport="@viewport" style="--canvas-width:@(Width)px;--canvas-height:@(Height)px" data-pan="@panning.ToString().ToLowerInvariant()" tabindex="0" aria-label="Design canvas">
+            <iframe @ref="frame" sandbox="allow-same-origin" title="Editable static Razor source"></iframe>
+        </div>
+        <PaneSplitter Pane="inspector" Label="Resize element properties" Next="true" />
+        <aside aria-label="Source element properties"><h4>Properties</h4>
+            <input type="search" aria-label="Search element properties" placeholder="Find a property…" @bind="propertySearch" @bind:event="oninput" />
+            @if (selectedIds.Count > 1)
+            {
+                <strong>@selectedIds.Count controls selected</strong>
+                <p>Use Arrange for positioned siblings, or drag the Move grip. Delete selected removes the whole selection as one undoable edit.</p>
+                @foreach (var id in selectedIds)
+                {
+                    var item = Document.Find(id);
+                    <button @onclick="() => SelectNative(id)">&lt;@item.Tag&gt; @Document.InnerText(item)</button>
+                }
+                <button disabled="@working" @onclick="DeleteNative">Delete selected controls</button>
+            }
+            else if (Selected is { } element)
+            {
+                <div class="native-inspector-identity"><strong>&lt;@element.Tag&gt;</strong><small>@(element.HasOpaqueContent ? "Contains protected code" : "Editable element")</small></div>
+                @if (Document.ParentElement(element.Id) is { } parentElement)
+                { <button @onclick="() => SelectNative(parentElement.Id)">Select parent &lt;@parentElement.Tag&gt;</button> }
+                @if (element.Component is { } custom)
+                {
+                    <p>@custom.AssemblyName · safe placeholder</p>
+                    @foreach (var parameter in custom.Parameters.Where(p => PropertyMatches(p.Name)))
+                    { <ComponentParameterEditor @key="@(element.Id + parameter.Name)" Parameter="parameter" Current="Document.GetParameter(element.Id, parameter.Name)" Disabled="working" Changed="change => EditAsync(() => Document.SetParameterAsync(element.Id, change.Name, change.Value, change.Reset), true)" /> }
+                    @foreach (var evt in custom.Events.Where(e => PropertyMatches(e.Name)))
+                    {
+                        <label>@evt.Name <small>@(evt.ArgumentType ?? "EventCallback")</small><input aria-label="@evt.Name" value="@EventName(element, evt.Name)" @oninput="e => eventNames[evt.Name] = e.Value?.ToString() ?? string.Empty" disabled="@(working || evt.Diagnostic is not null)" /></label>
+                        <button disabled="@(working || evt.Diagnostic is not null)" @onclick="() => ComponentHandlerRequested.InvokeAsync((element.Id, evt.Name, EventName(element, evt.Name)))">Open / create @evt.Name</button>
+                        <button disabled="@(working || evt.Diagnostic is not null)" @onclick="() => ClearEventAsync(element.Id, evt.Name)">Clear @evt.Name binding</button>
+                        @if (evt.Diagnostic is not null) { <p>@evt.Diagnostic</p> }
+                    }
+                }
+                else
+                {
+                @if (element.TextEditable && PropertyMatches("Text")) { <label>Text<input value="@Document.InnerText(element)" disabled="@working" @onchange="e => EditAsync(() => Document.SetTextAsync(element.Id, e.Value?.ToString() ?? string.Empty))" /></label> }
+                @foreach (var group in NativeElementProperties.For(Document, element).Where(p => PropertyMatches(p.Label + " " + p.Name)).GroupBy(p => PropertyGroup(p.Name)))
+                {
+                    <details class="native-property-group" open="@(propertySearch.Length > 0 || group.Key is "Content" or "Identity")" @key="group.Key">
+                    <summary>@group.Key</summary>
+                    @foreach (var property in group)
+                    {
+                    var locked = NativeElementProperties.IsReadOnly(element, property.Name);
+                    <label title="@(locked ? "Controlled by Razor code. Edit in Code." : null)">@property.Label
+                        @if (property.Editor == "checkbox")
+                        {
+                            <input type="checkbox" checked="@element.Attributes.Any(a => a.Name == property.Name)" disabled="@(working || locked)"
+                                   @onchange="e => EditAsync(() => Document.SetBooleanAttributeAsync(element.Id, property.Name, e.Value is true), true)" />
+                        }
+                        else if (property.Editor == "multiline")
+                        {
+                            <textarea rows="3" disabled="@(working || locked)" value="@Document.Attribute(element, property.Name)"
+                                      @onchange="e => EditAsync(() => Document.SetAttributeAsync(element.Id, property.Name, e.Value?.ToString() ?? string.Empty), true)"></textarea>
+                        }
+                        else
+                        {
+                            <input type="@property.Editor" step="any" value="@Document.Attribute(element, property.Name)" disabled="@(working || locked)"
+                                   @onchange="e => EditAsync(() => Document.SetAttributeAsync(element.Id, property.Name, e.Value?.ToString() ?? string.Empty), true)" />
+                        }
+                        @if (locked) { <small>Controlled in Code</small> }
+                    </label>
+                    }
+                    </details>
+                }
+                @if (element.Tag == "img") { <p>Source accepts an image URL or a project web path, such as /images/logo.png. Width and Height use pixels. Use Style for responsive sizing.</p> }
+                <details class="native-property-group" open><summary>Layout &amp; layers</summary>
+                @if (PropertyMatches("Position"))
+                {
+                <label>Position
+                    <select aria-label="CSS position" value="@NativeRazorLayout.Get(Document, element, "position")" disabled="@(working || NativeElementProperties.IsReadOnly(element, "style"))"
+                            @onchange='e => EditAsync(() => NativeRazorLayout.SetAsync(Document, element.Id, "position", e.Value?.ToString() ?? ""), true)'>
+                        <option value="">From stylesheet</option><option value="static">Flow · responsive</option><option value="relative">Relative · stays in flow</option>
+                        <option value="absolute">Absolute · free position</option><option value="fixed">Fixed · viewport position</option><option value="sticky">Sticky</option>
+                    </select>
+                </label>
+                }
+                <div class="native-layout-grid">
+                @foreach (var field in LayoutFields.Where(f => PropertyMatches(f.Label + " " + f.Name)))
+                {
+                    <label>@field.Label<input aria-label="@field.Label" value="@NativeRazorLayout.Get(Document, element, field.Name)" placeholder="@field.Hint"
+                        disabled="@(working || NativeElementProperties.IsReadOnly(element, "style"))"
+                        @onchange='e => SetLayoutFieldAsync(element.Id, field.Name, e.Value?.ToString() ?? "")' /></label>
+                }
+                </div>
+                <button disabled="@(working || NativeElementProperties.IsReadOnly(element, "style"))" @onclick="() => ChangeLayerAsync(element.Id, true)">Bring to front</button>
+                <button disabled="@(working || NativeElementProperties.IsReadOnly(element, "style"))" @onclick="() => ChangeLayerAsync(element.Id, false)">Send to back</button>
+                <p>Drag resize handles to change size. Absolute and Fixed items move by coordinates. Absolute coordinates use the nearest positioned parent. Layers apply within the browser's stacking context.</p>
+                </details>
+                @if (Document.ChildrenOf(element.Id) is { Count: > 0 } children)
+                {
+                    <h4>Contents</h4>
+                    <p>Select a child to edit its text and properties. Use the toolbox to add options, columns, buttons or other content inside a selected container.</p>
+                    @foreach (var child in children)
+                    { <button @onclick="() => SelectNative(child.Id)">&lt;@child.Tag&gt; @Document.InnerText(child)</button> }
+                }
+                @if (NativeRazorEvents.DefaultEvent(element) is { } defaultEvent)
+                {
+                    <details class="native-property-group"><summary>Events</summary>
+                    <label>@(defaultEvent == "@onchange" ? "Change handler" : "Click handler")<input @bind="handlerName" /></label>
+                    <button disabled="@(working || element.Attributes.Any(a => a.Name?.StartsWith("@bind", StringComparison.Ordinal) == true))" @onclick="() => HandlerRequested.InvokeAsync((element.Id, handlerName))">Open / create handler</button>
+                    </details>
+                }
+                }
+                <button disabled="@working" @onclick="DeleteNative">Delete element</button>
+                @if (element.HasOpaqueContent) { <p>Contains code-only regions. Structural deletion/moving is protected.</p> }
+                <button @onclick="() => CodeRequested.InvokeAsync(element.Syntax.Start)">Open in Code</button>
+            }
+            else { <div class="native-empty-selection"><strong>Make it yours</strong><p>Select an element on the page, or find it in Elements. Its content, layout and events appear here.</p><small>Unsupported Razor stays safe in Code.</small></div> }
+        </aside>
+    </div>
+    <nav class="native-breadcrumbs" aria-label="Selection path">
+        <button @onclick="() => SelectNative(null)">Page</button>
+        @foreach (var ancestor in SelectionPath())
+        { <button aria-current="@(ancestor.Id == selected ? "location" : null)" @onclick="() => RevealElementAsync(ancestor.Id)">@ancestor.Tag@(Document.Attribute(ancestor, "id") is { Length: > 0 } name ? " #" + name : "")</button> }
+        <span>@(working ? "Updating…" : "Source preserved")</span>
+    </nav>
+    <PaneSplitter Pane="notices" Label="Resize design notices" Horizontal="true" Next="true" />
+    <footer role="status">@error
+        <details><summary>@Document.Notices.Distinct().Count() source / design notices</summary>@foreach (var notice in Document.Notices.Distinct()) { <div>@notice</div> }</details>
+    </footer>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public NativeRazorDocument Document { get; set; } = default!;
+    [Parameter] public string Html { get; set; } = "";
+    [Parameter] public EventCallback<NativeRazorEdit> Changed { get; set; }
+    [Parameter] public EventCallback SaveRequested { get; set; }
+    [Parameter] public EventCallback ViewChanged { get; set; }
+    [Parameter] public EventCallback<(string Id, string? Name)> HandlerRequested { get; set; }
+    [Parameter] public EventCallback<int> CodeRequested { get; set; }
+    [Parameter] public EventCallback RegisterRequested { get; set; }
+    [Parameter] public EventCallback StylesRequested { get; set; }
+    [Parameter] public EventCallback<(string Id, string Event, string? Name)> ComponentHandlerRequested { get; set; }
+    static readonly string[] Palette = ["div", "section", "h1", "h2", "p", "span", "button", "input", "label", "textarea", "select", "option", "a", "ul", "li", "table", "thead", "tbody", "tr", "th", "td", "img", "hr"];
+    ElementReference root, frame;
+    IJSObjectReference? module;
+    DotNetObjectReference<NativeRazorDesigner>? reference;
+    Task<IJSObjectReference>? loading;
+    string? selected, rendered, handlerName;
+    string error = "";
+    string toolSearch = "";
+    string propertySearch = "";
+    bool showElements, focusCanvas;
+    string? reveal;
+    bool PropertyMatches(string text) => text.Contains(propertySearch.Trim(), StringComparison.OrdinalIgnoreCase);
+    static string PropertyGroup(string name) => name switch
+    {
+        "id" or "class" or "title" => "Identity",
+        "role" or "aria-label" or "hidden" => "Accessibility",
+        "style" => "CSS",
+        _ => "Content"
+    };
+    IEnumerable<NativeRazorElement> SelectionPath()
+    {
+        var path = new Stack<NativeRazorElement>();
+        for (var current = Selected; current is not null; current = Document.ParentElement(current.Id)) path.Push(current);
+        return path;
+    }
+    async Task RevealElementAsync(string id) { reveal = id; await SelectNative(id); }
+    bool Matches(string name) => name.Contains(toolSearch.Trim(), StringComparison.OrdinalIgnoreCase);
+    bool working, disposed;
+    List<string> selectedIds = [];
+    int snapGrid;
+    string arrangement = "left";
+    bool panning;
+    string viewport = "page";
+    int Width { get => field; set => field = Math.Clamp(value, 240, 4096); } = 1024;
+    int Height { get => field; set => field = Math.Clamp(value, 160, 4096); } = 768;
+    async Task SwitchBranchAsync(NativeRazorDocument.DesignRegion region, ChangeEventArgs args)
+    {
+        if (working || !int.TryParse(args.Value?.ToString(), out var choice)) return;
+        working = true;
+        try { Document.ChooseBranch(region, choice); await SelectNative(null); await ViewChanged.InvokeAsync(); }
+        catch (Exception ex) { error = ex.Message; }
+        finally { working = false; }
+    }
+    readonly Dictionary<string, string> eventNames = new();
+    static readonly (string Name, string Label, string Hint)[] LayoutFields =
+    [ ("left", "X · left", "24px"), ("top", "Y · top", "24px"), ("width", "CSS width", "320px or 100%"), ("height", "CSS height", "auto"), ("z-index", "Layer · z-index", "auto") ];
+    sealed record LayerChange(int ZIndex, bool NeedsPosition, bool Inline);
+    Task SetLayoutFieldAsync(string id, string name, string value) => EditAsync(async () =>
+    {
+        var values = new Dictionary<string, string> { [name] = value };
+        if (module is not null && !string.IsNullOrWhiteSpace(value) && name is "z-index" or "width" or "height")
+        {
+            var layout = await module.InvokeAsync<LayerChange>("layer", root, id, true);
+            if (name == "z-index" && value != "auto" && layout.NeedsPosition) values["position"] = "relative";
+            if (name is "width" or "height" && layout.Inline) values["display"] = "inline-block";
+        }
+        await NativeRazorLayout.SetAsync(Document, id, values);
+    }, true);
+    Task ChangeLayerAsync(string id, bool front) => EditAsync(async () =>
+    {
+        if (module is null) return;
+        var change = await module.InvokeAsync<LayerChange>("layer", root, id, front);
+        var values = new Dictionary<string, string> { ["z-index"] = change.ZIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        if (change.NeedsPosition) values["position"] = "relative";
+        await NativeRazorLayout.SetAsync(Document, id, values);
+    }, true);
+    [JSInvokable] public Task PositionNative(string id, double left, double top, double? right, double? bottom) =>
+        EditAsync(() => NativeRazorLayout.PositionAsync(Document, id, left, top, right, bottom), true);
+    [JSInvokable] public Task ResizeNative(string id, double width, double height, double? left, double? top, bool inline) =>
+        EditAsync(() => NativeRazorLayout.ResizeAsync(Document, id, width, height, left, top, inline), true);
+    string EventName(NativeRazorElement element, string name) => eventNames.GetValueOrDefault(name) ?? Document.Attribute(element, name);
+    async Task ClearEventAsync(string id, string name) { await EditAsync(() => Document.SetComponentEventAsync(id, name, null), true); eventNames.Remove(name); }
+    NativeRazorElement? Selected => Document.Elements.FirstOrDefault(e => e.Id == selected);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        try
+        {
+            if (module is null)
+            {
+                loading ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/BlazorStudio.Core/native-razor-designer.js").AsTask();
+                module = await loading;
+                if (disposed) return;
+                reference = DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("mount", root, frame, reference);
+            }
+            if (disposed) return;
+            if (rendered != Html) { rendered = Html; await module.InvokeVoidAsync("render", root, Html, selected, selectedIds); }
+            else await module.InvokeVoidAsync("select", root, selected, selectedIds);
+            if (reveal is { } target)
+            {
+                reveal = null;
+                if (!await module.InvokeAsync<bool>("reveal", root, target))
+                { error = "This element is in a hidden design branch or code-only region. Choose its design branch, or use Open in Code."; await InvokeAsync(StateHasChanged); }
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException) { }
+    }
+    [JSInvokable] public Task SelectNative(string? id) { selectedIds = id is null ? [] : [id]; selected = id; eventNames.Clear(); handlerName = Selected is { } element ? Document.Attribute(element, NativeRazorEvents.DefaultEvent(element) ?? "@onclick") : ""; return InvokeAsync(StateHasChanged); }
+    [JSInvokable] public Task SelectManyNative(string[] ids)
+    {
+        selectedIds = ids.Distinct().Take(200).Where(id => Document.Elements.Any(e => e.Id == id)).ToList();
+        selected = selectedIds.LastOrDefault(); eventNames.Clear();
+        return InvokeAsync(StateHasChanged);
+    }
+    [JSInvokable] public Task DesignerNotice(string message) { error = message; return InvokeAsync(StateHasChanged); }
+    [JSInvokable] public Task MoveSelectionNative(string[] ids, string? parent, string? before) => EditAsync(() => Document.MoveManyAsync(ids, parent, before));
+    [JSInvokable] public Task LayoutSelectionNative(NativeRazorLayout.Placement[] placements) => EditAsync(() => PlaceSelectionAsync(placements), true);
+    async Task PlaceSelectionAsync(NativeRazorLayout.Placement[] placements)
+    {
+        selectedIds = (await NativeRazorLayout.PlaceManyAsync(Document, placements)).ToList();
+        selected = selectedIds.LastOrDefault();
+    }
+    Task ArrangeAsync() => EditAsync(async () =>
+    {
+        if (module is null) return;
+        var placements = await module.InvokeAsync<NativeRazorLayout.Placement[]>("arrange", root, selectedIds, arrangement);
+        await PlaceSelectionAsync(placements);
+    }, true);
+    [JSInvokable] public Task DropNative(string? id, string? parent, string? before, string? tag) =>
+        tag is null ? EditAsync(() => Document.MoveAsync(id!, parent, before)) : InsertToolAsync(tag, parent, before);
+
+    Task InsertToolAsync(string key, string? parent, string? before = null) => EditAsync(() =>
+    {
+        if (key.StartsWith("component:", StringComparison.Ordinal)) return Document.AddComponentAsync(parent, key[10..], before);
+        if (key.StartsWith("tool:", StringComparison.Ordinal) && Enum.TryParse<ControlKind>(key[5..], out var kind))
+            return Document.AddToolAsync(parent, kind, before);
+        return Document.AddAsync(parent, key, before);
+    });
+    [JSInvokable] public Task DeleteNative() => selectedIds.Count == 0 ? Task.CompletedTask : EditAsync(() => Document.DeleteManyAsync(selectedIds));
+    [JSInvokable] public Task UnsupportedDrop()
+    {
+        error = "This preview has no editable drop location. Choose an HTML container inside the template.";
+        return InvokeAsync(StateHasChanged);
+    }
+    [JSInvokable] public Task DoubleClickNative(string id)
+    {
+        var element = Document.Find(id);
+        if (element.Component is { } component && component.Events.FirstOrDefault(e => e.Diagnostic is null) is { } evt)
+            return ComponentHandlerRequested.InvokeAsync((id, evt.Name, (string?)null));
+        if (element.Component is null && NativeRazorEvents.DefaultEvent(element) is not null && !element.Attributes.Any(a => a.Name?.StartsWith("@bind", StringComparison.Ordinal) == true))
+            return HandlerRequested.InvokeAsync((id, (string?)null));
+        return CodeRequested.InvokeAsync(element.Syntax.Start);
+    }
+    async Task EditAsync(Func<Task> action, bool retainSelection = false)
+    {
+        if (working) return;
+        working = true; error = "";
+        var model = Document;
+        var before = model.Text;
+        try { await action(); if (!retainSelection) { selected = null; selectedIds.Clear(); } await Changed.InvokeAsync(new NativeRazorEdit(model.Path, before, model.Text)); }
+        catch (Exception ex) { error = ex.Message; }
+        finally { working = false; await InvokeAsync(StateHasChanged); }
+    }
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        try
+        {
+            if (module is null && loading is not null) module = await loading;
+            if (module is not null) await module.InvokeVoidAsync("dispose", root);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException) { }
+        finally
+        {
+            reference?.Dispose();
+            try { if (module is not null) await module.DisposeAsync(); }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException) { }
+        }
+    }
+}

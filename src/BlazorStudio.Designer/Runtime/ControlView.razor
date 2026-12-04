@@ -1,0 +1,180 @@
+@namespace BlazorStudio.Core.Runtime
+@* Shared renderer: design mode is inert; runtime events are explicit host callbacks. *@
+
+@switch (C.Kind)
+{
+    case ControlKind.Button:
+        <button id="@DomId" class="fs-ctl fs-button @C.CssClass" style="@Css" disabled="@(!C.Enabled)" @onclick="Click">@C.Text</button>
+        break;
+
+    case ControlKind.Label:
+        <div id="@DomId" class="fs-ctl fs-label @C.CssClass" style="@Css" @onclick="Click">@C.Text</div>
+        break;
+
+    case ControlKind.TextBox:
+        <input id="@DomId" class="fs-ctl fs-textbox @C.CssClass" style="@Css" placeholder="@C.Placeholder"
+               value="@C.Value" disabled="@(!C.Enabled)" @oninput="Input" />
+        break;
+
+    case ControlKind.CheckBox:
+        <label id="@DomId" class="fs-ctl fs-checkbox @C.CssClass" style="@Css">
+            <input type="checkbox" checked="@C.Checked" disabled="@(!C.Enabled)" @onchange="Check" />
+            <span>@C.Text</span>
+        </label>
+        break;
+
+    case ControlKind.Dropdown:
+        <select id="@DomId" class="fs-ctl fs-dropdown @C.CssClass" style="@Css" value="@C.Value"
+                disabled="@(!C.Enabled)" @onchange="Input">
+            @foreach (var item in C.Items)
+            {
+                <option value="@item">@item</option>
+            }
+        </select>
+        break;
+
+    case ControlKind.Grid:
+        <div id="@DomId" class="fs-ctl fs-grid @C.CssClass" style="@Css">
+            <table>
+                <thead>
+                    <tr>
+                        @foreach (var col in GridColumns)
+                        {
+                            <th>@col</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Design)
+                    {
+                        @for (var r = 0; r < 3; r++)
+                        {
+                            <tr>
+                                @foreach (var col in GridColumns)
+                                {
+                                    <td class="fs-grid-ghost">&nbsp;</td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        @foreach (var (row, i) in C.GetRows())
+                        {
+                            <tr class="@(i == C.SelectedIndex ? "selected" : null)" @onclick="() => RowClick(row, i)">
+                                @foreach (var col in GridColumns)
+                                {
+                                    <td>@C.GetCell(row, col)</td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        break;
+
+    case ControlKind.Navbar:
+        <nav id="@DomId" aria-label="Main navigation" class="fs-ctl fs-navbar @(Responsive ? "fs-page-layout" : "") @C.CssClass" style="@Css">@ChildContent</nav>
+        break;
+    case ControlKind.Panel:
+    case ControlKind.Container:
+    case ControlKind.Row:
+    case ControlKind.Column:
+    case ControlKind.Card:
+        <div id="@DomId" class="fs-ctl fs-@C.Kind.ToString().ToLowerInvariant() @(Responsive ? "fs-page-layout" : "") @C.CssClass" style="@Css" @onclick="Click" @onclick:stopPropagation>
+            @if (!string.IsNullOrEmpty(C.Text))
+            {
+                <span class="fs-panel-caption">@C.Text</span>
+            }
+            @ChildContent
+        </div>
+        break;
+
+    case ControlKind.Heading:
+        <h1 id="@DomId" class="fs-ctl fs-heading @C.CssClass" style="@Css">@C.Text</h1>
+        break;
+    case ControlKind.Paragraph:
+        <p id="@DomId" class="fs-ctl fs-paragraph @C.CssClass" style="@Css">@C.Text</p>
+        break;
+    case ControlKind.NavLink:
+        <a id="@DomId" class="fs-ctl fs-navlink @C.CssClass" style="@Css" href="@C.SafeHref" @onclick="Navigate" @onclick:preventDefault="@(Design || OnNavigate is not null && C.IsLocalPageLink)">@C.Text</a>
+        break;
+    case ControlKind.Tabs:
+        <div id="@DomId" class="fs-ctl fs-tabs-host @C.CssClass" style="@Css">
+            <PageTabs C="C" Controls="AllControls" Design="Design" SelectedId="@SelectedId" OnEvent="OnEvent" OnInput="OnInput" OnNavigate="OnNavigate" ContextMenu="ContextMenu" DomIdPrefix="@DomIdPrefix" ControlTemplate="ControlTemplate" HasTemplate="HasTemplate" />
+        </div>
+        break;
+
+    case ControlKind.Image:
+        @if (string.IsNullOrWhiteSpace(C.Src))
+        {
+            <div id="@DomId" class="fs-ctl fs-image fs-image-empty @C.CssClass" style="@Css" @onclick="Click">Image</div>
+        }
+        else
+        {
+            <img id="@DomId" class="fs-ctl fs-image @C.CssClass" style="@Css" src="@C.Src" alt="@(string.IsNullOrEmpty(C.Text) ? C.Name : C.Text)" @onclick="Click" />
+        }
+        break;
+    default:
+        <div id="@DomId" class="fs-ctl fs-web-widget @C.CssClass" style="@Css">
+            <WebComponentView C="C" Design="Design" OnEvent="OnEvent" OnInput="OnInput" OnNavigate="OnNavigate" ChildContent="ChildContent" DomIdPrefix="@DomIdPrefix" />
+        </div>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public FsControl C { get; set; } = default!;
+    [Parameter] public bool Design { get; set; }
+    [Parameter] public bool Responsive { get; set; }
+    [Parameter] public string DomIdPrefix { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public Func<string, Task>? OnNavigate { get; set; }
+    [Parameter] public IReadOnlyList<FsControl> AllControls { get; set; } = [];
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<FsControl> ContextMenu { get; set; }
+    [Parameter] public Func<string?, Task>? OnEvent { get; set; }
+    [Parameter] public Func<FsControl, Task>? OnInput { get; set; }
+    [Parameter] public Func<FsControl, bool>? HasTemplate { get; set; }
+    [Parameter] public RenderFragment<DesignerControlContext>? ControlTemplate { get; set; }
+
+    string? DomId => Design ? null : DomIdPrefix + C.Name;
+    string Css => Responsive ? C.ResponsiveStyle : Design ? "width:100%;height:100%;" + C.Style : C.BoxStyle;
+
+    IReadOnlyList<string> GridColumns
+    {
+        get
+        {
+            var cols = C.GetColumns();
+            return cols.Count == 0 && Design ? new[] { "Column1", "Column2", "Column3" } : cols;
+        }
+    }
+
+    Task Raise(string? handler) => Design || OnEvent is null ? Task.CompletedTask : OnEvent(handler);
+
+    Task Click() => Raise(C.OnClick);
+    Task Navigate() => !Design && OnNavigate is not null && C.IsLocalPageLink ? OnNavigate(C.SafeHref) : Task.CompletedTask;
+
+    Task Input(ChangeEventArgs e)
+    {
+        if (Design) return Task.CompletedTask;
+        C.Value = e.Value?.ToString() ?? "";
+        return InputChanged();
+    }
+
+    Task Check(ChangeEventArgs e)
+    {
+        if (Design) return Task.CompletedTask;
+        C.Checked = e.Value is true;
+        return InputChanged();
+    }
+
+    Task InputChanged() => !Design && OnInput is not null ? OnInput(C) : Raise(C.OnChange);
+
+    Task RowClick(object row, int index)
+    {
+        if (Design) return Task.CompletedTask;
+        C.Select(index, row);
+        return Raise(C.OnClick);
+    }
+}

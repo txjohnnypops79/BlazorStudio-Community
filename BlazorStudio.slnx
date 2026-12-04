@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlazorStudio.Contracts/BlazorStudio.Contracts.csproj" />
+    <Project Path="src/BlazorStudio.Core/BlazorStudio.Core.csproj" />
+    <Project Path="src/BlazorStudio.Designer/BlazorStudio.Designer.csproj" />
+    <Project Path="src/BlazorStudio.Forms/BlazorStudio.Forms.csproj" />
+    <Project Path="src/BlazorStudio.Forms.SqlServer/BlazorStudio.Forms.SqlServer.csproj" />
+    <Project Path="src/BlazorStudio.RazorWorker/BlazorStudio.RazorWorker.csproj" />
+    <Project Path="src/BlazorStudio.Desktop/BlazorStudio.Desktop.csproj" />
+    <Project Path="src/BlazorStudio.Web/BlazorStudio.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlazorStudio.Forms.Tests/BlazorStudio.Forms.Tests.csproj" />
+    <Project Path="tests/BlazorStudio.Designer.Tests/BlazorStudio.Designer.Tests.csproj" />
+    <Project Path="tests/BlazorStudio.Core.Tests/BlazorStudio.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/"><Project Path="samples/EmbeddedDesignerHost/EmbeddedDesignerHost.csproj" /><Project Path="samples/IdeProjectDemo/PublicIdeDemo.csproj" /><Project Path="samples/NorthstarWorkshop/NorthstarWorkshop.csproj" /></Folder>
+  <Folder Name="/tools/"><Project Path="tools/ReleaseChecks/ReleaseChecks.csproj" /><Project Path="tools/IdeDemo/IdeDemo.csproj" /></Folder>
+</Solution>

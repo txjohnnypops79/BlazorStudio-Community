@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible issue in Blazor Studio Community
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Studio version, Windows version, and .NET SDK
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the workspace tab and a small synthetic project if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: Remove connection strings, tokens, private paths and customer information before attaching logs or screenshots.
+    validations:
+      required: true

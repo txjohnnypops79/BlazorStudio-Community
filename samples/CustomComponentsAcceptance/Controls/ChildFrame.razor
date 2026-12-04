@@ -1,0 +1,5 @@
+<section class="child-frame"><h2>@Title</h2><div>@ChildContent</div></section>
+@code {
+    [Parameter] public string Title { get; set; } = "Custom frame";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

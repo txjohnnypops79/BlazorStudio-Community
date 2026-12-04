@@ -1,0 +1,81 @@
+@namespace BlazorStudio.Core
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div id="@Id" class="st-editor"></div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = default!;
+    [Parameter] public string Language { get; set; } = "csharp";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public int RevealLine { get; set; }
+    [Parameter] public int RevealRequestId { get; set; }
+    /// <summary>Raised on every edit. Deliberately not an EventCallback so typing does not re-render the studio.</summary>
+    [Parameter] public Action<string>? Changed { get; set; }
+
+    DotNetObjectReference<CodeEditor>? _ref;
+    string _current = "";
+    string _language = "";
+    bool _created;
+    bool _disposed;
+    bool _readOnly;
+    int _lastReveal = -1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        if (firstRender)
+        {
+            _ref = DotNetObjectReference.Create(this);
+            _current = Value;
+            _language = Language;
+            _readOnly = ReadOnly;
+            await JS.InvokeVoidAsync("fsEditor.create", Id, Language, Value, ReadOnly, _ref);
+            if (_disposed) return;
+            _created = true;
+        }
+        else if (_created && Value != _current)
+        {
+            _current = Value;
+            await JS.InvokeVoidAsync("fsEditor.setValue", Id, Value);
+        }
+        if (_created && Language != _language)
+        {
+            _language = Language;
+            await JS.InvokeVoidAsync("fsEditor.setLanguage", Id, Language);
+        }
+        if (_created && ReadOnly != _readOnly)
+        {
+            _readOnly = ReadOnly;
+            await JS.InvokeVoidAsync("fsEditor.setReadOnly", Id, ReadOnly);
+        }
+        if (_created && RevealLine > 0 && _lastReveal != RevealRequestId)
+        {
+            _lastReveal = RevealRequestId;
+            await RevealLineAsync(RevealLine, 1);
+        }
+    }
+
+    [JSInvokable]
+    public void OnChanged(string value)
+    {
+        if (_disposed) return;
+        _current = value;
+        Changed?.Invoke(value);
+    }
+
+    public ValueTask RevealTextAsync(string text) => JS.InvokeVoidAsync("fsEditor.revealText", Id, text);
+    public ValueTask RevealLineAsync(int line, int column) => JS.InvokeVoidAsync("fsEditor.revealLine", Id, line, column);
+    public ValueTask SetMarkersAsync(IEnumerable<CompileError> errors) =>
+        JS.InvokeVoidAsync("fsEditor.setMarkers", Id, errors.Select(e => new { line = e.Line, column = e.Column, message = e.Message }).ToArray());
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        try { await JS.InvokeVoidAsync("fsEditor.dispose", Id); }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+        finally { _ref?.Dispose(); }
+    }
+}

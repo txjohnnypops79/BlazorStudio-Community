@@ -1,0 +1,12 @@
+@inject SampleMessageService Message
+<article class="counter"><strong>@Caption</strong><p>@Message.Hint</p><button @onclick="IncrementAsync" disabled="@Disabled">Quantity: @currentQuantity</button>@ChildContent</article>
+@code {
+    [Parameter] public string Caption { get; set; } = "Counter";
+    [Parameter] public int Quantity { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback<int> QuantityChanged { get; set; }
+    int currentQuantity; int? observedQuantity;
+    protected override void OnParametersSet() { if (observedQuantity != Quantity) { currentQuantity = Quantity; observedQuantity = Quantity; } }
+    async Task IncrementAsync() { currentQuantity++; await QuantityChanged.InvokeAsync(currentQuantity); }
+}

@@ -1,0 +1,15 @@
+<article class="stock-tile">
+    <strong>@Title</strong><span>@Count · @Amount · @Tone · @Enabled</span>
+</article>
+@code {
+    [Parameter, EditorRequired, StringLength(40)] public string Title { get; set; } = "Stock tile";
+    [Parameter, Range(1, 999)] public int Count { get; set; } = 5;
+    [Parameter] public bool Enabled { get; set; } = true;
+    [Parameter] public decimal Amount { get; set; } = 1.25m;
+    [Parameter] public StockTone Tone { get; set; } = StockTone.Warning;
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public int? OptionalCount { get; set; }
+    [Parameter] public decimal? OptionalAmount { get; set; }
+    [Parameter] public bool? OptionalFlag { get; set; }
+    [Parameter] public StockTone? OptionalTone { get; set; }
+}

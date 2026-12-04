@@ -1,0 +1,10 @@
+@page "/"
+@page "/stock-demo"
+@namespace PublicIdeDemo
+<section class="stock-page">
+    <h1>Stock page</h1>
+    <p>This real project can be opened directly in the Studio IDE.</p>
+    <PublicIdeDemo.Components.ApprovedBadge Caption="Registered custom component" />
+    <button @onclick="CheckSku">Check SKU</button>
+    <output aria-live="polite">@Status</output>
+</section>

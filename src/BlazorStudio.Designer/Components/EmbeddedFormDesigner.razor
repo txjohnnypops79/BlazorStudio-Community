@@ -1,0 +1,375 @@
+@namespace BlazorStudio.Designer
+@implements IAsyncDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+<section class="emb-designer" data-designer-scope="@instanceId" @ref="root" tabindex="0" aria-label="Embedded page designer" style="height:@Height">
+    <style>@theme</style>
+    <header class="emb-toolbar"><strong>@(page.Title)</strong><span></span>
+        <button class="emb-drawer-toggle" aria-expanded="@toolsOpen.ToString().ToLowerInvariant()" aria-controls="@(instanceId + "-tools")" @onclick="() => toolsOpen = !toolsOpen">Toolbox</button><button class="emb-drawer-toggle" aria-expanded="@propertiesOpen.ToString().ToLowerInvariant()" aria-controls="@(instanceId + "-properties")" @onclick="() => propertiesOpen = !propertiesOpen">Properties</button>
+        <button data-command="undo" disabled="@(!Editable || !commands.CanUndo)" @onclick="UndoAsync">Undo</button>
+        <button data-command="redo" disabled="@(!Editable || !commands.CanRedo)" @onclick="RedoAsync">Redo</button>
+        <button data-command="save" disabled="@(!Editable || busy)" @onclick="SaveAsync">Save</button>
+    </header>
+    <div class="emb-body @(toolsOpen ? "emb-tools-open" : "") @(propertiesOpen ? "emb-properties-open" : "")">
+        @if (Options.ShowToolbox)
+        {
+            <aside id="@(instanceId + "-tools")" class="emb-tools" aria-label="Component toolbox">
+                <input aria-label="Search components" placeholder="Search components" @bind="search" @bind:event="oninput" />
+                <p class="emb-keyboard-hint">Enter or Space adds a component. Use Selected element to inspect existing controls.</p>
+                @foreach (var group in catalog.Components.Where(c => IsAllowed(c.Id) && c.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)).GroupBy(c => c.Category))
+                {
+                    <h4>@group.Key</h4>
+                    @foreach (var item in group)
+                    { <div role="button" tabindex="@(Editable ? 0 : -1)" aria-disabled="@((!Editable).ToString().ToLowerInvariant())" class="emb-tool" draggable="@Editable.ToString().ToLowerInvariant()" data-tool="@(item.BuiltinKind?.ToString() ?? "custom:" + item.Id)" @ondblclick="() => AddAsync(item.Id)" @onkeydown="e => ToolKey(e, item.Id)">@item.DisplayName</div> }
+                }
+            </aside>
+        }
+        <div class="emb-canvas" data-designer-preview>
+            @if (!ready) { <p class="emb-notice">@status</p> }
+            else { <DesignerCanvas Document="page" InstanceId="@instanceId" SelectedId="@selectedId" ReadOnly="@(!Editable)" HasTemplate="IsCustom" ControlTemplate="CustomPreview" ContextMenu="c => Select(c.Id)" /> }
+        </div>
+        @if (Options.ShowProperties)
+        {
+            <aside id="@(instanceId + "-properties")" class="emb-properties" aria-label="Designer properties">
+                <label>Selected element<select aria-label="Selected element" value="@selectedId" @onchange="e => Select(e.Value?.ToString())"><option value="">Page</option>@foreach (var item in page.Controls) { <option value="@item.Id">@item.Name (@item.Kind)</option> }</select></label>
+                @if (draft is { } control)
+                {
+                    <h4>@control.Name</h4>
+                    <fieldset disabled="@(!Editable || busy)">
+                        @if (control.CustomComponent is { } custom)
+                        {
+                            var registration = catalog.Components.FirstOrDefault(c => c.Id == custom.ComponentId && c.ComponentType is not null);
+                            @if (registration is null) { <p>Missing component definition. Its saved data is preserved.</p> }
+                            else
+                            {
+                                <p>@registration.DisplayName · safe preview</p>
+                                @foreach (var parameter in registration.Parameters)
+                                { <EmbeddedParameterEditor @key="(control.Id, parameter.Name)" Parameter="parameter" Value="@(custom.Parameters.GetValueOrDefault(parameter.Name, parameter.DefaultValue ?? DesignerValues.Json(null)))" Changed="value => CustomParameterAsync(parameter.Name, value)" /> }
+                                @foreach (var evt in registration.Events)
+                                { <label>@evt.Name<select value="@custom.Events.GetValueOrDefault(evt.Name)" @onchange="e => CustomEventAsync(evt.Name, e.Value?.ToString())"><option value="">No action</option>@foreach (var action in catalog.Actions) { <option value="@action.Id">@action.DisplayName</option> }</select></label> }
+                            }
+                        }
+                        else
+                        {
+                            <div @oninput="CommitDraftAsync" @onchange="CommitDraftAsync" @onclick="CommitDraftAsync"><ControlContentFields Control="control" /></div>
+                            @if (ComponentCapabilities.HasClick(control.Kind)) { <label>Click action<select @bind="control.OnClick"><option value="">No action</option>@foreach (var action in catalog.Actions) { <option value="@action.Id">@action.DisplayName</option> }</select></label> }
+                            @if (ComponentCapabilities.HasChange(control.Kind)) { <label>Change action<select @bind="control.OnChange"><option value="">No action</option>@foreach (var action in catalog.Actions) { <option value="@action.Id">@action.DisplayName</option> }</select></label> }
+                        }
+                        <label>Columns<input type="number" min="1" max="12" @bind="control.ColumnSpan" /></label>
+                        <label>Minimum height<input type="number" min="0" max="4000" @bind="control.MinHeight" /></label>
+                        <label>Style<input @bind="control.Style" placeholder="color:#334155; padding:8px" /></label>
+                        <label><input type="checkbox" @bind="control.Visible" /> Visible</label><label><input type="checkbox" @bind="control.Enabled" /> Enabled</label>
+                        <button @onclick="CommitDraftAsync">Apply properties</button>
+                        <label>Move into<select @bind="parentDraft"><option value="">Page root</option>@foreach (var container in page.Controls.Where(c => c.Id != control.Id && CanContain(c))) { <option value="@container.Id">@container.Name</option> }</select></label>
+                        <button @onclick="MoveSelectedAsync">Move</button><button @onclick="() => ReorderAsync(-1)">Move earlier</button><button @onclick="() => ReorderAsync(1)">Move later</button><button @onclick="DeleteAsync">Delete</button>
+                    </fieldset>
+                }
+                else { <h4>Page</h4><p>Select a control to edit its properties.</p> }
+            </aside>
+        }
+    </div>
+    <footer role="status">@status @if (issues.Count > 0) { <details><summary>@issues.Count validation notice(s)</summary>@foreach (var issue in issues) { <div>@issue.Message</div> }</details> }</footer>
+</section>
+
+@code {
+    [Parameter] public DesignerDefinition? Document { get; set; }
+    [Parameter] public string? DocumentKey { get; set; }
+    [Parameter] public EventCallback<DesignerDefinition> DocumentChanged { get; set; }
+    [Parameter] public EventCallback<DesignerDefinition> Loaded { get; set; }
+    [Parameter] public EventCallback<string?> SelectionChanged { get; set; }
+    [Parameter] public EventCallback<DesignerSaveContext> SaveRequested { get; set; }
+    [Parameter] public EventCallback<DesignerDefinition> Saved { get; set; }
+    [Parameter] public EventCallback<DesignerFailure> Error { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<DesignerIssue>> ValidationChanged { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public IReadOnlyCollection<string>? AllowedComponents { get; set; }
+    [Parameter] public EmbeddedDesignerOptions Options { get; set; } = new();
+    [Parameter] public IDesignerDocumentStore? Persistence { get; set; }
+    [Parameter] public IDesignerComponentCatalog? ComponentCatalog { get; set; }
+    [Parameter] public IDesignerPermissionService? Permissions { get; set; }
+    [Parameter] public Func<DesignerDefinition, CancellationToken, Task<IReadOnlyList<DesignerIssue>>>? ValidateDocument { get; set; }
+
+    readonly string instanceId = "embedded-" + Guid.NewGuid().ToString("N");
+    readonly CancellationTokenSource lifetime = new();
+    ElementReference root;
+    PageDocument page = new() { Layout = PageLayout.Responsive };
+    VisualDocumentCommands commands = default!;
+    IDesignerComponentCatalog catalog = DesignerCatalogBuilder.Default;
+    IDesignerPermissionService? permission;
+    IDesignerDocumentStore? store;
+    IJSObjectReference? module;
+    DotNetObjectReference<EmbeddedFormDesigner>? reference;
+    Task? initialization;
+    string? observed, loadedKey, selectedId, parentDraft, allowedSignature;
+    string search = "", status = "Loading designer…", theme = "";
+    FsControl? draft;
+    bool ready, loading, disposed, busy, canEdit = true, toolsOpen, propertiesOpen;
+    IReadOnlyList<DesignerIssue> issues = [];
+    bool Editable => ready && !ReadOnly && canEdit && !disposed;
+    string Height => System.Text.RegularExpressions.Regex.IsMatch(Options.Height, @"^\d{2,4}(px|%)$") ? Options.Height : "560px";
+    bool IsAllowed(string id) => AllowedComponents is null || AllowedComponents.Contains(id, StringComparer.Ordinal);
+    bool IsCustom(FsControl c) => c.CustomComponent is not null;
+    // Awaiting a host service lets Blazor process new parameters. Check that we still own the same document afterward.
+    bool IsCurrentDocument(PageDocument expected, string? key) => !disposed && ReferenceEquals(page, expected) && DocumentKey == key;
+    DesignerDefinition Snapshot() => DesignerDefinition.FromPageDocument(page).Clone();
+    static FsControl Copy(FsControl c) => System.Text.Json.JsonSerializer.Deserialize<FsControl>(System.Text.Json.JsonSerializer.Serialize(c))!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        catalog = ComponentCatalog ?? Services.GetService(typeof(IDesignerComponentCatalog)) as IDesignerComponentCatalog ?? DesignerCatalogBuilder.Default;
+        permission = Permissions ?? Services.GetService(typeof(IDesignerPermissionService)) as IDesignerPermissionService;
+        var nextStore = Persistence ?? Services.GetService(typeof(IDesignerDocumentStore)) as IDesignerDocumentStore;
+        if (!ReferenceEquals(store, nextStore)) loadedKey = null;
+        store = nextStore;
+        commands ??= new(page);
+        var signature = AllowedComponents is null ? "*" : string.Join('|', AllowedComponents.Order(StringComparer.Ordinal));
+        if (allowedSignature != signature) { commands = new(page); allowedSignature = signature; }
+        if (Document is null && DocumentKey != loadedKey)
+        {
+            // Do not leave the previous document editable under a newly selected storage key.
+            ready = false; canEdit = false; selectedId = null; draft = null; status = "Loading designer…";
+        }
+        if (Document is not null)
+        {
+            try
+            {
+                var json = Document.ToJson();
+                if (json != observed)
+                {
+                    ready = false; canEdit = false;
+                    await AcceptAsync(Document);
+                }
+            }
+            catch (Exception)
+            {
+                // A rejected replacement must not leave the old document available to save under the new key.
+                ready = false; canEdit = false;
+                await FailAsync("load", "The supplied definition is invalid.");
+            }
+        }
+        else if (DocumentKey is null && !ready) await AcceptAsync(new());
+        if (ready)
+        {
+            var expected = page; var key = DocumentKey;
+            var allowed = await PermitAsync(DesignerOperation.Edit);
+            if (IsCurrentDocument(expected, key)) canEdit = allowed;
+        }
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (disposed) return;
+        if (firstRender)
+        {
+            initialization = InitializeAsync(); await initialization;
+        }
+        if (!loading && Document is null && DocumentKey is not null && DocumentKey != loadedKey)
+            await LoadAsync();
+        if (module is not null && !disposed) await module.InvokeVoidAsync("update", root, InteropOptions());
+    }
+    async Task InitializeAsync()
+    {
+        var imported = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BlazorStudio.Designer/designer.js");
+        if (disposed) { await imported.DisposeAsync(); return; }
+        module = imported; reference = DotNetObjectReference.Create(this);
+        using var resource = typeof(EmbeddedFormDesigner).Assembly.GetManifestResourceStream("BlazorStudio.Designer.Controls.css")!;
+        using var reader = new StreamReader(resource);
+        theme = DesignerCssScope.Create(await reader.ReadToEndAsync(), instanceId, out _);
+        await module.InvokeVoidAsync("mount", root, reference, InteropOptions());
+        if (!disposed) StateHasChanged();
+    }
+    object InteropOptions() => new { readOnly = !Editable, shortcuts = Options.EnableKeyboardShortcuts, snap = 8, minimum = 16, actions = new[] { "save", "undo", "redo", "delete", "escape" } };
+    async Task AcceptAsync(DesignerDefinition definition)
+    {
+        var key = DocumentKey; var supplied = Document; var persistence = store;
+        bool IsCurrentInput() => !disposed && DocumentKey == key && ReferenceEquals(Document, supplied) && ReferenceEquals(store, persistence);
+        var canView = await PermitAsync(DesignerOperation.View, documentId: definition.Id);
+        if (!IsCurrentInput()) return;
+        if (!canView) { ready = false; status = "Access to this definition was denied."; return; }
+        var owned = definition.Clone();
+        var notices = DesignerDefinitionValidator.Validate(owned, catalog, Options);
+        if (notices.Any(i => i.Code == "invalid-definition")) { issues = notices; ready = false; status = "The definition is invalid. " + issues.First(i => i.IsError).Message; return; }
+        var editAllowed = await PermitAsync(DesignerOperation.Edit, documentId: owned.Id);
+        if (!IsCurrentInput()) return;
+        issues = notices;
+        page = owned.ToPageDocument(); commands = new(page); selectedId = null; draft = null; observed = owned.ToJson(); ready = true;
+        canEdit = editAllowed;
+        var accepted = page;
+        status = "Ready"; await SelectionChanged.InvokeAsync(null);
+        if (IsCurrentDocument(accepted, key)) await ValidationChanged.InvokeAsync(issues);
+    }
+    public async Task LoadAsync()
+    {
+        if (loading || DocumentKey is null || disposed) return;
+        var key = DocumentKey; var persistence = store;
+        bool IsCurrentInput() => !disposed && Document is null && DocumentKey == key && ReferenceEquals(store, persistence);
+        loading = true; loadedKey = key; ready = false; status = "Loading designer…";
+        try
+        {
+            if (!await PermitAsync(DesignerOperation.Load)) throw new UnauthorizedAccessException();
+            if (!IsCurrentInput()) return;
+            if (persistence is null) throw new InvalidOperationException();
+            var definition = await persistence.LoadAsync(key, lifetime.Token);
+            if (!IsCurrentInput()) return;
+            if (definition is null) { ready = false; status = "No saved definition was found."; }
+            else { await AcceptAsync(definition); if (IsCurrentInput() && ready) await Loaded.InvokeAsync(Snapshot()); }
+        }
+        catch (Exception) { if (IsCurrentInput()) await FailAsync("load", "Loading failed. Check your host persistence and permissions."); }
+        finally { loading = false; if (!disposed) StateHasChanged(); }
+    }
+    async ValueTask<bool> PermitAsync(DesignerOperation operation, string? id = null, string? componentId = null, string? documentId = null)
+    {
+        if (disposed) return false;
+        var target = id is null ? null : page.Controls.FirstOrDefault(c => c.Id == id);
+        componentId ??= target is null ? null : target.CustomComponent?.ComponentId ?? DesignerCatalogBuilder.BuiltinId(target.Kind);
+        try { return permission is null || await permission.IsAllowedAsync(new(operation, DocumentKey, documentId ?? page.DocumentId, id, componentId), lifetime.Token); }
+        catch (Exception) when (!lifetime.IsCancellationRequested) { await FailAsync("permission", "The host permission service is unavailable. Please try again."); return false; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return false; }
+    }
+    async Task ChangeAsync(DesignerOperation operation, Action edit, string? id = null, string? componentId = null)
+    {
+        if (!Editable || busy) return;
+        busy = true;
+        var expected = page; var key = DocumentKey;
+        try
+        {
+            var mayEdit = await PermitAsync(DesignerOperation.Edit);
+            if (!IsCurrentDocument(expected, key) || !Editable) return;
+            var mayPerform = mayEdit && await PermitAsync(operation, id, componentId);
+            if (!IsCurrentDocument(expected, key) || !Editable) return;
+            if (!mayPerform) { status = "This action was denied by the host."; return; }
+            if (id is not null)
+            {
+                var affected = operation == DesignerOperation.Delete ? commands.PreviewDelete(id).ControlIds : [id];
+                foreach (var affectedId in affected)
+                {
+                    var target = page.Controls.Single(c => c.Id == affectedId);
+                    var allowed = IsAllowed(target.CustomComponent?.ComponentId ?? DesignerCatalogBuilder.BuiltinId(target.Kind)) && await PermitAsync(operation, affectedId);
+                    if (!IsCurrentDocument(expected, key) || !Editable) return;
+                    if (!allowed)
+                    { status = "This component is read only under the host policy."; return; }
+                }
+            }
+            var previousSelection = selectedId;
+            edit(); issues = DesignerDefinitionValidator.Validate(Snapshot(), catalog, Options);
+            observed = Snapshot().ToJson(); RefreshDraft();
+            if (previousSelection != selectedId) await SelectionChanged.InvokeAsync(selectedId);
+            if (!IsCurrentDocument(expected, key)) return;
+            await DocumentChanged.InvokeAsync(Snapshot());
+            if (!IsCurrentDocument(expected, key)) return;
+            await ValidationChanged.InvokeAsync(issues);
+            if (IsCurrentDocument(expected, key)) status = "Unsaved changes";
+        }
+        catch (InvalidDataException ex) { if (IsCurrentDocument(expected, key)) { status = ex.Message; RefreshDraft(); } }
+        catch (InvalidOperationException ex) { if (IsCurrentDocument(expected, key)) { status = ex.Message; RefreshDraft(); } }
+        catch (Exception) when (!lifetime.IsCancellationRequested) { if (IsCurrentDocument(expected, key)) await FailAsync("change", "The host could not accept this change. Your edits remain available."); }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { busy = false; if (!disposed) StateHasChanged(); }
+    }
+    void CheckCandidate(FsControl candidate)
+    {
+        var proposed = Snapshot(); var old = proposed.Controls.FindIndex(c => c.Id == candidate.Id);
+        if (old >= 0) proposed.Controls[old] = candidate; else proposed.Controls.Add(candidate);
+        var errors = DesignerDefinitionValidator.Validate(proposed, catalog, Options).Where(i => i.IsError).ToArray();
+        if (errors.Length > 0) throw new InvalidDataException(string.Join(" ", errors.Select(e => e.Message)));
+    }
+    bool CanContain(FsControl c) => c.IsContainer && (c.CustomComponent is null || catalog.Components.FirstOrDefault(r => r.Id == c.CustomComponent.ComponentId)?.AllowsChildContent == true);
+    string NewName(string prefix) { var n = 1; while (page.Controls.Any(c => c.Name == prefix + n)) n++; return prefix + n; }
+    public Task AddAsync(string componentId, string? parent = null, string? before = null) => ChangeAsync(DesignerOperation.Add, () =>
+    {
+        var item = catalog.Components.FirstOrDefault(c => c.Id == componentId) ?? throw new InvalidOperationException("The component is not registered by the host.");
+        if (!IsAllowed(item.Id)) throw new InvalidOperationException("This component is not allowed here.");
+        if (parent is not null && !CanContain(page.Controls.Single(c => c.Id == parent))) throw new InvalidOperationException("Choose a layout container.");
+        var control = PageDocument.NewControl(item.BuiltinKind ?? ControlKind.Panel, NewName(item.BuiltinKind?.ToString() ?? "Custom"), 0, 0); control.ParentId = parent;
+        if (item.BuiltinKind is not null)
+        {
+            var children = new PageDocument(); children.Controls.Add(control); children.AddDefaultChildren(control);
+            if (children.Controls.Any(c => !IsAllowed(DesignerCatalogBuilder.BuiltinId(c.Kind)))) throw new InvalidOperationException("A required child component is not allowed.");
+        }
+        else
+        {
+            control.CustomComponent = new() { ComponentId = item.Id }; control.Text = item.DisplayName; control.MinHeight = 64;
+            foreach (var parameter in item.Parameters.Where(p => p.DefaultValue is not null)) control.CustomComponent.Parameters[parameter.Name] = parameter.DefaultValue!.Value.Clone();
+        }
+        CheckCandidate(control); commands.Add(control, before); selectedId = control.Id;
+    }, componentId: componentId);
+    [JSInvokable] public Task AddControl(string kind, int x, int y) => AddAsync(kind.StartsWith("custom:", StringComparison.Ordinal) ? kind[7..] : "builtin:" + kind);
+    [JSInvokable] public Task PlacePageControl(string? kind, string? id, string? parentId, string? beforeId) => id is null ? AddAsync(kind?.StartsWith("custom:", StringComparison.Ordinal) == true ? kind[7..] : "builtin:" + kind, parentId, beforeId) : MoveAsync(id, parentId, beforeId);
+    public Task MoveAsync(string id, string? parent, string? before = null) => ChangeAsync(DesignerOperation.Move, () =>
+    { if (parent is not null && !CanContain(page.Controls.Single(c => c.Id == parent))) throw new InvalidOperationException("Choose a supported container."); commands.Move(id, parent, before); selectedId = id; }, id);
+    [JSInvokable] public async Task Select(string? id)
+    { if (disposed || !ready) return; selectedId = page.Controls.FirstOrDefault(c => c.Id == id)?.Id; RefreshDraft(); await SelectionChanged.InvokeAsync(selectedId); StateHasChanged(); }
+    void RefreshDraft() { draft = page.Controls.FirstOrDefault(c => c.Id == selectedId) is { } c ? Copy(c) : null; parentDraft = draft?.ParentId; }
+    public Task UpdateControlAsync(FsControl control) => ChangeAsync(DesignerOperation.Edit, () =>
+    {
+        var original = page.Controls.Single(c => c.Id == control.Id);
+        if (original.Kind != control.Kind || original.CustomComponent?.ComponentId != control.CustomComponent?.ComponentId) throw new InvalidOperationException("Replace component types through the toolbox.");
+        CheckCandidate(control); commands.UpdateControl(Copy(control));
+    }, control.Id);
+    Task CommitDraftAsync() => draft is null ? Task.CompletedTask : UpdateControlAsync(draft);
+    Task CustomParameterAsync(string name, System.Text.Json.JsonElement value) { if (draft?.CustomComponent is not null) draft.CustomComponent.Parameters[name] = value; return CommitDraftAsync(); }
+    Task CustomEventAsync(string name, string? action) { if (draft?.CustomComponent is not null) { if (string.IsNullOrEmpty(action)) draft.CustomComponent.Events.Remove(name); else draft.CustomComponent.Events[name] = action; } return CommitDraftAsync(); }
+    Task MoveSelectedAsync() => selectedId is null ? Task.CompletedTask : MoveAsync(selectedId, string.IsNullOrEmpty(parentDraft) ? null : parentDraft);
+    Task ReorderAsync(int direction)
+    {
+        var selected = page.Controls.FirstOrDefault(c => c.Id == selectedId); if (selected is null) return Task.CompletedTask;
+        var siblings = page.Controls.Where(c => c.ParentId == selected.ParentId).ToList(); var index = siblings.FindIndex(c => c.Id == selected.Id);
+        if (index + direction < 0 || index + direction >= siblings.Count) return Task.CompletedTask;
+        return MoveAsync(selected.Id, selected.ParentId, direction < 0 ? siblings[index - 1].Id : siblings.ElementAtOrDefault(index + 2)?.Id);
+    }
+    public Task DeleteAsync() => ChangeAsync(DesignerOperation.Delete, () => { if (selectedId is not null) commands.Delete(commands.PreviewDelete(selectedId)); selectedId = null; }, selectedId);
+    public Task UndoAsync() => ChangeAsync(DesignerOperation.Undo, () => { commands.Undo(); selectedId = null; });
+    public Task RedoAsync() => ChangeAsync(DesignerOperation.Redo, () => { commands.Redo(); selectedId = null; });
+    [JSInvokable] public Task SetBounds(string id, int x, int y, int w, int h) => Task.CompletedTask;
+    [JSInvokable] public async Task ControlDoubleClick(string id) { await Select(id); propertiesOpen = true; StateHasChanged(); }
+    [JSInvokable] public Task KeyAction(string action, bool big) => action switch { "save" => SaveAsync(), "undo" => UndoAsync(), "redo" => RedoAsync(), "delete" => DeleteAsync(), "escape" => Select(null), _ => Task.CompletedTask };
+    Task ToolKey(KeyboardEventArgs e, string id) => e.Key is "Enter" or " " ? AddAsync(id, selectedId is { } selected && CanContain(page.Controls.Single(c => c.Id == selected)) ? selected : null) : Task.CompletedTask;
+    public async Task SaveAsync()
+    {
+        if (!Editable || busy) return;
+        busy = true;
+        var expected = page; var key = DocumentKey; var persistence = store;
+        bool CanFinishSave() => IsCurrentDocument(expected, key) && ReferenceEquals(store, persistence) && Editable;
+        try
+        {
+            var allowed = await PermitAsync(DesignerOperation.Save);
+            if (!CanFinishSave()) return;
+            if (!allowed) { status = "Saving was denied by the host."; return; }
+            var definition = Snapshot(); var all = DesignerDefinitionValidator.Validate(definition, catalog, Options).ToList();
+            if (ValidateDocument is not null) all.AddRange(await ValidateDocument(definition.Clone(), lifetime.Token));
+            // Validation may finish after navigation. Never pair an old document with the new page's storage key.
+            if (!CanFinishSave()) return;
+            issues = all; await ValidationChanged.InvokeAsync(issues);
+            if (!CanFinishSave()) return;
+            if (issues.Any(i => i.IsError)) { status = "Resolve validation errors before saving."; return; }
+            if (SaveRequested.HasDelegate) await SaveRequested.InvokeAsync(new(key, definition.Clone()));
+            else if (persistence is not null && key is not null) await persistence.SaveAsync(key, definition.Clone(), lifetime.Token);
+            else { status = "Configure a persistence callback or document store before saving."; return; }
+            if (!CanFinishSave()) return;
+            status = "Saved"; await Saved.InvokeAsync(definition.Clone());
+        }
+        catch (Exception) when (!lifetime.IsCancellationRequested) { if (IsCurrentDocument(expected, key)) await FailAsync("save", "Saving failed. Your edits are still available; try again after the host service recovers."); }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { busy = false; if (!disposed) StateHasChanged(); }
+    }
+    async Task FailAsync(string operation, string message) { status = message; try { await Error.InvokeAsync(new(operation, message)); } catch { /* A failing host error callback must not discard an open document. */ } }
+    RenderFragment<DesignerControlContext> CustomPreview => context => @<div class="emb-custom-preview"><strong>@(catalog.Components.FirstOrDefault(c => c.Id == context.Control.CustomComponent?.ComponentId)?.DisplayName ?? "Unavailable component")</strong><small>Approved component · inert designer preview</small>@context.Children</div>;
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return; disposed = true; lifetime.Cancel();
+        try
+        {
+            if (initialization is not null) await initialization;
+            if (module is not null) await module.InvokeVoidAsync("dispose", root);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException) { }
+        finally
+        {
+            // A closed browser can reject JS cleanup. Always release the .NET reference and cancellation source too.
+            reference?.Dispose();
+            try { if (module is not null) await module.DisposeAsync(); }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException) { }
+            finally { lifetime.Dispose(); }
+        }
+    }
+}

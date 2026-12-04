@@ -1,0 +1,4 @@
+.definition-view { min-width:0; contain:layout paint; font:13px/1.45 system-ui,sans-serif; color:#263449; }
+.definition-view ::deep .fs-web-page,.definition-view ::deep .fs-page-layout { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px; align-content:start; padding:12px; }
+.definition-view ::deep .definition-control { min-width:0; }
+.definition-view p[role=alert] { padding:10px; border-left:3px solid #df9b47; background:#fff8ec; }

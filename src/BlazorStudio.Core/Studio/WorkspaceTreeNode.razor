@@ -1,0 +1,27 @@
+@namespace BlazorStudio.Core
+
+@if (Node.IsDirectory)
+{
+    <div class="ws-tree-details">
+        <button class="ws-tree-directory" aria-expanded="@expanded" @onclick="() => expanded = !expanded" @oncontextmenu="() => ContextRequested.InvokeAsync((Node, ProjectPath))" @oncontextmenu:preventDefault><span>@(expanded ? "▾" : "▸")</span><span class="ws-node-icon folder"></span>@Node.Name</button>
+        @if (expanded)
+        {
+            @foreach (var child in Node.Children)
+            {
+                <WorkspaceTreeNode Node="child" FileOpened="FileOpened" ProjectPath="@ProjectPath" ContextRequested="ContextRequested" />
+            }
+        }
+    </div>
+}
+else
+{
+    <button class="ws-file" @onclick="() => FileOpened.InvokeAsync(Node)" @oncontextmenu="() => ContextRequested.InvokeAsync((Node, ProjectPath))" @oncontextmenu:preventDefault><span class="ws-node-icon file"></span>@Node.Name</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorkspaceNode Node { get; set; } = default!;
+    [Parameter] public EventCallback<WorkspaceNode> FileOpened { get; set; }
+    [Parameter] public string ProjectPath { get; set; } = "";
+    [Parameter] public EventCallback<(WorkspaceNode Node, string Project)> ContextRequested { get; set; }
+    bool expanded;
+}

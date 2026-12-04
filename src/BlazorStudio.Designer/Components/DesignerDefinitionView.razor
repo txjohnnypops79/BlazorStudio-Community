@@ -1,0 +1,95 @@
+@namespace BlazorStudio.Designer
+@using System.Text.Json
+@inject IServiceProvider Services
+
+<section class="definition-view" data-designer-scope="@instanceId" aria-label="Saved page">
+    <style>@theme</style>
+    @if (issues.Any(i => i.IsError))
+    { <p role="alert">This definition cannot be displayed safely. @issues.First(i => i.IsError).Message</p> }
+    else if (owned is not null && canView)
+    {
+        <div data-designer-preview>
+            <div class="bs-page fs-web-page">
+                <PageControlTree Controls="owned.Controls" HasTemplate="AllControls" ControlTemplate="RenderControl" DomIdPrefix="@instanceId" />
+            </div>
+        </div>
+    }
+    else { <p>Access to this definition was denied.</p> }
+    @if (failure is not null) { <p role="alert">@failure</p> }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DesignerDefinition Document { get; set; } = default!;
+    [Parameter] public IDesignerComponentCatalog? ComponentCatalog { get; set; }
+    [Parameter] public IDesignerPermissionService? Permissions { get; set; }
+    [Parameter] public EmbeddedDesignerOptions Options { get; set; } = new();
+    [Parameter] public EventCallback<DesignerActionContext> ActionInvoked { get; set; }
+    [Parameter] public EventCallback<DesignerDefinition> ValueChanged { get; set; }
+    [Parameter] public EventCallback<string> NavigateRequested { get; set; }
+    [Parameter] public EventCallback<DesignerFailure> Error { get; set; }
+    readonly string instanceId = "definition-" + Guid.NewGuid().ToString("N");
+    IDesignerComponentCatalog catalog = default!;
+    IDesignerPermissionService? permission;
+    DesignerDefinition? owned;
+    IReadOnlyList<DesignerIssue> issues = [];
+    string? observed, failure;
+    string theme = "";
+    bool canView;
+    static bool AllControls(FsControl _) => true;
+    protected override async Task OnParametersSetAsync()
+    {
+        catalog = ComponentCatalog ?? Services.GetService(typeof(IDesignerComponentCatalog)) as IDesignerComponentCatalog ?? DesignerCatalogBuilder.Default;
+        permission = Permissions ?? Services.GetService(typeof(IDesignerPermissionService)) as IDesignerPermissionService;
+        try
+        {
+            // Recheck policy even when only the host's permission/catalog parameters change.
+            canView = permission is null || await permission.IsAllowedAsync(new(DesignerOperation.View, null, Document.Id));
+            var json = Document.ToJson();
+            if (observed != json) { owned = Document.Clone(); observed = json; failure = null; }
+            issues = DesignerDefinitionValidator.Validate(owned!, catalog, Options);
+            if (theme.Length == 0)
+            {
+                using var resource = typeof(DesignerDefinitionView).Assembly.GetManifestResourceStream("BlazorStudio.Designer.Controls.css")!;
+                using var reader = new StreamReader(resource);
+                theme = DesignerCssScope.Create(await reader.ReadToEndAsync(), instanceId, out _);
+            }
+        }
+        catch { owned = null; issues = [new("invalid-definition", "The definition or host configuration is invalid.")]; }
+    }
+    RenderFragment<DesignerControlContext> RenderControl => context => @<div class="definition-control">
+        @if (context.Control.CustomComponent is not null)
+        { <ApprovedComponentView Control="context.Control" Catalog="catalog" ChildContent="context.Children" Invoke="value => InvokeAsync(context.Control, value.ActionId, value.Value)" /> }
+        else if (context.Control.Kind == ControlKind.NavLink)
+        { <a class="fs-ctl fs-navlink @context.Control.CssClass" style="@context.Control.ResponsiveStyle" href="@context.Control.Href" @onclick="() => NavigateAsync(context.Control.Href)" @onclick:preventDefault>@context.Control.Text</a> }
+        else if (context.Control.Kind == ControlKind.Breadcrumbs)
+        { <nav aria-label="Breadcrumb"><ol class="fs-breadcrumbs">@foreach (var item in context.Control.Items) { var parts = item.Split('|', 2); var href = parts.Length > 1 ? parts[1] : "/"; <li><a href="@href" @onclick="() => NavigateAsync(href)" @onclick:preventDefault>@parts[0]</a></li> }</ol></nav> }
+        else
+        {
+            <ControlView C="context.Control" Responsive="true" AllControls="owned!.Controls" ChildContent="context.Children" HasTemplate="AllControls" ControlTemplate="RenderControl" DomIdPrefix="@instanceId"
+                OnEvent="action => InvokeAsync(context.Control, action, null)" OnInput="InputAsync" OnNavigate="NavigateAsync" />
+        }
+    </div>;
+    async Task InputAsync(FsControl control)
+    {
+        try { if (owned is not null) await ValueChanged.InvokeAsync(owned.Clone()); await InvokeAsync(control, control.OnChange, DesignerValues.Json(control.Kind is ControlKind.CheckBox or ControlKind.Toggle ? (object)control.Checked : control.Value)); }
+        catch { await FailedAsync("The host could not accept the input."); }
+    }
+    async Task NavigateAsync(string url)
+    {
+        // Navigation remains a host decision. Merely displaying a saved definition cannot change its route.
+        try { if (DesignerDefinitionValidator.SafeUrl(url)) await NavigateRequested.InvokeAsync(url); }
+        catch { await FailedAsync("The host could not open this link."); }
+    }
+    async Task InvokeAsync(FsControl control, string? action, JsonElement? value)
+    {
+        if (!canView || owned is null || string.IsNullOrEmpty(action) || !catalog.Actions.Any(a => a.Id == action)) return;
+        try
+        {
+            if (permission is not null && (!await permission.IsAllowedAsync(new(DesignerOperation.View, null, owned.Id)) || !await permission.IsAllowedAsync(new(DesignerOperation.Execute, null, owned.Id, control.Id, control.CustomComponent?.ComponentId ?? DesignerCatalogBuilder.BuiltinId(control.Kind), action)))) return;
+            await ActionInvoked.InvokeAsync(new(action, control.Id, value));
+        }
+        catch { await FailedAsync("The host action failed. Please try again."); }
+    }
+    async Task FailedAsync(string message)
+    { failure = message; try { await Error.InvokeAsync(new("runtime", message)); } catch { /* Keep host failures inside this view. */ } StateHasChanged(); }
+}

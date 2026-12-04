@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Visual Studio's MSBuildSDKsPath points into Visual Studio, not the selected .NET SDK.
+         These properties come from the SDK resolver and work in both build hosts. -->
+    <StudioSdkDirectory>$(NetCoreRoot)sdk/$(NETCoreSdkVersion)</StudioSdkDirectory>
+    <StudioRazorToolsDirectory>$(StudioSdkDirectory)/Sdks/Microsoft.NET.Sdk.Razor/tools</StudioRazorToolsDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../BlazorStudio.Core/Services/RazorSyntaxModel.cs" Link="RazorSyntaxModel.cs" />
+    <!-- Use one Razor compiler: the version shipped with the selected .NET SDK.
+         The older Razor.Language package defines the same types and conflicts with it. -->
+    <Reference Include="Microsoft.CodeAnalysis.Razor.Compiler" HintPath="$(StudioRazorToolsDirectory)/Microsoft.CodeAnalysis.Razor.Compiler.dll" />
+    <Reference Include="Microsoft.AspNetCore.Razor.Utilities.Shared" HintPath="$(StudioRazorToolsDirectory)/Microsoft.AspNetCore.Razor.Utilities.Shared.dll" />
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(StudioSdkDirectory)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(StudioSdkDirectory)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+  <Target Name="CheckRazorCompilerLocation" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(StudioRazorToolsDirectory)/Microsoft.CodeAnalysis.Razor.Compiler.dll')"
+           Text="The selected .NET SDK $(NETCoreSdkVersion) is missing its Razor compiler at $(StudioRazorToolsDirectory). Install or repair the .NET SDK selected by global.json, then reload the solution." />
+  </Target>
+</Project>

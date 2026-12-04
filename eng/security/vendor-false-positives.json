@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/BlazorStudio.Core/wwwroot/monaco/vs/language/typescript/tsWorker.js",
+    "rule": "generic-api-key",
+    "line": 320,
+    "blob": "4c5227ae37823d45d51ab77d020e06b55ea5b9fd",
+    "reason": "Matches the unmodified minified Monaco Editor 0.52.2 npm distribution."
+  },
+  {
+    "file": "src/BlazorStudio.Core/wwwroot/monaco/vs/editor/editor.main.js",
+    "rule": "generic-api-key",
+    "line": 631,
+    "blob": "cdff32f47f924d98dd601d7e25ef33f355953d32",
+    "reason": "Matches the unmodified minified Monaco Editor 0.52.2 npm distribution."
+  }
+]

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><PackageReference Include="MSTest" Version="4.0.2" /><Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/BlazorStudio.Forms/BlazorStudio.Forms.csproj" /><ProjectReference Include="../../src/BlazorStudio.Forms.SqlServer/BlazorStudio.Forms.SqlServer.csproj" /></ItemGroup>
+</Project>

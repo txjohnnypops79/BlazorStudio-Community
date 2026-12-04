@@ -1,0 +1,81 @@
+name: Community verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      review_version:
+        description: Optional MSI version such as 1.0.2. Leaves the build as a workflow review artifact.
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Community Windows checks
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.402'
+      - name: Scan source snapshot and Git history
+        shell: pwsh
+        run: ./eng/Scan-Secrets.ps1 -Repository . -ReportDirectory artifacts/secret-scan
+      - name: Check dependencies and build
+        shell: pwsh
+        run: |
+          ./eng/Test-CommunityBoundary.ps1
+          dotnet build BlazorStudio.slnx -c Release
+      - name: Run tests
+        shell: pwsh
+        run: |
+          dotnet test BlazorStudio.slnx -c Release --no-build -m:1 --blame-hang-timeout 2m --blame-hang-dump-type none
+          if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: JavaScript regression tests
+        run: node --test tests/*.interop.test.mjs
+      - name: Browser dependencies
+        working-directory: tests/browser
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install chromium
+      - name: Native editor browser checks
+        env:
+          BLAZORSTUDIO_TEST_CONFIGURATION: Release
+        run: node tests/browser/ide-lifecycle.mjs
+      - name: Package and API checks
+        shell: pwsh
+        run: |
+          dotnet run --project tools/ReleaseChecks -- verify .
+          if ($LASTEXITCODE -ne 0) { throw 'Public API check failed.' }
+          ./eng/Build-Packages.ps1
+          ./eng/Test-Packages.ps1 -Browser
+          ./eng/Check-Dependencies.ps1
+      - name: Build and verify MSI payload
+        env:
+          REVIEW_VERSION: ${{ inputs.review_version }}
+        shell: pwsh
+        run: |
+          $version = if ($env:REVIEW_VERSION) { $env:REVIEW_VERSION } else { '1.0.1' }
+          if ($env:REVIEW_VERSION -and $env:GITHUB_REF -ne 'refs/heads/main') { throw 'Create release candidates from the reviewed main branch.' }
+          $payload = ./eng/Build-DesktopInstaller.ps1 -Version $version -PassThru
+          ./eng/Test-CommunityBoundary.ps1 -Payload $payload
+          if ($env:REVIEW_VERSION) {
+            ./eng/New-ReleaseReview.ps1 -Edition Community -Version $version -SourceRevision $env:GITHUB_SHA -OutputDirectory artifacts/release-review
+          }
+      - name: Store Community candidate for review
+        if: github.event_name == 'workflow_dispatch' && inputs.review_version != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: community-msi-review
+          path: artifacts/release-review
+          if-no-files-found: error
+          retention-days: 7

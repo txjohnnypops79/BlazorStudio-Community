@@ -1,0 +1,18 @@
+.vfd-root { position: relative; min-height: 0; min-width: 0; isolation: isolate; container-type: inline-size; }
+.vfd-root:focus { outline: none; }
+.vfd-root ::deep .st-page-preview { contain: layout paint; }
+.vfd-root ::deep .vfd-fields { padding: 0; margin: 0; border: 0; min-width: 0; }
+.vfd-root ::deep .vfd-fields:disabled { opacity: .7; }
+.vfd-root ::deep .st-command-backdrop { position: absolute; }
+.vfd-root ::deep .st-refactor-editors pre { white-space: pre-wrap; overflow: auto; padding: 12px; background: var(--bg); user-select: text; }
+.vfd-status { padding: 6px 10px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); font-size: 12px; }
+
+/* An embedded editor can be narrow even when the browser itself is wide. */
+@container (max-width: 1100px) {
+    .vfd-root ::deep .st-pane-toggle { display: inline-block; }
+    .vfd-root ::deep .st-toolbox, .vfd-root ::deep .st-props { display: none; position: absolute; top: 37px; bottom: 0; z-index: 80; box-sizing: border-box; width: min(320px, 85cqw); box-shadow: 0 8px 24px #0004; }
+    .vfd-root ::deep .st-toolbox { left: 0; }
+    .vfd-root ::deep .st-props { right: 0; }
+    .vfd-root.st-tools-open ::deep .st-toolbox, .vfd-root.st-properties-open ::deep .st-props { display: block; }
+    .vfd-root ::deep .st-page-toolbar { gap: 4px; padding: 6px; overflow-x: auto; }
+}

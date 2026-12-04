@@ -1,0 +1,319 @@
+BlazorStudio.Forms.FileFormStore CTOR (System.String directory)
+BlazorStudio.Forms.FileFormStore METHOD System.Threading.Tasks.Task WriteAsync(BlazorStudio.Forms.StoredForm form,System.String expectedToken,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.FileFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> GetResponseAsync(System.String tenantId,System.Guid responseId,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.FileFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> WriteResponseAsync(BlazorStudio.Forms.FormResponse response,System.String expectedToken,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.FileFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.StoredForm> GetAsync(System.String tenantId,System.Guid formId,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.FormAccessException CTOR ()
+BlazorStudio.Forms.FormActionKind FIELD BlazorStudio.Forms.FormActionKind Cancel=2
+BlazorStudio.Forms.FormActionKind FIELD BlazorStudio.Forms.FormActionKind NavigateToApprovedRoute=3
+BlazorStudio.Forms.FormActionKind FIELD BlazorStudio.Forms.FormActionKind SaveDraft=1
+BlazorStudio.Forms.FormActionKind FIELD BlazorStudio.Forms.FormActionKind SubmitForm=0
+BlazorStudio.Forms.FormActionRegistration CTOR (System.String Id,System.String Label,BlazorStudio.Forms.FormActionKind Kind,System.String ApprovedRoute=null)
+BlazorStudio.Forms.FormActionRegistration METHOD BlazorStudio.Forms.FormActionRegistration <Clone>$()
+BlazorStudio.Forms.FormActionRegistration METHOD System.Boolean Equals(BlazorStudio.Forms.FormActionRegistration other)
+BlazorStudio.Forms.FormActionRegistration METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormActionRegistration METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormActionRegistration METHOD System.String ToString()
+BlazorStudio.Forms.FormActionRegistration METHOD System.Void Deconstruct(System.String& Id,System.String& Label,BlazorStudio.Forms.FormActionKind& Kind,System.String& ApprovedRoute)
+BlazorStudio.Forms.FormActionRegistration PROPERTY BlazorStudio.Forms.FormActionKind Kind True/True
+BlazorStudio.Forms.FormActionRegistration PROPERTY System.String ApprovedRoute True/True
+BlazorStudio.Forms.FormActionRegistration PROPERTY System.String Id True/True
+BlazorStudio.Forms.FormActionRegistration PROPERTY System.String Label True/True
+BlazorStudio.Forms.FormActionRegistry CTOR ()
+BlazorStudio.Forms.FormActionRegistry METHOD BlazorStudio.Forms.FormActionRegistration Find(System.String id)
+BlazorStudio.Forms.FormActionRegistry METHOD BlazorStudio.Forms.FormActionRegistry Add(System.String id,System.String label,BlazorStudio.Forms.FormActionKind kind,System.String approvedRoute=null)
+BlazorStudio.Forms.FormActionRegistry PROPERTY System.Collections.Generic.IReadOnlyCollection<BlazorStudio.Forms.FormActionRegistration> Actions True/False
+BlazorStudio.Forms.FormActionResult CTOR (System.String Message,BlazorStudio.Forms.FormResponse Response=null,System.String ApprovedRoute=null)
+BlazorStudio.Forms.FormActionResult METHOD BlazorStudio.Forms.FormActionResult <Clone>$()
+BlazorStudio.Forms.FormActionResult METHOD System.Boolean Equals(BlazorStudio.Forms.FormActionResult other)
+BlazorStudio.Forms.FormActionResult METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormActionResult METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormActionResult METHOD System.String ToString()
+BlazorStudio.Forms.FormActionResult METHOD System.Void Deconstruct(System.String& Message,BlazorStudio.Forms.FormResponse& Response,System.String& ApprovedRoute)
+BlazorStudio.Forms.FormActionResult PROPERTY BlazorStudio.Forms.FormResponse Response True/True
+BlazorStudio.Forms.FormActionResult PROPERTY System.String ApprovedRoute True/True
+BlazorStudio.Forms.FormActionResult PROPERTY System.String Message True/True
+BlazorStudio.Forms.FormActor CTOR (System.String TenantId,System.String UserId,System.Collections.Generic.IReadOnlyCollection<System.String> Roles)
+BlazorStudio.Forms.FormActor METHOD BlazorStudio.Forms.FormActor <Clone>$()
+BlazorStudio.Forms.FormActor METHOD System.Boolean Equals(BlazorStudio.Forms.FormActor other)
+BlazorStudio.Forms.FormActor METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormActor METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormActor METHOD System.String ToString()
+BlazorStudio.Forms.FormActor METHOD System.Void Deconstruct(System.String& TenantId,System.String& UserId,System.Collections.Generic.IReadOnlyCollection<System.String>& Roles)
+BlazorStudio.Forms.FormActor PROPERTY System.Collections.Generic.IReadOnlyCollection<System.String> Roles True/True
+BlazorStudio.Forms.FormActor PROPERTY System.String TenantId True/True
+BlazorStudio.Forms.FormActor PROPERTY System.String UserId True/True
+BlazorStudio.Forms.FormComparison FIELD BlazorStudio.Forms.FormComparison DateLessOrEqual=1
+BlazorStudio.Forms.FormComparison FIELD BlazorStudio.Forms.FormComparison NumericLessOrEqual=0
+BlazorStudio.Forms.FormComparison FIELD BlazorStudio.Forms.FormComparison RequireAny=2
+BlazorStudio.Forms.FormComparisonRule CTOR ()
+BlazorStudio.Forms.FormComparisonRule PROPERTY BlazorStudio.Forms.FormComparison Kind True/True
+BlazorStudio.Forms.FormComparisonRule PROPERTY System.Collections.Generic.List<System.String> Fields True/True
+BlazorStudio.Forms.FormComparisonRule PROPERTY System.String Message True/True
+BlazorStudio.Forms.FormComponentCatalog CTOR (BlazorStudio.Designer.IDesignerComponentCatalog components,BlazorStudio.Forms.FormActionRegistry actions)
+BlazorStudio.Forms.FormComponentCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerActionDefinition> Actions True/False
+BlazorStudio.Forms.FormComponentCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerComponentRegistration> Components True/False
+BlazorStudio.Forms.FormConflictException CTOR ()
+BlazorStudio.Forms.FormDataContext CTOR (BlazorStudio.Forms.FormActor Actor,System.Guid FormId,System.String FieldKey)
+BlazorStudio.Forms.FormDataContext METHOD BlazorStudio.Forms.FormDataContext <Clone>$()
+BlazorStudio.Forms.FormDataContext METHOD System.Boolean Equals(BlazorStudio.Forms.FormDataContext other)
+BlazorStudio.Forms.FormDataContext METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormDataContext METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormDataContext METHOD System.String ToString()
+BlazorStudio.Forms.FormDataContext METHOD System.Void Deconstruct(BlazorStudio.Forms.FormActor& Actor,System.Guid& FormId,System.String& FieldKey)
+BlazorStudio.Forms.FormDataContext PROPERTY BlazorStudio.Forms.FormActor Actor True/True
+BlazorStudio.Forms.FormDataContext PROPERTY System.Guid FormId True/True
+BlazorStudio.Forms.FormDataContext PROPERTY System.String FieldKey True/True
+BlazorStudio.Forms.FormDataSourceRegistry CTOR ()
+BlazorStudio.Forms.FormDataSourceRegistry METHOD BlazorStudio.Forms.FormDataSourceRegistry Add(System.String id,System.Func<BlazorStudio.Forms.FormDataContext,System.Threading.CancellationToken,System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption>>> source)
+BlazorStudio.Forms.FormDataSourceRegistry METHOD System.Boolean Contains(System.String id)
+BlazorStudio.Forms.FormDataSourceRegistry METHOD System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption>> LoadAsync(System.String id,BlazorStudio.Forms.FormDataContext context,System.Threading.CancellationToken cancellationToken)
+BlazorStudio.Forms.FormDataSourceRegistry PROPERTY System.Collections.Generic.IReadOnlyCollection<System.String> Ids True/False
+BlazorStudio.Forms.FormDefinition CTOR ()
+BlazorStudio.Forms.FormDefinition METHOD BlazorStudio.Forms.FormDefinition Clone()
+BlazorStudio.Forms.FormDefinition METHOD BlazorStudio.Forms.FormDefinition FromJson(System.String json)
+BlazorStudio.Forms.FormDefinition METHOD System.String ToJson()
+BlazorStudio.Forms.FormDefinition PROPERTY BlazorStudio.Designer.DesignerDefinition Layout True/True
+BlazorStudio.Forms.FormDefinition PROPERTY BlazorStudio.Forms.FormState State True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.Collections.Generic.List<BlazorStudio.Forms.FormComparisonRule> Rules True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.Collections.Generic.List<BlazorStudio.Forms.FormField> Fields True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.Collections.Generic.List<System.String> Actions True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.Guid Id True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.Int32 Revision True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.Int32 SchemaVersion True/True
+BlazorStudio.Forms.FormDefinition PROPERTY System.String Name True/True
+BlazorStudio.Forms.FormDefinitionException CTOR (System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> issues)
+BlazorStudio.Forms.FormDefinitionException PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> Issues True/False
+BlazorStudio.Forms.FormField CTOR ()
+BlazorStudio.Forms.FormField PROPERTY BlazorStudio.Forms.FormFieldType Type True/True
+BlazorStudio.Forms.FormField PROPERTY System.Collections.Generic.List<BlazorStudio.Forms.FormFieldRule> Rules True/True
+BlazorStudio.Forms.FormField PROPERTY System.Collections.Generic.List<BlazorStudio.Forms.FormOption> Options True/True
+BlazorStudio.Forms.FormField PROPERTY System.Nullable<System.Text.Json.JsonElement> DefaultValue True/True
+BlazorStudio.Forms.FormField PROPERTY System.String ControlId True/True
+BlazorStudio.Forms.FormField PROPERTY System.String DataSourceId True/True
+BlazorStudio.Forms.FormField PROPERTY System.String Key True/True
+BlazorStudio.Forms.FormField PROPERTY System.String Label True/True
+BlazorStudio.Forms.FormFieldInput CTOR ()
+BlazorStudio.Forms.FormFieldInput PROPERTY BlazorStudio.Forms.FormField Field True/True
+BlazorStudio.Forms.FormFieldInput PROPERTY Microsoft.AspNetCore.Components.EventCallback<System.Text.Json.JsonElement> Changed True/True
+BlazorStudio.Forms.FormFieldInput PROPERTY System.Boolean Disabled True/True
+BlazorStudio.Forms.FormFieldInput PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> Issues True/True
+BlazorStudio.Forms.FormFieldInput PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption> Choices True/True
+BlazorStudio.Forms.FormFieldInput PROPERTY System.String Id True/True
+BlazorStudio.Forms.FormFieldInput PROPERTY System.Text.Json.JsonElement Value True/True
+BlazorStudio.Forms.FormFieldRule CTOR ()
+BlazorStudio.Forms.FormFieldRule PROPERTY BlazorStudio.Forms.FormRuleKind Kind True/True
+BlazorStudio.Forms.FormFieldRule PROPERTY System.Nullable<System.Decimal> Number True/True
+BlazorStudio.Forms.FormFieldRule PROPERTY System.Nullable<System.Int32> Length True/True
+BlazorStudio.Forms.FormFieldRule PROPERTY System.String Date True/True
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType Boolean=3
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType Choice=5
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType Date=4
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType Decimal=2
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType Integer=1
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType Text=0
+BlazorStudio.Forms.FormFieldType FIELD BlazorStudio.Forms.FormFieldType TextCollection=6
+BlazorStudio.Forms.FormInput CTOR (System.Collections.Generic.Dictionary<System.String,System.Text.Json.JsonElement> values)
+BlazorStudio.Forms.FormInput METHOD BlazorStudio.Forms.FormInput Clone()
+BlazorStudio.Forms.FormInput METHOD BlazorStudio.Forms.FormInput Empty()
+BlazorStudio.Forms.FormInput PROPERTY System.Collections.Generic.Dictionary<System.String,System.Text.Json.JsonElement> Values True/False
+BlazorStudio.Forms.FormIssue CTOR (System.String Code,System.String Message,System.String Field=null)
+BlazorStudio.Forms.FormIssue METHOD BlazorStudio.Forms.FormIssue <Clone>$()
+BlazorStudio.Forms.FormIssue METHOD System.Boolean Equals(BlazorStudio.Forms.FormIssue other)
+BlazorStudio.Forms.FormIssue METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormIssue METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormIssue METHOD System.String ToString()
+BlazorStudio.Forms.FormIssue METHOD System.Void Deconstruct(System.String& Code,System.String& Message,System.String& Field)
+BlazorStudio.Forms.FormIssue PROPERTY System.String Code True/True
+BlazorStudio.Forms.FormIssue PROPERTY System.String Field True/True
+BlazorStudio.Forms.FormIssue PROPERTY System.String Message True/True
+BlazorStudio.Forms.FormJson FIELD System.Int32 MaxDefinitionBytes=262144
+BlazorStudio.Forms.FormJson FIELD System.Int32 MaxInputBytes=65536
+BlazorStudio.Forms.FormJson FIELD System.Text.Json.JsonSerializerOptions Options
+BlazorStudio.Forms.FormJson METHOD System.String Write(T value) <T>
+BlazorStudio.Forms.FormJson METHOD T Read(System.String json) <T>
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation Design=0
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation Publish=2
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation ReadDraft=1
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation ReadOwnResponse=6
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation SaveResponseDraft=5
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation Submit=4
+BlazorStudio.Forms.FormOperation FIELD BlazorStudio.Forms.FormOperation Use=3
+BlazorStudio.Forms.FormOption CTOR (System.String Value,System.String Label)
+BlazorStudio.Forms.FormOption METHOD BlazorStudio.Forms.FormOption <Clone>$()
+BlazorStudio.Forms.FormOption METHOD System.Boolean Equals(BlazorStudio.Forms.FormOption other)
+BlazorStudio.Forms.FormOption METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormOption METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormOption METHOD System.String ToString()
+BlazorStudio.Forms.FormOption METHOD System.Void Deconstruct(System.String& Value,System.String& Label)
+BlazorStudio.Forms.FormOption PROPERTY System.String Label True/True
+BlazorStudio.Forms.FormOption PROPERTY System.String Value True/True
+BlazorStudio.Forms.FormRequestLimiter CTOR (System.TimeProvider clock)
+BlazorStudio.Forms.FormRequestLimiter METHOD System.Void Check(BlazorStudio.Forms.FormActor actor)
+BlazorStudio.Forms.FormResponse CTOR (System.String TenantId,System.Guid Id,System.Guid FormId,System.Int32 FormRevision,System.String UserId,BlazorStudio.Forms.ResponseState State,System.String Token,System.String DataJson,System.String DataHash,System.DateTimeOffset CreatedAt,System.DateTimeOffset UpdatedAt)
+BlazorStudio.Forms.FormResponse METHOD BlazorStudio.Forms.FormResponse <Clone>$()
+BlazorStudio.Forms.FormResponse METHOD System.Boolean Equals(BlazorStudio.Forms.FormResponse other)
+BlazorStudio.Forms.FormResponse METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormResponse METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormResponse METHOD System.String ToString()
+BlazorStudio.Forms.FormResponse METHOD System.Void Deconstruct(System.String& TenantId,System.Guid& Id,System.Guid& FormId,System.Int32& FormRevision,System.String& UserId,BlazorStudio.Forms.ResponseState& State,System.String& Token,System.String& DataJson,System.String& DataHash,System.DateTimeOffset& CreatedAt,System.DateTimeOffset& UpdatedAt)
+BlazorStudio.Forms.FormResponse PROPERTY BlazorStudio.Forms.ResponseState State True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.DateTimeOffset CreatedAt True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.DateTimeOffset UpdatedAt True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.Guid FormId True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.Guid Id True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.Int32 FormRevision True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.String DataHash True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.String DataJson True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.String TenantId True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.String Token True/True
+BlazorStudio.Forms.FormResponse PROPERTY System.String UserId True/True
+BlazorStudio.Forms.FormRevision CTOR (System.Int32 Number,BlazorStudio.Forms.FormState State,System.String DefinitionJson,System.String CreatedBy,System.DateTimeOffset CreatedAt)
+BlazorStudio.Forms.FormRevision METHOD BlazorStudio.Forms.FormRevision <Clone>$()
+BlazorStudio.Forms.FormRevision METHOD System.Boolean Equals(BlazorStudio.Forms.FormRevision other)
+BlazorStudio.Forms.FormRevision METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormRevision METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormRevision METHOD System.String ToString()
+BlazorStudio.Forms.FormRevision METHOD System.Void Deconstruct(System.Int32& Number,BlazorStudio.Forms.FormState& State,System.String& DefinitionJson,System.String& CreatedBy,System.DateTimeOffset& CreatedAt)
+BlazorStudio.Forms.FormRevision PROPERTY BlazorStudio.Forms.FormState State True/True
+BlazorStudio.Forms.FormRevision PROPERTY System.DateTimeOffset CreatedAt True/True
+BlazorStudio.Forms.FormRevision PROPERTY System.Int32 Number True/True
+BlazorStudio.Forms.FormRevision PROPERTY System.String CreatedBy True/True
+BlazorStudio.Forms.FormRevision PROPERTY System.String DefinitionJson True/True
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind DateOnOrAfter=6
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind DateOnOrBefore=7
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind MaxLength=2
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind Maximum=4
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind MinLength=1
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind Minimum=3
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind MustBeTrue=5
+BlazorStudio.Forms.FormRuleKind FIELD BlazorStudio.Forms.FormRuleKind Required=0
+BlazorStudio.Forms.FormRuntime CTOR ()
+BlazorStudio.Forms.FormRuntime METHOD System.Threading.Tasks.Task ExecuteAsync(System.String actionId)
+BlazorStudio.Forms.FormRuntime METHOD System.Threading.Tasks.Task ReloadAsync()
+BlazorStudio.Forms.FormRuntime METHOD System.Threading.Tasks.Task SetValueAsync(System.String key,System.Text.Json.JsonElement value)
+BlazorStudio.Forms.FormRuntime METHOD System.Void Dispose()
+BlazorStudio.Forms.FormRuntime PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Forms.FormResponse> ResponseSaved True/True
+BlazorStudio.Forms.FormRuntime PROPERTY Microsoft.AspNetCore.Components.EventCallback<System.String> NavigateRequested True/True
+BlazorStudio.Forms.FormRuntime PROPERTY System.Guid FormId True/True
+BlazorStudio.Forms.FormRuntime PROPERTY System.Nullable<System.Guid> ResponseId True/True
+BlazorStudio.Forms.FormRuntimeOptions CTOR ()
+BlazorStudio.Forms.FormRuntimeOptions METHOD BlazorStudio.Forms.FormRuntimeOptions <Clone>$()
+BlazorStudio.Forms.FormRuntimeOptions METHOD System.Boolean Equals(BlazorStudio.Forms.FormRuntimeOptions other)
+BlazorStudio.Forms.FormRuntimeOptions METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.FormRuntimeOptions METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.FormRuntimeOptions METHOD System.String ToString()
+BlazorStudio.Forms.FormRuntimeOptions PROPERTY System.Collections.Generic.IReadOnlyCollection<System.String> AllowedComponentIds True/True
+BlazorStudio.Forms.FormRuntimeOptions PROPERTY System.Collections.Generic.IReadOnlyCollection<System.String> ApprovedAssetPrefixes True/True
+BlazorStudio.Forms.FormRuntimeOptions PROPERTY System.Int32 MaxControls True/True
+BlazorStudio.Forms.FormRuntimeOptions PROPERTY System.Int32 MaxFields True/True
+BlazorStudio.Forms.FormRuntimeOptions PROPERTY System.Int32 MaxVersions True/True
+BlazorStudio.Forms.FormSchema CTOR (BlazorStudio.Forms.FormComponentCatalog catalog,BlazorStudio.Forms.FormActionRegistry actions,BlazorStudio.Forms.FormDataSourceRegistry sources,BlazorStudio.Forms.FormRuntimeOptions limits)
+BlazorStudio.Forms.FormSchema METHOD System.Boolean Compatible(BlazorStudio.Forms.FormFieldType type,BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Forms.FormSchema METHOD System.Boolean IsKey(System.String key)
+BlazorStudio.Forms.FormSchema METHOD System.Boolean ValidOptions(System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption> options)
+BlazorStudio.Forms.FormSchema METHOD System.Boolean ValidType(BlazorStudio.Forms.FormFieldType type,System.Text.Json.JsonElement value)
+BlazorStudio.Forms.FormSchema METHOD System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> Inspect(BlazorStudio.Forms.FormDefinition definition)
+BlazorStudio.Forms.FormSchema METHOD System.Void Ensure(BlazorStudio.Forms.FormDefinition definition)
+BlazorStudio.Forms.FormService CTOR (BlazorStudio.Forms.IFormStore store,BlazorStudio.Forms.IFormActorProvider actors,BlazorStudio.Forms.IFormAuthorization authorization,BlazorStudio.Forms.FormSchema schema,BlazorStudio.Forms.FormActionRegistry actions,BlazorStudio.Forms.FormDataSourceRegistry sources,BlazorStudio.Forms.FormRuntimeOptions limits,System.Collections.Generic.IEnumerable<BlazorStudio.Forms.IFormSubmissionValidator> validators,BlazorStudio.Forms.FormRequestLimiter budget)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormActionResult> ExecuteAsync(System.Guid formId,System.Int32 revision,System.String actionId,BlazorStudio.Forms.FormInput input,System.Guid responseId,System.String expectedResponseToken=null,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> LoadOwnResponseAsync(System.Guid formId,System.Guid responseId,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.LoadedForm> LoadDraftAsync(System.Guid id,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.LoadedForm> LoadPublishedAsync(System.Guid id,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.StoredForm> PublishAsync(System.Guid id,System.String expectedToken,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.StoredForm> SaveDraftAsync(BlazorStudio.Forms.FormDefinition definition,System.String expectedToken,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue>> ValidateAsync(System.Guid formId,System.Int32 revision,BlazorStudio.Forms.FormInput input,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormService METHOD System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormRevision>> LoadHistoryAsync(System.Guid id,System.Threading.CancellationToken ct=null)
+BlazorStudio.Forms.FormServiceCollectionExtensions METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddBlazorForms(Microsoft.Extensions.DependencyInjection.IServiceCollection services,BlazorStudio.Forms.FormRuntimeOptions options,System.Action<BlazorStudio.Forms.FormActionRegistry> actions=null,System.Action<BlazorStudio.Forms.FormDataSourceRegistry> sources=null)
+BlazorStudio.Forms.FormState FIELD BlazorStudio.Forms.FormState Draft=0
+BlazorStudio.Forms.FormState FIELD BlazorStudio.Forms.FormState Published=1
+BlazorStudio.Forms.FormStoreRules METHOD BlazorStudio.Forms.FormResponse CheckResponse(BlazorStudio.Forms.StoredForm form,BlazorStudio.Forms.FormResponse current,BlazorStudio.Forms.FormResponse next,System.String expectedToken)
+BlazorStudio.Forms.FormStoreRules METHOD System.Void CheckWrite(BlazorStudio.Forms.StoredForm current,BlazorStudio.Forms.StoredForm next,System.String expectedToken)
+BlazorStudio.Forms.FormValidation METHOD BlazorStudio.Forms.FormInput Defaults(BlazorStudio.Forms.FormDefinition definition)
+BlazorStudio.Forms.FormValidation METHOD System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> Validate(BlazorStudio.Forms.FormDefinition definition,BlazorStudio.Forms.FormInput input,System.Collections.Generic.IReadOnlyDictionary<System.String,System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption>> choices,System.Boolean complete)
+BlazorStudio.Forms.FormValidationException CTOR (System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> issues)
+BlazorStudio.Forms.FormValidationException PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue> Issues True/False
+BlazorStudio.Forms.IFormActorProvider METHOD System.Threading.Tasks.ValueTask<BlazorStudio.Forms.FormActor> GetActorAsync(System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.IFormAuthorization METHOD System.Threading.Tasks.ValueTask<System.Boolean> IsAllowedAsync(BlazorStudio.Forms.FormActor actor,BlazorStudio.Forms.FormOperation operation,BlazorStudio.Forms.StoredForm form,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.IFormStore METHOD System.Threading.Tasks.Task WriteAsync(BlazorStudio.Forms.StoredForm form,System.String expectedToken,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.IFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> GetResponseAsync(System.String tenantId,System.Guid responseId,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.IFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> WriteResponseAsync(BlazorStudio.Forms.FormResponse response,System.String expectedToken,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.IFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.StoredForm> GetAsync(System.String tenantId,System.Guid formId,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.IFormSubmissionValidator METHOD System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormIssue>> ValidateAsync(BlazorStudio.Forms.FormActor actor,BlazorStudio.Forms.FormDefinition definition,BlazorStudio.Forms.FormInput input,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.LoadedForm CTOR (BlazorStudio.Forms.FormDefinition Definition,System.String Token,System.Collections.Generic.IReadOnlyDictionary<System.String,System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption>> Choices,System.Nullable<System.Int32> ActivePublishedRevision=null)
+BlazorStudio.Forms.LoadedForm METHOD BlazorStudio.Forms.LoadedForm <Clone>$()
+BlazorStudio.Forms.LoadedForm METHOD System.Boolean Equals(BlazorStudio.Forms.LoadedForm other)
+BlazorStudio.Forms.LoadedForm METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.LoadedForm METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.LoadedForm METHOD System.String ToString()
+BlazorStudio.Forms.LoadedForm METHOD System.Void Deconstruct(BlazorStudio.Forms.FormDefinition& Definition,System.String& Token,System.Collections.Generic.IReadOnlyDictionary<System.String,System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption>>& Choices,System.Nullable<System.Int32>& ActivePublishedRevision)
+BlazorStudio.Forms.LoadedForm PROPERTY BlazorStudio.Forms.FormDefinition Definition True/True
+BlazorStudio.Forms.LoadedForm PROPERTY System.Collections.Generic.IReadOnlyDictionary<System.String,System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormOption>> Choices True/True
+BlazorStudio.Forms.LoadedForm PROPERTY System.Nullable<System.Int32> ActivePublishedRevision True/True
+BlazorStudio.Forms.LoadedForm PROPERTY System.String Token True/True
+BlazorStudio.Forms.ResponseState FIELD BlazorStudio.Forms.ResponseState Draft=0
+BlazorStudio.Forms.ResponseState FIELD BlazorStudio.Forms.ResponseState Submitted=1
+BlazorStudio.Forms.StoredForm CTOR (System.String TenantId,System.Guid Id,System.String OwnerId,System.String Token,System.Nullable<System.Int32> PublishedRevision,System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormRevision> Versions,System.String CreatedBy,System.DateTimeOffset CreatedAt,System.String UpdatedBy,System.DateTimeOffset UpdatedAt)
+BlazorStudio.Forms.StoredForm METHOD BlazorStudio.Forms.StoredForm <Clone>$()
+BlazorStudio.Forms.StoredForm METHOD System.Boolean Equals(BlazorStudio.Forms.StoredForm other)
+BlazorStudio.Forms.StoredForm METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Forms.StoredForm METHOD System.Int32 GetHashCode()
+BlazorStudio.Forms.StoredForm METHOD System.String ToString()
+BlazorStudio.Forms.StoredForm METHOD System.Void Deconstruct(System.String& TenantId,System.Guid& Id,System.String& OwnerId,System.String& Token,System.Nullable<System.Int32>& PublishedRevision,System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormRevision>& Versions,System.String& CreatedBy,System.DateTimeOffset& CreatedAt,System.String& UpdatedBy,System.DateTimeOffset& UpdatedAt)
+BlazorStudio.Forms.StoredForm PROPERTY BlazorStudio.Forms.FormRevision Current True/False
+BlazorStudio.Forms.StoredForm PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Forms.FormRevision> Versions True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.DateTimeOffset CreatedAt True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.DateTimeOffset UpdatedAt True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.Guid Id True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.Nullable<System.Int32> PublishedRevision True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.String CreatedBy True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.String OwnerId True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.String TenantId True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.String Token True/True
+BlazorStudio.Forms.StoredForm PROPERTY System.String UpdatedBy True/True
+BlazorStudio.Forms._Imports CTOR ()
+TYPE BlazorStudio.Forms.FileFormStore : System.Object [BlazorStudio.Forms.IFormStore]
+TYPE BlazorStudio.Forms.FormAccessException : System.Exception [System.Runtime.Serialization.ISerializable]
+TYPE BlazorStudio.Forms.FormActionKind : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.FormActionRegistration : System.Object [System.IEquatable<BlazorStudio.Forms.FormActionRegistration>]
+TYPE BlazorStudio.Forms.FormActionRegistry : System.Object []
+TYPE BlazorStudio.Forms.FormActionResult : System.Object [System.IEquatable<BlazorStudio.Forms.FormActionResult>]
+TYPE BlazorStudio.Forms.FormActor : System.Object [System.IEquatable<BlazorStudio.Forms.FormActor>]
+TYPE BlazorStudio.Forms.FormComparison : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.FormComparisonRule : System.Object []
+TYPE BlazorStudio.Forms.FormComponentCatalog : System.Object [BlazorStudio.Designer.IDesignerComponentCatalog]
+TYPE BlazorStudio.Forms.FormConflictException : System.Exception [System.Runtime.Serialization.ISerializable]
+TYPE BlazorStudio.Forms.FormDataContext : System.Object [System.IEquatable<BlazorStudio.Forms.FormDataContext>]
+TYPE BlazorStudio.Forms.FormDataSourceRegistry : System.Object []
+TYPE BlazorStudio.Forms.FormDefinition : System.Object []
+TYPE BlazorStudio.Forms.FormDefinitionException : System.Exception [System.Runtime.Serialization.ISerializable]
+TYPE BlazorStudio.Forms.FormField : System.Object []
+TYPE BlazorStudio.Forms.FormFieldInput : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Forms.FormFieldRule : System.Object []
+TYPE BlazorStudio.Forms.FormFieldType : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.FormInput : System.Object []
+TYPE BlazorStudio.Forms.FormIssue : System.Object [System.IEquatable<BlazorStudio.Forms.FormIssue>]
+TYPE BlazorStudio.Forms.FormJson : System.Object []
+TYPE BlazorStudio.Forms.FormOperation : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.FormOption : System.Object [System.IEquatable<BlazorStudio.Forms.FormOption>]
+TYPE BlazorStudio.Forms.FormRequestLimiter : System.Object []
+TYPE BlazorStudio.Forms.FormResponse : System.Object [System.IEquatable<BlazorStudio.Forms.FormResponse>]
+TYPE BlazorStudio.Forms.FormRevision : System.Object [System.IEquatable<BlazorStudio.Forms.FormRevision>]
+TYPE BlazorStudio.Forms.FormRuleKind : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.FormRuntime : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent,System.IDisposable]
+TYPE BlazorStudio.Forms.FormRuntimeOptions : System.Object [System.IEquatable<BlazorStudio.Forms.FormRuntimeOptions>]
+TYPE BlazorStudio.Forms.FormSchema : System.Object []
+TYPE BlazorStudio.Forms.FormService : System.Object []
+TYPE BlazorStudio.Forms.FormServiceCollectionExtensions : System.Object []
+TYPE BlazorStudio.Forms.FormState : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.FormStoreRules : System.Object []
+TYPE BlazorStudio.Forms.FormValidation : System.Object []
+TYPE BlazorStudio.Forms.FormValidationException : System.Exception [System.Runtime.Serialization.ISerializable]
+TYPE BlazorStudio.Forms.IFormActorProvider : - []
+TYPE BlazorStudio.Forms.IFormAuthorization : - []
+TYPE BlazorStudio.Forms.IFormStore : - []
+TYPE BlazorStudio.Forms.IFormSubmissionValidator : - []
+TYPE BlazorStudio.Forms.LoadedForm : System.Object [System.IEquatable<BlazorStudio.Forms.LoadedForm>]
+TYPE BlazorStudio.Forms.ResponseState : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Forms.StoredForm : System.Object [System.IEquatable<BlazorStudio.Forms.StoredForm>]
+TYPE BlazorStudio.Forms._Imports : System.Object []

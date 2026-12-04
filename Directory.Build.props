@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Deterministic>true</Deterministic>
+    <PackageVersion Condition="'$(PackageVersion)' == ''">0.1.0-preview.6</PackageVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'BlazorStudio.Contracts' Or '$(MSBuildProjectName)' == 'BlazorStudio.Designer' Or '$(MSBuildProjectName)' == 'BlazorStudio.Forms' Or '$(MSBuildProjectName)' == 'BlazorStudio.Forms.SqlServer'">
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>blazor;designer;forms;dotnet</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <Copyright>Copyright 2026 Juan (Johnny) Fonseca</Copyright>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)docs/release/package-readme.md" Pack="true" PackagePath="/README.md" />
+    <None Include="$(MSBuildThisFileDirectory)NOTICE;$(MSBuildThisFileDirectory)THIRD_PARTY_NOTICES.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

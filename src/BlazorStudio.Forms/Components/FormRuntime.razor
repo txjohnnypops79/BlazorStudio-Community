@@ -1,0 +1,130 @@
+@namespace BlazorStudio.Forms
+@implements IDisposable
+@inject FormService Forms
+@inject FormComponentCatalog Catalog
+@inject FormActionRegistry Actions
+
+<section class="form-runtime" aria-label="Published form runtime" data-designer-scope="@instanceId">
+    <style>@theme</style>
+    @if (loaded is null) { <p role="status">@message</p> }
+    else
+    {
+        <header><div><h2>@loaded.Definition.Name</h2><small>Published revision @loaded.Definition.Revision</small></div><button type="button" disabled="@busy" @onclick="ReloadAsync">Reload latest</button></header>
+        <div class="form-runtime-content" data-designer-preview>
+            <div class="bs-page fs-web-page"><PageControlTree Controls="loaded.Definition.Layout.Controls" HasTemplate="All" ControlTemplate="RenderControl" DomIdPrefix="@instanceId" /></div>
+        </div>
+        @if (issues.Any(i => i.Field is null)) { <div role="alert">@foreach (var issue in issues.Where(i => i.Field is null)) { <p>@issue.Message</p> }</div> }
+        <footer>
+            @foreach (var action in loaded.Definition.Actions.Select(Actions.Find).OfType<FormActionRegistration>())
+            { <button type="button" class="@(action.Kind == FormActionKind.SubmitForm ? "primary" : "")" disabled="@(busy || submitted)" @onclick="() => ExecuteAsync(action.Id)">@action.Label</button> }
+            <span role="status">@message</span>
+        </footer>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid FormId { get; set; }
+    [Parameter] public Guid? ResponseId { get; set; }
+    [Parameter] public EventCallback<FormResponse> ResponseSaved { get; set; }
+    [Parameter] public EventCallback<string> NavigateRequested { get; set; }
+    readonly string instanceId = "runtime-" + Guid.NewGuid().ToString("N");
+    readonly CancellationTokenSource lifetime = new();
+    LoadedForm? loaded; FormInput input = FormInput.Empty();
+    Guid? observedForm, observedResponse; Guid responseId = Guid.NewGuid(); string? responseToken;
+    string message = "Loading published form…", theme = "";
+    bool busy, submitted, disposed, reloadPending;
+    IReadOnlyList<FormIssue> issues = [];
+    static bool All(FsControl _) => true;
+    protected override async Task OnParametersSetAsync()
+    {
+        if (observedForm == FormId && observedResponse == ResponseId) return;
+        observedForm = FormId; observedResponse = ResponseId; await ReloadAsync();
+    }
+    public async Task ReloadAsync()
+    {
+        if (disposed) return;
+        if (busy)
+        {
+            // A route can change while a request is running. Hide the old form and load the latest one next.
+            reloadPending = true; loaded = null; return;
+        }
+        do
+        {
+            reloadPending = false; busy = true; loaded = null; issues = []; message = "Loading published form…";
+            var requestedForm = FormId; var requestedResponse = ResponseId;
+            bool IsCurrentRequest() => !disposed && FormId == requestedForm && ResponseId == requestedResponse && !reloadPending;
+            try
+            {
+                var next = await Forms.LoadPublishedAsync(requestedForm, lifetime.Token);
+                if (!IsCurrentRequest()) continue;
+                var nextInput = FormValidation.Defaults(next.Definition);
+                FormResponse? response = null;
+                if (requestedResponse is { } requested)
+                {
+                    response = await Forms.LoadOwnResponseAsync(requestedForm, requested, lifetime.Token);
+                    if (!IsCurrentRequest()) continue;
+                    if (response.FormRevision != next.Definition.Revision) throw new FormConflictException();
+                    nextInput = FormJson.Read<FormInput>(response.DataJson);
+                }
+                using var resource = typeof(DesignerDefinitionView).Assembly.GetManifestResourceStream("BlazorStudio.Designer.Controls.css")!;
+                using var reader = new StreamReader(resource);
+                var nextTheme = DesignerCssScope.Create(await reader.ReadToEndAsync(), instanceId, out _);
+                if (!IsCurrentRequest()) continue;
+                // Update the visible form only after all data for the same request has arrived.
+                input = nextInput; responseId = response?.Id ?? Guid.NewGuid(); responseToken = response?.Token;
+                submitted = response?.State == ResponseState.Submitted;
+                loaded = next; theme = nextTheme;
+                message = submitted ? "Previously submitted response (read only)." : "Complete the fields below.";
+            }
+            catch (Exception ex) { if (IsCurrentRequest()) Handle(ex); }
+            finally { busy = false; }
+        } while (reloadPending && !disposed);
+    }
+    RenderFragment<DesignerControlContext> RenderControl => context => @<div class="runtime-control">
+        @if (loaded!.Definition.Fields.FirstOrDefault(f => f.ControlId == context.Control.Id) is { } boundField)
+        { <FormFieldInput Field="boundField" Id="@(instanceId + boundField.Key)" Value="input.Values.GetValueOrDefault(boundField.Key)" Choices="loaded.Choices.GetValueOrDefault(boundField.Key, [])" Issues="issues" Disabled="@(busy || submitted)" Changed="value => SetValueAsync(boundField.Key, value)" /> }
+        else if (context.Control.CustomComponent is not null)
+        { <ApprovedComponentView Control="context.Control" Catalog="Catalog" ChildContent="context.Children" Invoke="evt => ExecuteAsync(evt.ActionId)" /> }
+        else
+        { <ControlView C="context.Control" Responsive="true" AllControls="loaded.Definition.Layout.Controls" ChildContent="context.Children" HasTemplate="All" ControlTemplate="RenderControl" DomIdPrefix="@instanceId" OnEvent="id => id is null ? Task.CompletedTask : ExecuteAsync(id)" /> }
+    </div>;
+    public Task SetValueAsync(string key, System.Text.Json.JsonElement value)
+    {
+        if (busy || submitted || disposed || loaded is null || !loaded.Definition.Fields.Any(f => f.Key == key)) return Task.CompletedTask;
+        input.Values[key] = value.Clone(); issues = FormValidation.Validate(loaded.Definition, input, loaded.Choices, true);
+        StateHasChanged(); return Task.CompletedTask;
+    }
+    public async Task ExecuteAsync(string actionId)
+    {
+        if (busy || submitted || disposed || loaded is null) return; busy = true;
+        var active = loaded;
+        try
+        {
+            // The service re-loads and validates the stored published definition and current data sources.
+            var result = await Forms.ExecuteAsync(active.Definition.Id, active.Definition.Revision, actionId, input, responseId, responseToken, lifetime.Token);
+            if (disposed || !ReferenceEquals(active, loaded)) return;
+            issues = []; message = result.Message;
+            if (result.Response is { } response)
+            {
+                responseToken = response.Token; submitted = response.State == ResponseState.Submitted;
+                try { await ResponseSaved.InvokeAsync(response); } catch { message = "Your response was stored, but the host notification failed."; }
+            }
+            if (disposed || !ReferenceEquals(active, loaded)) return;
+            if (result.ApprovedRoute is { } route) await NavigateRequested.InvokeAsync(route);
+            if (Actions.Find(actionId)?.Kind == FormActionKind.Cancel) input = FormValidation.Defaults(loaded.Definition);
+        }
+        catch (Exception ex) { if (!disposed && ReferenceEquals(active, loaded)) Handle(ex); }
+        finally
+        {
+            busy = false;
+            if (reloadPending && !disposed) await ReloadAsync();
+            if (!disposed) StateHasChanged();
+        }
+    }
+    void Handle(Exception exception)
+    {
+        issues = exception switch { FormValidationException validation => validation.Issues, FormDefinitionException schema => schema.Issues, _ => [] };
+        message = exception is FormConflictException or FormAccessException or FormValidationException or FormDefinitionException ? exception.Message : "The form service could not complete this request. Your current values remain available.";
+    }
+    public void Dispose() { if (disposed) return; disposed = true; lifetime.Cancel(); lifetime.Dispose(); }
+}

@@ -1,0 +1,28 @@
+BlazorStudio.Forms.SqlServer.FormResponseRow CTOR ()
+BlazorStudio.Forms.SqlServer.FormResponseRow PROPERTY System.Guid FormId True/True
+BlazorStudio.Forms.SqlServer.FormResponseRow PROPERTY System.Guid Id True/True
+BlazorStudio.Forms.SqlServer.FormResponseRow PROPERTY System.String Json True/True
+BlazorStudio.Forms.SqlServer.FormResponseRow PROPERTY System.String TenantId True/True
+BlazorStudio.Forms.SqlServer.FormResponseRow PROPERTY System.String Token True/True
+BlazorStudio.Forms.SqlServer.FormResponseRow PROPERTY System.String UserId True/True
+BlazorStudio.Forms.SqlServer.FormsDbContext CTOR (Microsoft.EntityFrameworkCore.DbContextOptions<BlazorStudio.Forms.SqlServer.FormsDbContext> options)
+BlazorStudio.Forms.SqlServer.FormsDbContext PROPERTY Microsoft.EntityFrameworkCore.DbSet<BlazorStudio.Forms.SqlServer.FormResponseRow> Responses True/False
+BlazorStudio.Forms.SqlServer.FormsDbContext PROPERTY Microsoft.EntityFrameworkCore.DbSet<BlazorStudio.Forms.SqlServer.StoredFormRow> Forms True/False
+BlazorStudio.Forms.SqlServer.SqlServerFormStore CTOR (Microsoft.EntityFrameworkCore.IDbContextFactory<BlazorStudio.Forms.SqlServer.FormsDbContext> contexts)
+BlazorStudio.Forms.SqlServer.SqlServerFormStore METHOD System.Threading.Tasks.Task WriteAsync(BlazorStudio.Forms.StoredForm form,System.String expectedToken,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.SqlServer.SqlServerFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> GetResponseAsync(System.String tenantId,System.Guid responseId,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.SqlServer.SqlServerFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.FormResponse> WriteResponseAsync(BlazorStudio.Forms.FormResponse response,System.String expectedToken,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.SqlServer.SqlServerFormStore METHOD System.Threading.Tasks.Task<BlazorStudio.Forms.StoredForm> GetAsync(System.String tenantId,System.Guid formId,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Forms.SqlServer.SqlServerFormsExtensions METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddSqlServerFormStore(Microsoft.Extensions.DependencyInjection.IServiceCollection services,System.String connectionString)
+BlazorStudio.Forms.SqlServer.StoredFormRow CTOR ()
+BlazorStudio.Forms.SqlServer.StoredFormRow PROPERTY System.Guid Id True/True
+BlazorStudio.Forms.SqlServer.StoredFormRow PROPERTY System.Nullable<System.Int32> PublishedRevision True/True
+BlazorStudio.Forms.SqlServer.StoredFormRow PROPERTY System.String Json True/True
+BlazorStudio.Forms.SqlServer.StoredFormRow PROPERTY System.String OwnerId True/True
+BlazorStudio.Forms.SqlServer.StoredFormRow PROPERTY System.String TenantId True/True
+BlazorStudio.Forms.SqlServer.StoredFormRow PROPERTY System.String Token True/True
+TYPE BlazorStudio.Forms.SqlServer.FormResponseRow : System.Object []
+TYPE BlazorStudio.Forms.SqlServer.FormsDbContext : Microsoft.EntityFrameworkCore.DbContext [Microsoft.EntityFrameworkCore.Infrastructure.IInfrastructure<System.IServiceProvider>,Microsoft.EntityFrameworkCore.Infrastructure.IResettableService,Microsoft.EntityFrameworkCore.Internal.IDbContextDependencies,Microsoft.EntityFrameworkCore.Internal.IDbContextPoolable,Microsoft.EntityFrameworkCore.Internal.IDbSetCache,System.IAsyncDisposable,System.IDisposable]
+TYPE BlazorStudio.Forms.SqlServer.SqlServerFormStore : System.Object [BlazorStudio.Forms.IFormStore]
+TYPE BlazorStudio.Forms.SqlServer.SqlServerFormsExtensions : System.Object []
+TYPE BlazorStudio.Forms.SqlServer.StoredFormRow : System.Object []

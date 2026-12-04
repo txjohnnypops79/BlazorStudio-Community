@@ -1,0 +1,16 @@
+@page "/"
+@rendermode InteractiveServer
+
+<main class="sample-page">
+    <h1>Custom component acceptance</h1>
+    <p>Register local components and the referenced Controls library.</p>
+    <LocalNote Caption="Existing local component" />
+    <p>Selected: @selected</p>
+</main>
+
+@code {
+    private int selected;
+    private void OnSelected(int value) { selected = value; }
+    // Shared application logic must survive component deletion.
+    private string NormalizeSku(string sku) => sku.Trim().ToUpperInvariant();
+}

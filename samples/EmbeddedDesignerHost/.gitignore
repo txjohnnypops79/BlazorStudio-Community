@@ -1,0 +1,2 @@
+# Local reference-provider data is private application state, not source code.
+App_Data/

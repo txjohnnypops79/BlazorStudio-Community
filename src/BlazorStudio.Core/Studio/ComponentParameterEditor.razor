@@ -1,0 +1,60 @@
+@namespace BlazorStudio.Core
+@using System.Text.Json
+
+<div class="component-parameter">
+    <label>@Parameter.Name <small>@Parameter.TypeName @(Parameter.Nullable ? "(nullable)" : "") @(Parameter.EditorRequired || Parameter.Required ? "· required" : "")</small></label>
+    @if (Parameter.Kind == ComponentParameterKind.Unsupported || Current.IsExpression)
+    {
+        <p>@(Current.Diagnostic ?? Parameter.Diagnostic ?? "Code-only parameter")</p>
+    }
+    else
+    {
+        <select aria-label="@($"{Parameter.Name} value mode")" @bind="mode" disabled="@Disabled">
+            <option value="Default" disabled="@Parameter.EditorRequired">Use component default</option>
+            <option value="Value">Explicit value</option>
+            @if (Parameter.Nullable && !Parameter.Required) { <option value="Null">Null</option> }
+        </select>
+        @if (mode == "Value")
+        {
+            @if (Parameter.Kind == ComponentParameterKind.Boolean)
+            { <select aria-label="@Parameter.Name" @bind="text" disabled="@Disabled"><option value="true">True</option><option value="false">False</option></select> }
+            else if (Parameter.Kind == ComponentParameterKind.Enum)
+            { <select aria-label="@Parameter.Name" @bind="text" disabled="@Disabled">@foreach (var value in Parameter.EnumValues) { <option value="@value.Name">@value.Name</option> }</select> }
+            else
+            { <input type="@(Parameter.Kind is ComponentParameterKind.Int32 or ComponentParameterKind.Decimal ? "number" : "text")" step="@(Parameter.Kind == ComponentParameterKind.Int32 ? "1" : "any")" aria-label="@Parameter.Name" @bind="text" @bind:event="oninput" disabled="@Disabled" /> }
+        }
+        <button disabled="@Disabled" @onclick="ApplyAsync">Apply @Parameter.Name</button>
+        @if (error.Length > 0) { <p role="alert">@error</p> }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ComponentParameterDescriptor Parameter { get; set; } = default!;
+    [Parameter, EditorRequired] public ComponentParameterValue Current { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<(string Name, JsonElement? Value, bool Reset)> Changed { get; set; }
+    string mode = "Default", text = "", error = "", signature = "";
+    protected override void OnParametersSet()
+    {
+        var next = Parameter.Name + ":" + Current.IsSet + ":" + Current.IsExpression + ":" + Current.Value?.GetRawText();
+        if (next == signature) return;
+        signature = next;
+        mode = !Current.IsSet && !Parameter.EditorRequired ? "Default" : Current.Value?.ValueKind == JsonValueKind.Null && Parameter.Nullable && !Parameter.Required ? "Null" : "Value";
+        var value = Current.Value;
+        if (value is null || value.Value.ValueKind == JsonValueKind.Null) { try { value = ComponentParameterValues.InitialValue(Parameter); } catch (WorkspaceOperationException) { } }
+        text = value is null || value.Value.ValueKind == JsonValueKind.Null ? Parameter.Kind switch { ComponentParameterKind.Boolean => "false", ComponentParameterKind.Int32 or ComponentParameterKind.Decimal => (Parameter.Minimum ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture), ComponentParameterKind.Enum => Parameter.EnumValues.FirstOrDefault()?.Name ?? "", _ => "" }
+            : value.Value.ValueKind == JsonValueKind.String ? value.Value.GetString() ?? "" : value.Value.GetRawText();
+        error = "";
+    }
+    async Task ApplyAsync()
+    {
+        try
+        {
+            error = "";
+            JsonElement? value = mode == "Default" ? null : mode == "Null" ? ComponentParameterValues.Value(null) : ComponentParameterValues.ParseInput(Parameter, text);
+            if (value is { } literal) ComponentParameterValues.Validate(Parameter, literal);
+            await Changed.InvokeAsync((Parameter.Name, value, mode == "Default"));
+        }
+        catch (WorkspaceOperationException ex) { error = ex.Message; }
+    }
+}

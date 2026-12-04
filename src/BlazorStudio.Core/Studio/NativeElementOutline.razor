@@ -1,0 +1,44 @@
+@namespace BlazorStudio.Core
+
+<nav class="native-outline" aria-label="Page elements">
+    @{ var visible = NativeRazorOutline.Visible(rows, search, collapsed); }
+    <input type="search" aria-label="Search page elements" placeholder="Find an element…" @bind="search" @bind:event="oninput" />
+    <p class="outline-caption">@rows.Count elements · select to reveal on canvas</p>
+    <ul>
+    @foreach (var row in visible)
+    {
+        <li @key="row.Id" style="--element-depth:@Math.Min(row.Depth, 12)" class="@(Selection.Contains(row.Id) ? "selected" : null)">
+            @if (row.HasChildren)
+            {
+                <button class="outline-toggle" aria-label="@(collapsed.Contains(row.Id) ? "Expand " + row.Label : "Collapse " + row.Label)"
+                    aria-expanded="@((!collapsed.Contains(row.Id) || !string.IsNullOrWhiteSpace(search)).ToString().ToLowerInvariant())" @onclick="() => Toggle(row.Id)">@((collapsed.Contains(row.Id) && string.IsNullOrWhiteSpace(search)) ? "+" : "−")</button>
+            }
+            else { <span class="outline-spacer"></span> }
+            <button class="outline-select" title="@(row.Protected ? row.Label + " · contains protected Razor" : row.Label)" aria-label="@("Select " + row.Label)"
+                aria-pressed="@Selection.Contains(row.Id).ToString().ToLowerInvariant()" @onclick="() => Selected.InvokeAsync(row.Id)">
+                <span>@row.Label</span>@if (row.Protected) { <small>Code</small> }
+            </button>
+        </li>
+    }
+    </ul>
+    @if (visible.Count == 0) { <p>No matching elements.</p> }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public NativeRazorDocument Document { get; set; } = default!;
+    [Parameter] public IReadOnlyCollection<string> Selection { get; set; } = Array.Empty<string>();
+    [Parameter] public EventCallback<string> Selected { get; set; }
+    IReadOnlyList<NativeOutlineEntry> rows = Array.Empty<NativeOutlineEntry>();
+    readonly HashSet<string> collapsed = [];
+    string search = "";
+    string? source;
+    protected override void OnParametersSet()
+    {
+        if (source == Document.Text) return;
+        source = Document.Text;
+        rows = NativeRazorOutline.Build(Document);
+        // Source offsets change after edits, so stale collapse IDs must not hide different elements.
+        collapsed.Clear();
+    }
+    void Toggle(string id) { if (!collapsed.Remove(id)) collapsed.Add(id); }
+}

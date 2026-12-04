@@ -1,0 +1,21 @@
+@namespace BlazorStudio.Core.Runtime
+
+@if (Host.ResponsivePage)
+{
+    <main class="bs-page fs-web-page" style="@Host.PageStyle">
+        <PageControlTree Controls="Host.Controls" OnEvent="Host.InvokeHandler" OnInput="Host.UpdateBoundControlAsync" OnNavigate="Host.OnNavigate" />
+    </main>
+}
+else
+{
+<div class="bs-page" style="position:relative;width:@(Host.PageWidth)px;height:@(Host.PageHeight)px;@Host.PageStyle">
+    @foreach (var c in Host.Controls)
+    {
+        <ControlView @key="c" C="c" OnEvent="Host.InvokeHandler" OnInput="Host.UpdateBoundControlAsync" />
+    }
+</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public PageBase Host { get; set; } = default!;
+}

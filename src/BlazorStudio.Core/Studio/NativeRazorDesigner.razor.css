@@ -1,0 +1,61 @@
+/* Designer chrome belongs to this component; application CSS stays inside its iframe. */
+.native-designer{--nd-panel:#1b222c;--nd-line:#323d4c;--nd-muted:#a1afc2;--nd-blue:#70b2ff;display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:#141a22;color:#dce4ef;font:12px/1.45 "Segoe UI",sans-serif}
+.native-designer>header{display:flex;flex:none;align-items:center;gap:6px;padding:5px 10px;border-bottom:1px solid var(--nd-line);overflow-x:auto;white-space:nowrap;background:#1b222c}
+.native-document-title{display:flex;flex-direction:column;min-width:140px;margin-right:auto;padding-right:12px}
+.native-document-title strong{font-size:13px;font-weight:600;color:#f0f4fa}
+
+.native-designer button,.native-designer input,.native-designer select,.native-designer textarea{font:inherit;color:inherit;border:1px solid #3a4657;border-radius:5px;background:#222c39;padding:5px 8px;box-sizing:border-box}
+.native-designer button{cursor:pointer}.native-designer button:hover:not(:disabled){background:#2d3c4f;border-color:#56718f}
+.native-designer button:focus-visible,.native-designer input:focus-visible,.native-designer select:focus-visible,.native-designer textarea:focus-visible{outline:2px solid var(--nd-blue);outline-offset:1px}
+.native-designer button:disabled{opacity:.45;cursor:default}
+.native-designer button[aria-pressed=true]{background:#244366;border-color:#72adf0;color:#eff6ff}
+.native-designer button.native-primary{background:#2465aa;border-color:#3983ce;color:white}
+.native-designer header input[type=number]{width:5em;margin:0}
+.native-selection-tools{display:flex;flex:none;align-items:center;gap:10px;overflow-x:auto;white-space:nowrap;padding:3px 10px;border-bottom:1px solid var(--nd-line);font-size:11px;background:#171e28}
+.native-selection-tools .native-selection-count{color:#bdd5f0;min-width:60px;font-weight:600}
+.native-selection-tools label{display:flex;align-items:center;gap:6px;margin:0;text-transform:uppercase;font-size:10px;color:var(--nd-muted)}
+.native-selection-tools select,.native-selection-tools button{padding:3px 6px}.native-selection-tools small{color:var(--nd-muted);margin-left:auto}
+.native-body{display:grid;grid-template-columns:clamp(96px,var(--studio-palette,210px),25%) 6px minmax(0,1fr) 6px clamp(120px,var(--studio-inspector,252px),30%);grid-template-rows:minmax(0,1fr);flex:1;min-height:0;min-width:0}
+.native-body>aside{padding:10px;overflow:auto;overscroll-behavior:contain;min-width:0;background:var(--nd-panel)}
+.native-body h4{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--nd-muted);margin:6px 0 12px}
+.native-body button{display:block;width:100%;margin:5px 0;text-align:left}
+.native-designer label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.02em;color:var(--nd-muted);margin:10px 0 5px}
+.native-body input,.native-body select,.native-body textarea{display:block;width:100%;margin-top:4px;background:#141c26;color:#e5edf7;text-transform:none;letter-spacing:normal}
+.native-body input[type=checkbox]{width:15px;height:15px;accent-color:#438fe5}
+.native-body textarea{resize:vertical;min-height:64px}
+.native-designer p{font-size:11px;line-height:1.6;color:var(--nd-muted)}
+.native-panel-tabs{display:flex;gap:4px;padding:0 0 10px;position:sticky;top:-10px;background:var(--nd-panel);z-index:2}
+.native-panel-tabs button{flex:1;width:auto;margin:0;text-align:center;padding:6px}
+.native-body .st-toolbox-search{position:sticky;top:32px;z-index:1;margin:0 0 12px;padding:7px}
+.native-body button.native-tool{display:flex;align-items:center;gap:10px;margin:1px 0;padding:6px 8px;border:1px solid transparent;background:transparent;cursor:grab}
+.native-body button.native-tool:hover{background:#25354a;border-color:#405a79}
+.st-toolbox-group{padding:5px 0;border-bottom:1px solid #2a3544}
+.st-toolbox-group summary,.native-branches summary{cursor:pointer;font-size:10px;font-weight:600;letter-spacing:.04em;color:#bcc9da;text-transform:uppercase;padding:6px 0}
+.native-register-tool small{display:block;color:var(--nd-muted);font-size:10px}
+.native-branches{padding:5px 0;border-bottom:1px solid var(--nd-line)}.native-branches label{overflow-wrap:anywhere}
+.native-inspector-identity{display:flex;flex-direction:column;gap:3px;margin:14px 0 10px;padding-left:9px;border-left:3px solid #e8a24a}
+.native-inspector-identity strong{font-size:14px;color:#f1f5fa}.native-inspector-identity small{font-size:10px;color:var(--nd-muted)}
+.native-property-group{border-bottom:1px solid var(--nd-line);padding:8px 0}
+.native-property-group>summary{font-size:11px;font-weight:600;color:#dce7f5;cursor:pointer;padding:3px 0}
+.native-layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}.native-layout-grid label{min-width:0}
+.native-empty-selection{padding:30px 6px}.native-empty-selection strong{font-size:14px}.native-empty-selection small{font-size:10px;color:var(--nd-muted)}
+/* The frame is the artboard. Scrolling stays in the canvas, not in the host page. */
+.native-canvas{min-width:0;min-height:0;padding:14px;overflow:auto;overscroll-behavior:contain;background:#101720;box-sizing:border-box}
+.native-canvas iframe{display:block;width:100%;height:100%;border:0;background:#fff;box-shadow:0 0 0 1px #465366,0 8px 24px #0004}
+.native-canvas[data-viewport=page] iframe{min-height:800px}
+.native-canvas[data-viewport=laptop] iframe{width:1280px;height:800px}
+.native-canvas[data-viewport=tablet] iframe{width:768px;height:1024px}
+.native-canvas[data-viewport=phone] iframe{width:390px;height:844px}
+.native-canvas[data-viewport=custom] iframe{width:var(--canvas-width);height:var(--canvas-height)}
+.native-breadcrumbs{display:flex;flex:none;align-items:center;gap:4px;padding:2px 10px;min-height:24px;overflow-x:auto;white-space:nowrap;background:#1b2634;border-top:1px solid var(--nd-line)}
+.native-breadcrumbs button{padding:2px 7px;background:transparent;border-color:transparent;font-size:11px}
+.native-breadcrumbs button[aria-current]{background:#294568;color:#ddecff;border-color:#47698f}
+.native-breadcrumbs span{margin-left:auto;padding-left:12px;font-size:10px;color:var(--nd-muted)}
+.native-designer footer{flex:none;border-top:1px solid var(--nd-line);max-height:min(120px,24%);overflow:auto;padding:5px 12px;color:#b9c6d9;font-size:11px}
+.native-designer footer details div{padding:4px 0}.native-designer footer summary{cursor:pointer}
+.native-designer:has(footer details[open]) footer{box-sizing:border-box;height:clamp(35px,var(--studio-notices,100px),40%);max-height:none}
+.native-designer:not(:has(footer details[open])) ::deep [data-split=notices]{display:none}
+.native-focus .native-body{grid-template-columns:minmax(0,1fr)}.native-focus .native-body>aside{display:none}
+.native-focus ::deep [data-split=palette],.native-focus ::deep [data-split=inspector]{display:none}
+@media(max-width:1000px){.native-selection-tools small{display:none}.native-layout-grid{grid-template-columns:minmax(0,1fr)}.native-document-title{min-width:110px}.native-canvas{padding:8px}}
+@media(forced-colors:active){.native-designer{--nd-line:CanvasText;--nd-muted:CanvasText}.native-canvas iframe{border:1px solid CanvasText;box-shadow:none}.native-designer button[aria-pressed=true],.native-breadcrumbs button[aria-current]{border:2px solid Highlight}}

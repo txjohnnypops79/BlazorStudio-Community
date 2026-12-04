@@ -1,0 +1,36 @@
+@page "/"
+@namespace StudioStock.Components.Pages
+@inject StockService Stock
+
+<section class="stock-page">
+    <header class="stock-header">
+        <span class="eyebrow">Lesson 2 · Local stock list</span>
+        <h1>My stock desk</h1>
+        <p>Add a product, check the result, then reload the list.</p>
+    </header>
+    <div class="stock-panel">
+        <h2>Add stock</h2>
+        <EditForm Model="entry" OnValidSubmit="SaveAsync" FormName="stock-entry">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="entry-grid">
+                <label>SKU<InputText @bind-Value="entry.Sku" /></label>
+                <label>Name<InputText @bind-Value="entry.Name" /></label>
+                <label>Quantity<InputNumber @bind-Value="entry.Quantity" /></label>
+                <button type="submit" disabled="@busy">Add item</button>
+            </div>
+        </EditForm>
+        <p class="message" role="status">@message</p>
+        <p class="error" role="alert">@error</p>
+        <button @onclick="LoadAsync" disabled="@busy">Reload list</button>
+        <table>
+            <thead><tr><th>SKU</th><th>Name</th><th>Quantity</th></tr></thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    <tr @key="item.Id"><td>@item.Sku</td><td>@item.Name</td><td>@item.Quantity</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

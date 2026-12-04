@@ -1,0 +1,9 @@
+.designer-sample { height: 100vh; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 16px; background: #f4f6f8; color: #202b3c; font: 14px/1.4 "Segoe UI", sans-serif; }
+nav { display: flex; align-items: center; gap: 24px; padding: 12px; background: white; border: 1px solid #dce2e9; }
+nav a { color: #2563eb; }
+.sample-designers { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+section { min-height: 0; min-width: 0; display: flex; flex-direction: column; border: 1px solid #dce2e9; background: white; padding: 12px; }
+section ::deep .vfd-root { flex: 1; }
+h1 { font-size: 24px; } h2 { font-size: 16px; }
+.sample-actions { display: flex; gap: 20px; align-items: center; }
+@media (max-width: 760px) { .sample-designers { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(2,minmax(0,1fr)); } }

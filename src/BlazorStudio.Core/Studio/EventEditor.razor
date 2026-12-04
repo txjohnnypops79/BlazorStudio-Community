@@ -1,0 +1,46 @@
+@namespace BlazorStudio.Core
+
+<div class="st-group">Events</div>
+@if (ComponentCapabilities.HasClick(Control.Kind))
+{
+    <label class="st-row"><span>@(Control.Kind == ControlKind.Grid ? "RowClick" : "Click")</span>
+        <input @bind="Control.OnClick" list="@(IdPrefix + "event-handler-options")" spellcheck="false" placeholder="method name" />
+        <button class="st-mini" title="Create / go to handler" @onclick="() => Navigate.InvokeAsync(false)">&#9889;</button>
+    </label>
+    <label class="st-row"><span>Reuse</span><select value="@Control.OnClick" @onchange="e => Control.OnClick = e.Value?.ToString() ?? string.Empty">
+        <option value="">(none)</option>
+        @foreach (var handler in handlers) { <option value="@handler.Name">@handler.Signature</option> }
+    </select></label>
+}
+@if (ComponentCapabilities.HasChange(Control.Kind))
+{
+    <label class="st-row"><span>Changed</span>
+        <input @bind="Control.OnChange" list="@(IdPrefix + "event-handler-options")" spellcheck="false" placeholder="method name" />
+        <button class="st-mini" title="Create / go to handler" @onclick="() => Navigate.InvokeAsync(true)">&#9889;</button>
+    </label>
+    <label class="st-row"><span>Reuse</span><select value="@Control.OnChange" @onchange="e => Control.OnChange = e.Value?.ToString() ?? string.Empty">
+        <option value="">(none)</option>
+        @foreach (var handler in handlers) { <option value="@handler.Name">@handler.Signature</option> }
+    </select></label>
+}
+<datalist id="@(IdPrefix + "event-handler-options")">
+    @foreach (var handler in handlers) { <option value="@handler.Name">@handler.Signature</option> }
+</datalist>
+<p class="st-binding-hint">Reuse a void or Task method with no parameters. Deleting the control preserves its handler.</p>
+
+@code {
+    [Parameter, EditorRequired] public PageDocument Project { get; set; } = default!;
+    [Parameter, EditorRequired] public FsControl Control { get; set; } = default!;
+    [Parameter] public EventCallback<bool> Navigate { get; set; }
+    [Parameter] public string IdPrefix { get; set; } = "";
+    string? inspectedCode;
+    string? inspectedName;
+    IReadOnlyList<HandlerMember> handlers = [];
+    protected override void OnParametersSet()
+    {
+        if (inspectedCode == Project.Code && inspectedName == Project.Name) return;
+        inspectedCode = Project.Code;
+        inspectedName = Project.Name;
+        handlers = HandlerCatalog.Inspect(Project);
+    }
+}

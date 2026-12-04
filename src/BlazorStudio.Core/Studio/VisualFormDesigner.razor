@@ -1,0 +1,238 @@
+@namespace BlazorStudio.Core
+
+<div @ref="root" class="st-root vfd-root @(toolboxOpen ? "st-tools-open" : "") @(propertiesOpen ? "st-properties-open" : "")"
+     data-designer-scope="@instanceId" data-readonly="@ReadOnly.ToString().ToLowerInvariant()" tabindex="0"
+     style="height:@Options.Height" aria-label="Visual page designer">
+    <style>@scopedCss</style>
+    @HeaderContent
+    <div class="st-body">
+        @if (Options.ShowToolbox || ToolboxHeaderContent is not null)
+        {
+        <aside class="st-toolbox">
+            @ToolboxHeaderContent
+            @if (Options.ShowToolbox)
+            {
+            <h3>Toolbox</h3>
+            <input class="st-toolbox-search" @bind="toolboxSearch" @bind:event="oninput" placeholder="Search components" aria-label="Search components" />
+            @foreach (var group in ToolboxCatalog.Groups)
+            {
+                var visible = group.Components.Where(kind => IsAllowed(kind) && ToolboxCatalog.DisplayName(kind).Contains(toolboxSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+                @if (visible.Count > 0)
+                {
+                <details open class="st-toolbox-group"><summary>@group.Name</summary>
+                @foreach (var kind in visible)
+                {
+                <div class="st-tool" draggable="@((!ReadOnly).ToString().ToLowerInvariant())" data-tool="@kind" @ondblclick="() => AddAtDefault(kind)"
+                     role="button" tabindex="@(ReadOnly ? -1 : 0)" aria-disabled="@ReadOnly" @onkeydown="e => AddFromKeyboard(e, kind)" title="Drag onto the page, double-click, or press Enter">
+                    <span class="st-tool-icon st-ic-@(kind.ToString().ToLowerInvariant())"></span>@ToolboxCatalog.DisplayName(kind)
+                </div>
+                }
+                </details>
+                }
+            }
+
+            <p class="st-hint">Drag components into the page. Double-click a button to assign its event.</p>
+            }
+        </aside>
+        @ToolboxDivider
+        }
+        <main class="st-main">
+            <nav class="st-tabs">
+                @ToolbarLeadingContent
+                @if (Options.ShowHistory)
+                {
+                    <button data-command="undo" disabled="@(ReadOnly || !Commands.CanUndo)" @onclick="UndoDesigner" title="Undo @Commands.UndoDescription (Ctrl+Z)">↶</button>
+                    <button data-command="redo" disabled="@(ReadOnly || !Commands.CanRedo)" @onclick="RedoDesigner" title="Redo @Commands.RedoDescription (Ctrl+Y)">↷</button>
+                }
+                @if (ToolbarContent is not null) { @ToolbarContent }
+                else
+                {
+                    @if (Options.ShowToolbox) { <button class="st-pane-toggle" @onclick="ToggleToolbox">Toolbox</button> }
+                    @if (Options.ShowProperties) { <button class="st-pane-toggle" @onclick="ToggleProperties">Properties</button> }
+                    <span class="st-page-title">@P.Title</span>
+                    <span class="st-spacer"></span>
+                    <button data-command="save" @onclick="RequestSaveAsync">Save</button>
+                }
+            </nav>
+            <div class="st-panes">
+                <div class="st-pane st-canvas" style="@(Options.CanvasVisible ? null : "display:none")">
+                    @if (Options.ShowViewportControls)
+                    {
+                    <div class="st-page-toolbar">
+                        <span class="st-page-title">@P.Title</span><span class="st-page-address">@P.Route</span>
+                        <button class="@(pageViewport == "desktop" ? "on" : null)" @onclick='() => pageViewport = "desktop"'>Desktop</button>
+                        <button class="@(pageViewport == "tablet" ? "on" : null)" @onclick='() => pageViewport = "tablet"'>Tablet</button>
+                        <button class="@(pageViewport == "phone" ? "on" : null)" @onclick='() => pageViewport = "phone"'>Phone</button>
+                        @if (P.Layout == PageLayout.LegacyAbsolute && !ReadOnly)
+                        {
+                            <button @onclick="UsePageLayout">Use page layout</button>
+                        }
+                    </div>
+                    }
+                    <div class="st-page-preview" data-designer-preview style="width:@PageViewportWidth">
+                        @if (!validDocument)
+                        {
+                            <p class="st-binding-error" role="alert">@validationError</p>
+                        }
+                        else if (PreviewContent is not null) { @PreviewContent }
+                        else { <BlazorStudio.Designer.DesignerCanvas Document="P" InstanceId="@instanceId" SelectedId="@selectedId" ReadOnly="ReadOnly" ContextMenu="OpenControlMenu" /> }
+                    </div>
+                </div>
+                @EditorContent
+            </div>
+            @FooterContent
+            @if (Options.ShowStatus)
+            {
+                <div class="vfd-status" role="status">@status</div>
+            }
+            @foreach (var warning in cssWarnings) { <small class="st-binding-hint">@warning</small> }
+        </main>
+        @if (Options.ShowProperties && validDocument)
+        {
+        <aside class="st-props">
+            <h3>Properties</h3>
+            <fieldset class="vfd-fields" data-designer-fields="properties" disabled="@ReadOnly" @oninput="CommitDraft" @onchange="CommitDraft" @onclick="CommitDraft">
+            @if (PreviewContent is not null)
+            {
+                <p class="st-hint">The page is running. Stop it to keep designing.</p>
+            }
+            else if (sel is not null && controlDraft is not null)
+            {
+                var c = controlDraft!;
+                <div class="st-prop-head"><b>@c.Name</b><span>@c.Kind</span></div>
+
+                <div class="st-group">Identity</div>
+                <label class="st-row"><span>Name</span><input value="@c.Name" @onchange="e => Rename(c, e.Value?.ToString() ?? string.Empty)" spellcheck="false" /></label>
+                <label class="st-row"><span>Parent</span><select value="@c.ParentId" @onchange="e => SetParent(c, e.Value?.ToString())">
+                    <option value="">(page)</option>
+                    @foreach (var panel in P.Controls.Where(p => p.IsContainer && p.Id != c.Id))
+                    {
+                        <option value="@panel.Id">@panel.Name</option>
+                    }
+                </select></label>
+                <p class="st-binding-hint">@(P.Layout == PageLayout.Responsive ? "Components flow inside their parent. Drag between containers to nest them." : "Legacy positioning. Use page layout for responsive nesting.")</p>
+                @if (renamePreview is not null && renamePreview.ReferenceCount > 0)
+                {
+                    <button @onclick="() => showRenamePreview = true">Review C# reference rename…</button>
+                }
+
+                <div class="st-group">Content</div>
+                <BlazorStudio.Designer.ControlContentFields Control="c" />
+                <label class="st-row"><span>Visible</span><input type="checkbox" @bind="c.Visible" /></label>
+                <label class="st-row"><span>Enabled</span><input type="checkbox" @bind="c.Enabled" /></label>
+
+                <div class="st-group">Layout</div>
+                @if (P.Layout == PageLayout.Responsive)
+                {
+                    <label class="st-row"><span>Columns</span><select @bind="c.ColumnSpan">
+                        @for (var span = 1; span <= 12; span++) { <option value="@span">@span of 12</option> }
+                    </select></label>
+                    <label class="st-row"><span>Min height</span><input type="number" min="0" max="4000" @bind="c.MinHeight" /></label>
+                }
+                else
+                {
+                <div class="st-row4">
+                    <label><span>X</span><input type="number" @bind="c.X" /></label>
+                    <label><span>Y</span><input type="number" @bind="c.Y" /></label>
+                    <label><span>W</span><input type="number" @bind="c.Width" /></label>
+                    <label><span>H</span><input type="number" @bind="c.Height" /></label>
+                </div>
+                }
+
+                <div class="st-group">Appearance</div>
+                <label class="st-row"><span>CSS class</span><input @bind="c.CssClass" spellcheck="false" /></label>
+                <label class="st-row top"><span>Style</span><textarea rows="2" @bind="c.Style" spellcheck="false" placeholder="color:red; font-weight:600"></textarea></label>
+
+                @if (ComponentCapabilities.HasBinding(c.Kind) || c.Binding.Source.Length > 0 || c.Binding.CollectionSource.Length > 0)
+                {
+                    <BindingEditor Project="P" Control="c" />
+                }
+
+                @if (ComponentCapabilities.HasClick(c.Kind) || ComponentCapabilities.HasChange(c.Kind))
+                {
+                    <EventEditor Project="P" Control="c" Navigate="change => EnsureHandler(c, change)" IdPrefix="@instanceId" />
+                }
+
+                <div class="st-group">Arrange</div>
+                <div class="st-btnrow">
+                    <button @onclick="() => Reorder(c, true)">To front</button>
+                    <button @onclick="() => Reorder(c, false)">To back</button>
+                    <button @onclick="() => Duplicate(c)" title="Ctrl+D">Duplicate</button>
+                    <button class="danger" @onclick="() => Delete(c)" title="Del">Delete</button>
+                </div>
+            }
+            else
+            {
+                <div class="st-prop-head"><b>@P.Name</b><span>Webpage</span></div>
+                <div class="st-group">Identity</div>
+                <label class="st-row"><span>Class</span><input @key="(P.DocumentId, pageClassInputVersion)" value="@(pageClassDraft ?? P.Name)" @oninput="e => pageClassDraft = e.Value?.ToString() ?? string.Empty" @onkeydown="PageClassKeyDown" spellcheck="false" /></label>
+                @if (pageClassDraft is not null && pageClassDraft.Trim() != P.Name)
+                {
+                    <button @onclick="() => RenamePageClass(pageClassDraft ?? P.Name)">Review class rename…</button>
+                }
+                <label class="st-row"><span>Namespace</span><input @bind="pageDraft.Namespace" spellcheck="false" /></label>
+                <label class="st-row"><span>Title</span><input @bind="pageDraft.Title" @bind:event="oninput" /></label>
+                <label class="st-row"><span>Route</span><input @bind="pageDraft.Route" placeholder="/" /></label>
+                <div class="st-group">Layout</div>
+                @if (P.Layout == PageLayout.LegacyAbsolute)
+                {
+                <div class="st-row4">
+                    <label><span>W</span><input type="number" @bind="pageDraft.Width" /></label>
+                    <label><span>H</span><input type="number" @bind="pageDraft.Height" /></label>
+                </div>
+                }
+                else
+                {
+                    <p class="st-hint">Responsive webpage · 12-column layout. Use the viewport buttons to check smaller screens.</p>
+                }
+                <div class="st-group">Appearance</div>
+                <label class="st-row top"><span>Style</span><textarea rows="2" @bind="pageDraft.Style" spellcheck="false" placeholder="background:#f8fafc"></textarea></label>
+                <p class="st-hint">Select a control to edit it. @P.Controls.Count control(s) on this page.</p>
+            }
+            </fieldset>
+        </aside>
+
+        }
+    </div>
+@if (contextControl is not null)
+{
+    <div class="st-command-backdrop" @onclick="() => contextControl = null">
+        <div class="st-control-menu" role="menu" @onclick:stopPropagation>
+            <b>@contextControl.Name</b>
+            <button @onclick="() => Delete(contextControl)">Delete control</button>
+            <button @onclick="() => contextControl = null">Cancel</button>
+        </div>
+    </div>
+}
+@if (pendingDeletion is not null)
+{
+    <div class="st-command-backdrop">
+        <section class="st-command-dialog" role="dialog" aria-modal="true" aria-label="Delete container">
+            <h3>Delete container and contents?</h3>
+            <p>The following @pendingDeletion.ControlIds.Count controls will be removed. C# code will be preserved.</p>
+            <ul>@foreach (var id in pendingDeletion.ControlIds) { <li>@P.Controls.FirstOrDefault(c => c.Id == id)?.Name</li> }</ul>
+            <footer><button @onclick="() => pendingDeletion = null">Cancel</button><button data-command="confirm-delete" @onclick="ConfirmDelete">Delete controls</button></footer>
+        </section>
+    </div>
+}
+@if (renamePreview is not null && showRenamePreview)
+{
+    <div class="st-command-backdrop">
+        <section class="st-command-dialog st-refactor-dialog" role="dialog" aria-modal="true" aria-label="Review C# reference changes">
+            <h3>Review C# references: @renamePreview.OldName → @renamePreview.NewName</h3>
+            <p>@renamePreview.ReferenceCount symbol reference(s). Strings, comments, and unrelated members are unchanged.</p>
+            <div class="st-refactor-editors">
+                @if (RefactorPreviewContent is not null) { @RefactorPreviewContent(renamePreview) }
+                else
+                {
+                    <pre>@renamePreview.OriginalCode</pre>
+                    <pre>@renamePreview.UpdatedCode</pre>
+                }
+            </div>
+            <footer><button @onclick="CancelRenamePreview">Cancel</button><button @onclick="ApplyRenameRefactoring">Apply C# changes</button></footer>
+        </section>
+    </div>
+}
+
+
+</div>

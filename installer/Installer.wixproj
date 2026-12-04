@@ -1,0 +1,16 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!-- PublishDir can point at a clean staging folder so old build files cannot enter an MSI. -->
+  <PropertyGroup>
+    <InstallerVersion Condition="'$(InstallerVersion)' == ''">1.0.1</InstallerVersion>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildProjectDirectory)\..\artifacts\publish</PublishDir>
+    <OutputName>BlazorStudio-Community-$(InstallerVersion)-x64</OutputName>
+    <EditionName>Blazor Studio Community</EditionName>
+    <EditionExe>BlazorStudio.exe</EditionExe>
+    <EditionUpgradeCode>47d1ec97-4e1e-416c-9d2d-ab459ca106bc</EditionUpgradeCode>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputPath>..\artifacts\installer\</OutputPath>
+    <DefineConstants>PublishDir=$(PublishDir);InstallerVersion=$(InstallerVersion);EditionName=$(EditionName);EditionExe=$(EditionExe);EditionUpgradeCode=$(EditionUpgradeCode)</DefineConstants>
+  </PropertyGroup>
+
+</Project>

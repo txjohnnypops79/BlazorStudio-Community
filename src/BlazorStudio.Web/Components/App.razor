@@ -1,0 +1,23 @@
+@using Microsoft.AspNetCore.Components.Web
+@inject IWebHostEnvironment Environment
+@using Microsoft.AspNetCore.Components.Routing
+<!DOCTYPE html>
+<html lang="en" style="height:100%">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blazor Studio</title>
+    <base href="/" />
+    <link rel="stylesheet" href="_content/BlazorStudio.Core/controls.css" />
+    <link rel="stylesheet" href="_content/BlazorStudio.Core/studio.css" />
+    <link rel="stylesheet" href="@(Environment.ApplicationName + ".styles.css")" />
+</head>
+<body style="height:100%;margin:0;background:#0f1115;overflow:hidden">
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+
+    <script src="_content/BlazorStudio.Core/monaco/vs/loader.js"></script>
+    <script src="_content/BlazorStudio.Core/runtime.js"></script>
+    <script src="_content/BlazorStudio.Core/designer.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

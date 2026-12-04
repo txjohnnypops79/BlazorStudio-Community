@@ -1,0 +1,71 @@
+@page "/forms/designer"
+@page "/forms/designer/{Id:guid}"
+@using BlazorStudio.Forms
+@inject FormService Forms
+@inject FormComponentCatalog Catalog
+@inject FormDataSourceRegistry Sources
+@inject NavigationManager Navigation
+
+<FormShell>
+    <header class="form-edit-header"><div><small>VERSIONED FORM BUILDER</small><h1>@(form?.Name ?? "Form designer")</h1></div><button disabled="@(busy || form is null)" @onclick="RequestSaveAsync">Save Draft</button><button class="primary" disabled="@(busy || token is null || dirty || form?.State != FormState.Draft)" @onclick="PublishAsync">Publish</button>@if (published) { <a href="@("/forms/run/" + form!.Id)">Open runtime</a> }</header>
+    <div class="form-edit-tabs"><button class="@(tab == 0 ? "active" : "")" @onclick="() => tab = 0">Design</button><button class="@(tab == 1 ? "active" : "")" @onclick="() => tab = 1">Fields & validation</button><button class="@(tab == 2 ? "active" : "")" @onclick="() => tab = 2">Version history</button><span>@form?.State · revision @form?.Revision @(dirty ? "· unsaved" : "")</span></div>
+    <section class="form-edit-content">
+        @if (form is not null)
+        {
+            <div class="form-edit-design" hidden="@(tab != 0)"><EmbeddedFormDesigner @ref="designer" Document="form.Layout" ComponentCatalog="Catalog" AllowedComponents="FormDemo.Allowed" Options="options" ReadOnly="busy" DocumentChanged="OnChanged" SaveRequested="OnDesignerSave" Error="e => message = e.Message" /></div>
+            @if (tab == 1)
+            {
+                <div class="form-edit-panel"><label>Form name<input value="@form.Name" @onchange="e => { form.Name = e.Value?.ToString() ?? string.Empty; dirty = true; }" /></label><p>Input controls create explicit typed fields. Data is stored separately from these definitions.</p>
+                @foreach (var item in form.Fields)
+                { <article class="form-edit-card"><header><strong>@item.Key</strong><span>@item.Type</span></header><div class="form-edit-grid"><label>Label<input @bind="item.Label" @bind:after="MarkDirty" /></label><label><input type="checkbox" checked="@item.Rules.Any(r => r.Kind == FormRuleKind.Required)" @onchange="e => SetRequired(item, e.Value is true)" /> Required</label>
+                    @if (item.Type is FormFieldType.Choice or FormFieldType.TextCollection) { <label>Approved data source<select value="@item.DataSourceId" @onchange="e => SetSource(item, e.Value?.ToString())"><option value="">Static options</option>@foreach (var source in Sources.Ids) { <option value="@source">@source</option> }</select></label><label><input type="checkbox" checked="@(item.Type == FormFieldType.TextCollection)" @onchange="e => SetCollection(item, e.Value is true)" /> Multiple selections</label> }
+                    @if (item.Type is FormFieldType.Integer or FormFieldType.Decimal) { <label>Minimum<input type="number" value="@item.Rules.FirstOrDefault(r => r.Kind == FormRuleKind.Minimum)?.Number" @onchange="e => SetMinimum(item, e.Value?.ToString())" /></label> }
+                    </div></article> }
+                @if (form.Fields.Count == 0) { <p>Add input controls in Design to define fields.</p> }</div>
+            }
+            @if (tab == 2)
+            { <div class="form-edit-panel"><h2>Immutable definition history</h2>@foreach (var version in versions.Reverse()) { <div class="form-edit-version"><strong>Revision @version.Number</strong><span>@version.State</span><span>@version.CreatedBy</span><time>@version.CreatedAt.ToString("u")</time></div> }<p>Saving another draft leaves the current published revision available. Publishing replaces the active revision; stale runtime submissions must reload.</p></div> }
+        }
+    </section>
+    <footer class="host-status" role="status">@message @foreach (var issue in issues.Take(4)) { <span> · @issue.Message</span> }</footer>
+</FormShell>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    FormDefinition? form; Guid? observedId; string? token; EmbeddedFormDesigner? designer; bool saveSucceeded;
+    bool initialized, busy, dirty = true, published; int tab;
+    string message = "Development sample: server-owned identity and private durable storage.";
+    IReadOnlyList<FormRevision> versions = []; IReadOnlyList<FormIssue> issues = [];
+    readonly EmbeddedDesignerOptions options = new() { Height = "100%" };
+    protected override async Task OnParametersSetAsync()
+    {
+        if (initialized && observedId == Id) return; initialized = true; observedId = Id;
+        if (Id is null) { form = FormDemo.Create(); return; }
+        try { var loaded = await Forms.LoadDraftAsync(Id.Value); form = loaded.Definition; token = loaded.Token; dirty = false; published = loaded.ActivePublishedRevision is not null; versions = await Forms.LoadHistoryAsync(Id.Value); message = "Saved definition loaded."; }
+        catch (Exception ex) { Failure(ex); }
+    }
+    void OnChanged(DesignerDefinition layout) { form!.Layout = layout; FormDemo.SynchronizeFields(form); dirty = true; }
+    Task RequestSaveAsync() => designer?.SaveAsync() ?? Task.CompletedTask;
+    async Task OnDesignerSave(DesignerSaveContext context) { form!.Layout = context.Document; await SaveAsync(); if (!saveSucceeded) throw new InvalidOperationException("The draft was not saved."); }
+    async Task SaveAsync()
+    {
+        saveSucceeded = false; if (busy || form is null) return; busy = true;
+        try { var saved = await Forms.SaveDraftAsync(form, token); Apply(saved); dirty = false; saveSucceeded = true; message = "Draft saved. You can publish this revision."; Navigation.NavigateTo("/forms/designer/" + form.Id, replace: true); }
+        catch (Exception ex) { Failure(ex); }
+        finally { busy = false; }
+    }
+    async Task PublishAsync()
+    {
+        if (busy || form is null || token is null || dirty) return; busy = true;
+        try { Apply(await Forms.PublishAsync(form.Id, token)); published = true; message = "Published. The separate runtime can use it immediately, without rebuilding."; }
+        catch (Exception ex) { Failure(ex); }
+        finally { busy = false; }
+    }
+    void Apply(StoredForm saved) { form = FormDefinition.FromJson(saved.Current.DefinitionJson); token = saved.Token; versions = saved.Versions; published = saved.PublishedRevision is not null; }
+    void MarkDirty() => dirty = true;
+    void SetCollection(FormField item, bool multiple) { item.Type = multiple ? FormFieldType.TextCollection : FormFieldType.Choice; item.DefaultValue = null; dirty = true; }
+    void SetRequired(FormField item, bool value) { item.Rules.RemoveAll(r => r.Kind == FormRuleKind.Required); if (value) item.Rules.Add(new() { Kind = FormRuleKind.Required }); dirty = true; }
+    void SetSource(FormField item, string? source) { item.DataSourceId = string.IsNullOrEmpty(source) ? null : source; if (item.DataSourceId is not null) item.Options.Clear(); dirty = true; }
+    void SetMinimum(FormField item, string? text) { item.Rules.RemoveAll(r => r.Kind == FormRuleKind.Minimum); if (decimal.TryParse(text, out var number)) item.Rules.Add(new() { Kind = FormRuleKind.Minimum, Number = number }); dirty = true; }
+    void Failure(Exception ex) { issues = ex switch { FormDefinitionException schema => schema.Issues, FormValidationException validation => validation.Issues, _ => [] }; message = ex is FormAccessException or FormConflictException or FormDefinitionException or FormValidationException ? ex.Message : "The form could not be saved or loaded. Your edits remain open."; }
+}

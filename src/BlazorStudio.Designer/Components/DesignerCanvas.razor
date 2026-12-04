@@ -1,0 +1,35 @@
+@namespace BlazorStudio.Designer
+
+@if (Document.Layout == PageLayout.Responsive)
+{
+    <main data-designer-surface data-layout="responsive" class="bs-page fs-web-page st-design st-page-design" style="@Document.Style">
+        <PageControlTree Controls="Document.Controls" Design="true" SelectedId="@SelectedId" ContextMenu="ContextMenu" DomIdPrefix="@InstanceId" ControlTemplate="ControlTemplate" HasTemplate="HasTemplate" />
+        @if (Document.Controls.Count == 0) { <div class="st-page-empty">Drop components here to design your page.</div> }
+    </main>
+}
+else
+{
+    <div data-designer-surface class="bs-page st-design" style="position:relative;width:@(Document.Width)px;height:@(Document.Height)px;@Document.Style">
+        @foreach (var control in Document.Controls)
+        {
+            <div @key="control.Id" class="dc @(control.Id == SelectedId ? "sel" : null) @(!control.Visible ? "dim" : null)" data-id="@control.Id"
+                 @oncontextmenu="() => ContextMenu.InvokeAsync(control)" @oncontextmenu:preventDefault
+                 style="left:@(control.X)px;top:@(control.Y)px;width:@(control.Width)px;height:@(control.Height)px">
+                <ControlView C="control" Design="true" />
+                @if (control.Id == SelectedId && !ReadOnly)
+                { @foreach (var direction in Handles) { <span class="fs-handle h-@(direction)" data-dir="@direction"></span> } }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public PageDocument Document { get; set; } = default!;
+    [Parameter] public string InstanceId { get; set; } = "";
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public EventCallback<FsControl> ContextMenu { get; set; }
+    [Parameter] public Func<FsControl, bool>? HasTemplate { get; set; }
+    [Parameter] public RenderFragment<DesignerControlContext>? ControlTemplate { get; set; }
+    static readonly string[] Handles = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+}

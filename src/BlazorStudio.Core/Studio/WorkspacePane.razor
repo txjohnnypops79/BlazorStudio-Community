@@ -1,0 +1,472 @@
+@namespace BlazorStudio.Core
+@implements IAsyncDisposable
+@inject IWorkspaceService Workspace
+@inject IWorkspaceExecution Execution
+@inject WorkspaceCloseGuard CloseGuard
+@inject IJSRuntime JS
+
+<section class="ws-workbench @(outputAbove ? "output-above" : null)">
+    <header class="ws-workbench-toolbar">
+        <details class="ws-build-settings">
+        <summary>Build settings · @(SelectedProject?.Name ?? "Solution")</summary>
+        <div class="ws-build-settings-panel">
+        <label>Build / startup project<select value="@projectPath" @onchange="ProjectChanged" disabled="@busy">
+            <option value="">Entire solution (build only)</option>
+            @foreach (var project in Solution.Projects) { <option value="@project.Path">@project.Name</option> }
+        </select></label>
+        <label>Configuration<select @bind="configuration" disabled="@busy"><option>Debug</option><option>Release</option></select></label>
+        @if (SelectedProject is { } selected)
+        {
+            <label>Framework<select @bind="framework" disabled="@busy"><option value="">Project default</option>
+                @foreach (var tfm in selected.TargetFrameworks) { <option>@tfm</option> }
+            </select></label>
+            <label>Launch profile<select @bind="profile" disabled="@busy"><option value="">No launch profile</option>
+                @foreach (var launch in selected.LaunchProfiles) { <option value="@launch.Name">@launch.Name</option> }
+            </select></label>
+        }
+        </div>
+        </details>
+        <button @onclick="SaveActiveAsync" disabled="@(busy || Active is null || !Active.Dirty)">Save file</button>
+        <button @onclick="SaveAllAsync" disabled="@(busy || !documents.Any(d => d.Dirty))">Save all</button>
+        <button @onclick="BuildAsync" disabled="@(busy || !Execution.Available)">Build</button>
+        <button class="ws-primary" @onclick="RunAsync" disabled="@(busy || !Execution.Available || SelectedProject?.IsRunnable != true)">Build &amp; Run</button>
+        <button @onclick="StopAsync" disabled="@(!Execution.Running.Any())">Stop apps</button>
+        @if (busy) { <button @onclick="() => operation?.Cancel()">Cancel build</button> }
+    </header>
+    @if (failed) { <div class="ws-workbench-message failed" role="alert">@message</div> }
+    <nav class="ws-workbench-modes">
+        <button class="@(design && !preview ? "on" : null)" disabled="@(Active?.Snapshot.Path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) != true || busy)" @onclick="ShowDesignAsync">Design</button>
+        <button class="@(!preview && !design ? "on" : null)" @onclick="ShowCode">Code</button>
+        <button class="@(preview ? "on" : null)" @onclick="ShowPreviewMode">Preview</button>
+        @if (!failed) { <span class="ws-mode-status" title="@message" role="status">@message</span> }
+        @if (!Execution.Available) { <span class="ws-workbench-notice" tabindex="0" title="Source editing is available here. Use the desktop host to build and run your solution." aria-label="Browser workspace. Use the desktop host to build and run your solution.">Browser workspace</span> }
+        @foreach (var running in Execution.Running)
+        {
+            <span class="ws-run-state">@System.IO.Path.GetFileNameWithoutExtension(running.ProjectPath): @(running.HasExited ? "exited " + running.ExitCode : running.Url is null ? "starting…" : "running")</span>
+        }
+    </nav>
+    <div class="ws-workbench-content">
+        @if (!preview)
+        {
+            <nav class="ws-document-tabs" aria-label="Open source files">
+                @foreach (var document in documents)
+                {
+                    <div class="@(document == Active ? "on" : null)">
+                        <button @onclick="() => ActivateAsync(document)" title="@document.Snapshot.Path">@document.Snapshot.Name@(document.Dirty ? " •" : "")</button>
+                        <button aria-label="Close @document.Snapshot.Name" @onclick="() => CloseDocumentAsync(document)">×</button>
+                    </div>
+                }
+            </nav>
+            @if (Active is { } active)
+            {
+                @if (!design || active.Conflict)
+                {
+                <div class="ws-document-path">@active.Snapshot.Path <span>@active.Snapshot.EncodingName</span>
+                    @if (active.Conflict) { <button @onclick="ReviewDiskAsync">Review disk changes</button> }
+                </div>
+                }
+                @if (design && nativeDocument is not null)
+                {
+                    <div class="ws-document-editor"><NativeRazorDesigner @key="active.Id" Document="nativeDocument" Html="@designHtml" ViewChanged="RefreshDesignViewAsync" Changed="NativeChangedAsync" SaveRequested="SaveActiveRequestedAsync" HandlerRequested="OpenNativeHandlerAsync" ComponentHandlerRequested="OpenComponentHandlerAsync" RegisterRequested="OpenRegistrationAsync" StylesRequested="() => stylesOpen = true" CodeRequested="OpenNativeCodeAsync" /></div>
+                }
+                else
+                {
+                    <div class="ws-document-editor"><CodeEditor @key="active.Id" @ref="editor" Id="@active.Id" Language="@Language(active.Snapshot.Path)" Value="@active.Text" ReadOnly="@busy" RevealLine="@revealLine" RevealRequestId="@revealRequest" Changed="text => SourceChanged(active, text)" /></div>
+                }
+            }
+            else { <div class="ws-workbench-empty">Open a source file from Solution Explorer. Razor, C#, CSS and configuration files stay in their original projects.</div> }
+        }
+        else
+        {
+            <div class="ws-preview-toolbar">
+                <select value="@previewBase" @onchange="e => previewBase = e.Value?.ToString() ?? string.Empty" aria-label="Running application">
+                    <option value="">Choose a running application</option>
+                    @foreach (var app in Execution.Running.Where(r => !r.HasExited && r.Url is not null)) { <option value="@app.Url">@System.IO.Path.GetFileNameWithoutExtension(app.ProjectPath) — @app.Url</option> }
+                </select>
+                <input @bind="previewPath" placeholder="/inventory" aria-label="Page path" />
+                <button @onclick="ShowPreview">Load preview</button><button @onclick="OpenBrowserAsync">Open browser</button>
+            </div>
+            @if (WorkspaceRoutes.Read(Active?.Text ?? "").Count > 0)
+            {
+                <div class="ws-preview-routes">Routes in this file:
+                    @foreach (var route in WorkspaceRoutes.Read(Active!.Text)) { <button @onclick="() => previewPath = route">@route</button> }
+                </div>
+            }
+            <p class="ws-preview-help">Build &amp; Run starts the real application with its existing services and launch settings. Enter real values for route parameters. Use Open browser for sign-in or applications that block embedded previews.</p>
+            @if (previewAddress is not null) { <iframe @key="previewVersion" src="@previewAddress" title="Running solution preview" class="ws-app-frame"></iframe> }
+            else { <div class="ws-workbench-empty">Start an application, select its local address, then load the page you want to work on.</div> }
+        }
+    </div>
+    @if (!outputCollapsed) { <PaneSplitter Pane="output" Label="Resize build output" Horizontal="true" Next="true" /> }
+    <section class="ws-build-output @(outputCollapsed ? "collapsed" : null)">
+        <header><button class="ws-output-toggle" aria-expanded="@((!outputCollapsed).ToString().ToLowerInvariant())" @onclick="() => outputCollapsed = !outputCollapsed">@(outputCollapsed ? "▸" : "▾") Build / application output</button><span>@diagnostics.Count diagnostic(s)</span>
+            <button class="ws-dock-output" @onclick="() => outputAbove = !outputAbove">Dock @(outputAbove ? "below" : "above")</button><button @onclick="ClearOutput">Clear</button></header>
+        @if (!outputCollapsed)
+        {
+        <div class="ws-build-lines">
+            @foreach (var diagnostic in diagnostics)
+            {
+                <button class="ws-diagnostic @diagnostic.Severity" @onclick="() => OpenDiagnosticAsync(diagnostic)">@(diagnostic.File)(@diagnostic.Line,@diagnostic.Column): @diagnostic.Severity @diagnostic.Code: @diagnostic.Message</button>
+            }
+            @foreach (var line in logs) { <div class="@(line.IsError ? "ws-log-error" : null)">@line.Text</div> }
+        </div>
+        }
+    </section>
+</section>
+
+@if (closeDecision is not null)
+{
+    <div class="st-command-backdrop"><section class="st-command-dialog" role="dialog" aria-modal="true" aria-label="Unsaved source changes">
+        <h3>Save your source changes?</h3><p>@closingDocuments.Count edited file(s). Closing the solution also stops applications started by this workspace.</p>
+        <ul>@foreach (var document in closingDocuments) { <li>@document.Snapshot.Name</li> }</ul>
+        <footer><button @onclick="() => FinishClose(false)">Cancel</button><button @onclick="() => FinishClose(true)">Discard unsaved edits</button><button @onclick="SaveBeforeCloseAsync">Save changes</button></footer>
+    </section></div>
+}
+@if (diskVersion is not null && Active is { } changed)
+{
+    <div class="st-command-backdrop"><section class="st-command-dialog st-refactor-dialog" role="dialog" aria-modal="true" aria-label="Review file conflict">
+        <h3>@changed.Snapshot.Name changed outside Blazor Studio</h3><p>Your edits are on the left; the current disk version is on the right. Copy any changes you need before reloading.</p>
+        <div class="st-refactor-editors"><CodeEditor Id="workspace-conflict-edits" Language="@Language(changed.Snapshot.Path)" Value="@changed.Text" ReadOnly="true" /><CodeEditor Id="workspace-conflict-disk" Language="@Language(changed.Snapshot.Path)" Value="@diskVersion.Text" ReadOnly="true" /></div>
+        <footer><button @onclick="() => diskVersion = null">Keep my edits open</button><button @onclick="ReloadDiskVersion">Reload disk version</button></footer>
+    </section></div>
+}
+
+@if (stylesOpen && Active is { } styledPage)
+{
+    <div class="st-command-backdrop"><section class="st-command-dialog ws-style-dialog" role="dialog" aria-modal="true" aria-label="Design styles">
+        <h3>Design styles</h3>
+        <p>Additional files apply last and are remembered for this page in this browser profile. Use Refresh after saving CSS changes. Application source is not changed.</p>
+        @if (styledPage.StyleNotice.Length > 0) { <p role="status">@styledPage.StyleNotice</p> }
+        <h4>Loaded stylesheets</h4>
+        <ul>@foreach (var path in styledPage.Styles.LoadedFiles) { <li title="@path">@StyleDisplayPath(path)</li> }</ul>
+        <label>Project stylesheet<select aria-label="Project stylesheet" @bind="stylePath">
+            <option value="">Choose a stylesheet…</option>
+            @foreach (var file in StyleFiles) { <option value="@file.Path">@StyleDisplayPath(file.Path)</option> }
+        </select></label>
+        <label>CSS file path<input @bind="stylePath" placeholder="wwwroot/css/theme.css or full project file path" /></label>
+        <button disabled="@(stylesBusy || string.IsNullOrWhiteSpace(stylePath))" @onclick="() => UpdateStylesAsync()">Apply CSS</button>
+        @foreach (var path in styledPage.Styles.AdditionalFiles)
+        { <p title="@path">@StyleDisplayPath(path) <button disabled="@stylesBusy" @onclick="() => UpdateStylesAsync(path)">Remove additional CSS</button></p> }
+        <p role="alert">@styleError</p>
+        <footer><button disabled="@stylesBusy" @onclick="() => UpdateStylesAsync(refresh: true)">Refresh CSS</button><button @onclick="() => stylesOpen = false">Close</button></footer>
+    </section></div>
+}
+@if (registrationOpen)
+{
+    <div class="st-command-backdrop"><section class="st-command-dialog" role="dialog" aria-modal="true" aria-label="Register custom component">
+        <h3>Register custom component</h3>
+        <p>Metadata only. Component constructors, lifecycle methods and services are never executed in Design.</p>
+        <label>Registration source<select @bind="registrationMode"><option value="Source">Razor source</option><option value="Manual">Approved library metadata</option></select></label>
+        @if (registrationMode == "Source")
+        { <label>Razor component path<input @bind="registrationPath" @bind:event="oninput" placeholder="Full path to a .razor file in this project or a referenced RCL" /></label> }
+        else
+        { <label>Component descriptor JSON<textarea @bind="registrationJson" @bind:event="oninput" rows="9" placeholder="Paste an explicit component descriptor; the package/reference must already exist."></textarea></label> }
+        <button disabled="@registering" @onclick="InspectRegistrationAsync">Read metadata</button>
+        @if (registrationCandidate is { } candidate)
+        {
+            <p><strong>@candidate.TypeName</strong> · @candidate.AssemblyName</p>
+            <label>Toolbox display name<input @bind="candidate.DisplayName" @bind:event="oninput" /></label>
+            <label>Toolbox category<input @bind="candidate.Category" @bind:event="oninput" /></label>
+            <p>@candidate.Parameters.Count parameter(s), @candidate.Events.Count event(s), @candidate.ChildContent.Count child-content slot(s). Preview: safe placeholder.</p>
+            @foreach (var notice in candidate.Diagnostics.Distinct()) { <p>@notice</p> }
+        }
+        <p role="alert">@registrationError</p>
+        <footer><button disabled="@registering" @onclick="() => registrationOpen = false">Cancel</button><button disabled="@(registering || registrationCandidate is null)" @onclick="SaveRegistrationAsync">Register in toolbox</button></footer>
+    </section></div>
+}
+
+@if (fileDialog is { } fileRequest)
+{
+    <div class="st-command-backdrop"><section class="st-command-dialog" role="dialog" aria-modal="true" aria-label="Project file operation">
+        <h3>@FileActionTitle(fileRequest.Action)</h3><p>@fileRequest.Path</p>
+        @if (fileRequest.Action == WorkspaceFileAction.Delete)
+        {
+            <p>Delete these files from disk? Their C# is included. Control deletion in Design preserves user methods; this operation deletes the entire component.</p>
+            <ul>@foreach (var file in fileFamily) { <li>@file.Name</li> }</ul>
+        }
+        else
+        {
+            <label>Component name<input @bind="fileName" disabled="@fileOperation" /></label>
+            @if (fileRequest.Action == WorkspaceFileAction.AddPage) { <label>Route<input @bind="fileRoute" disabled="@fileOperation" /></label> }
+            @if (fileRequest.Action is WorkspaceFileAction.AddPage or WorkspaceFileAction.AddComponent) { <label><input type="checkbox" @bind="addCss" disabled="@fileOperation" /> Scoped CSS</label><p>Creates actual Razor and partial C# files. No export step or Studio runtime dependency.</p> }
+            else { <p>Cross-file component references are not renamed automatically. Build afterwards to locate references requiring updates.</p> }
+        }
+        <p role="alert">@fileError</p>
+        <footer><button disabled="@fileOperation" @onclick="() => fileDialog = null">Cancel</button><button disabled="@fileOperation" @onclick="ConfirmFileOperationAsync">@(fileRequest.Action == WorkspaceFileAction.Delete ? "Delete files" : "Apply")</button></footer>
+    </section></div>
+}
+
+@code {
+    bool outputAbove, outputCollapsed = true;
+    [Parameter, EditorRequired] public WorkspaceSolution Solution { get; set; } = default!;
+    [Parameter] public string? RequestedPath { get; set; }
+    [Parameter] public int OpenRequestId { get; set; }
+    private sealed class SourceDocument(WorkspaceDocument snapshot)
+    {
+        public WorkspaceDocument Snapshot { get; set; } = snapshot;
+        public string Text { get; set; } = snapshot.Text;
+        public string Id { get; } = "workspace-" + Guid.NewGuid().ToString("N");
+        public bool Dirty => Text != Snapshot.Text;
+        public bool Conflict { get; set; }
+        public NativeRazorDocument? Design { get; set; }
+        public NativeDesignStyles Styles { get; } = new();
+        public bool StylesRestored { get; set; }
+        public string StyleNotice { get; set; } = "";
+    }
+    readonly List<SourceDocument> documents = [];
+    readonly List<WorkspaceLog> logs = [];
+    readonly System.Collections.Concurrent.ConcurrentQueue<WorkspaceLog> pendingLogs = new();
+    IReadOnlyList<WorkspaceDiagnostic> diagnostics = [];
+    readonly CancellationTokenSource lifetime = new();
+    CancellationTokenSource? operation;
+    Task? logPump;
+    Task? operationTask;
+    IDisposable? closeRegistration;
+    bool? reportedDirty;
+    string? activePath;
+    SourceDocument? Active => documents.FirstOrDefault(d => d.Snapshot.Path == activePath);
+    CodeEditor? editor;
+    string projectPath = "", configuration = "Debug", framework = "", profile = "", message = "Edit source, build, and preview your existing application.";
+    string previewPath = "/", previewBase = "";
+    string? previewAddress;
+    int previewVersion, lastOpenRequest = -1;
+    bool busy, failed, preview, disposed, approvedClose;
+    WorkspaceDocument? diskVersion;
+    TaskCompletionSource<bool>? closeDecision;
+    List<SourceDocument> closingDocuments = [];
+    WorkspaceProject? SelectedProject => Solution.Projects.FirstOrDefault(p => p.Path == projectPath);
+
+    protected override void OnInitialized()
+    {
+        closeRegistration = CloseGuard.Register(TryCloseAsync);
+        Execution.Changed += ExecutionChanged;
+        logPump = PumpLogsAsync();
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (approvedClose) return;
+        var dirty = documents.Any(d => d.Dirty);
+        if (reportedDirty == dirty) return;
+        reportedDirty = dirty;
+        await JS.InvokeVoidAsync("blazorStudio.setWorkspaceDirty", dirty);
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        if (projectPath.Length == 0)
+        {
+            projectPath = Solution.Projects.FirstOrDefault(p => p.IsRunnable && p.ProjectType == "Blazor Web App")?.Path
+                ?? Solution.Projects.FirstOrDefault(p => p.IsRunnable)?.Path ?? "";
+            SelectDefaultProfile();
+        }
+        if (lastOpenRequest == OpenRequestId) return;
+        lastOpenRequest = OpenRequestId;
+        if (RequestedAction is not null) await HandleFileRequestAsync(RequestedAction);
+        else if (RequestedPath is not null) await OpenFileAsync(RequestedPath);
+    }
+    void ProjectChanged(ChangeEventArgs e) { projectPath = e.Value?.ToString() ?? ""; framework = ""; SelectDefaultProfile(); }
+    void SelectDefaultProfile() => profile = SelectedProject?.LaunchProfiles.FirstOrDefault(p => p.Name.Equals("http", StringComparison.OrdinalIgnoreCase))?.Name ?? SelectedProject?.LaunchProfiles.FirstOrDefault()?.Name ?? "";
+
+    async Task OpenFileAsync(string path)
+    {
+        var request = ++fileOpenSequence;
+        try
+        {
+            var document = documents.FirstOrDefault(d => d.Snapshot.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+            if (document is null)
+            {
+                var snapshot = await Workspace.OpenDocumentAsync(Solution, path, lifetime.Token);
+                document = documents.FirstOrDefault(d => d.Snapshot.Path.Equals(snapshot.Path, StringComparison.OrdinalIgnoreCase));
+                if (document is null) { document = new(snapshot); documents.Add(document); }
+            }
+            if (request != fileOpenSequence || disposed) return;
+            activePath = document.Snapshot.Path; preview = false; failed = false;
+            message = "Editing " + document.Snapshot.Name;
+            var route = WorkspaceRoutes.Read(document.Text).FirstOrDefault();
+            if (route is not null) previewPath = route;
+            if (path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) await ShowDesignAsync();
+            else design = false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Fail("Open failed: " + ex.Message); }
+    }
+    void SourceChanged(SourceDocument document, string text)
+    {
+        var wasDirty = document.Dirty;
+        document.Text = text;
+        if (document.Design?.Text != text) document.Design = null;
+        if (Active == document && nativeDocument?.Text != text) nativeDocument = null;
+        if (wasDirty != document.Dirty) _ = InvokeAsync(StateHasChanged);
+    }
+    public async Task<bool> SaveActiveAsync() => Active is null || await SaveDocumentAsync(Active);
+    public async Task<bool> SaveAllAsync()
+    {
+        var dirty = documents.Where(d => d.Dirty).ToList();
+        if (dirty.Count == 0) return true;
+        try
+        {
+            var saved = await Workspace.ApplyFileChangesAsync(Solution, dirty.Select(d => new WorkspaceFileChange(d.Snapshot, d.Snapshot.Path, d.Text)).ToArray(), lifetime.Token);
+            foreach (var snapshot in saved) { var document = dirty.Single(d => d.Snapshot.Path == snapshot.Path); document.Snapshot = snapshot; document.Conflict = false; }
+            failed = false; message = $"Saved {saved.Count} project files."; return true;
+        }
+        catch (WorkspaceDocumentConflictException ex) { foreach (var document in dirty) document.Conflict = true; Fail(ex.Message); return false; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Fail("Save failed: " + ex.Message); return false; }
+    }
+    async Task<bool> SaveDocumentAsync(SourceDocument document)
+    {
+        try
+        {
+            document.Snapshot = await Workspace.SaveDocumentAsync(Solution, document.Snapshot, document.Text, lifetime.Token);
+            document.Conflict = false; failed = false; message = "Saved " + document.Snapshot.Name;
+            return true;
+        }
+        catch (WorkspaceDocumentConflictException ex) { document.Conflict = true; Fail(ex.Message); return false; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Fail("Save failed: " + ex.Message); return false; }
+        finally { await InvokeAsync(StateHasChanged); }
+    }
+    async Task ReviewDiskAsync()
+    {
+        if (Active is null) return;
+        try { diskVersion = await Workspace.OpenDocumentAsync(Solution, Active.Snapshot.Path, lifetime.Token); }
+        catch (Exception ex) { Fail("Could not read disk version: " + ex.Message); }
+    }
+    async Task ReloadDiskVersion()
+    {
+        if (Active is null || diskVersion is null) return;
+        Active.Snapshot = diskVersion; Active.Text = diskVersion.Text; Active.Conflict = false; diskVersion = null;
+        failed = false; message = "Reloaded the current disk version.";
+        nativeDocument = null;
+        if (design) await ShowDesignAsync();
+    }
+
+    public async Task<bool> TryCloseAsync()
+    {
+        operation?.Cancel();
+        if (operationTask is not null) await operationTask;
+        if (!await ConfirmCloseAsync(documents.Where(d => d.Dirty).ToList())) return false;
+        await Execution.StopAsync();
+        approvedClose = true;
+        await JS.InvokeVoidAsync("blazorStudio.setWorkspaceDirty", false);
+        return true;
+    }
+    async Task<bool> ConfirmCloseAsync(List<SourceDocument> dirty)
+    {
+        if (dirty.Count == 0) return true;
+        if (closeDecision is not null) return false;
+        closingDocuments = dirty;
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        closeDecision = decision;
+        await InvokeAsync(StateHasChanged);
+        return await decision.Task;
+    }
+    void FinishClose(bool value) { var pending = closeDecision; closeDecision = null; closingDocuments = []; pending?.TrySetResult(value); }
+    async Task SaveBeforeCloseAsync()
+    {
+        foreach (var document in closingDocuments) if (!await SaveDocumentAsync(document)) { FinishClose(false); return; }
+        FinishClose(true);
+    }
+    async Task CloseDocumentAsync(SourceDocument document)
+    {
+        if (!await ConfirmCloseAsync(document.Dirty ? [document] : [])) return;
+        documents.Remove(document);
+        if (activePath == document.Snapshot.Path)
+        {
+            if (documents.LastOrDefault() is { } next) await ActivateAsync(next);
+            else { activePath = null; nativeDocument = null; design = false; }
+        }
+    }
+
+    public Task BuildAsync() => BeginOperation(false);
+    public Task RunAsync() => BeginOperation(true);
+    Task BeginOperation(bool run) => busy ? Task.CompletedTask : operationTask = BuildOrRunAsync(run);
+    async Task BuildOrRunAsync(bool run)
+    {
+        if (busy || !Execution.Available) return;
+        if (run && SelectedProject?.IsRunnable != true) { Fail("Select an application project to run."); return; }
+        busy = true; failed = false;
+        // Keep the canvas spacious until a build actually has output to show.
+        outputCollapsed = false;
+        operation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        try
+        {
+            if (!await SaveAllAsync()) return;
+            ClearOutput();
+            await Execution.StopAsync(projectPath.Length == 0 ? null : projectPath);
+            message = "Building " + (SelectedProject?.Name ?? Solution.Name) + "…";
+            await InvokeAsync(StateHasChanged);
+            var result = await Execution.BuildAsync(Solution, projectPath.Length == 0 ? null : projectPath, configuration, framework, QueueLog, operation.Token);
+            diagnostics = result.Diagnostics;
+            if (result.ExitCode != 0) { Fail("Build failed. Select a diagnostic to open its source location."); return; }
+            message = "Build succeeded.";
+            if (run)
+            {
+                await Execution.StartAsync(Solution, new(projectPath, profile, configuration, framework), QueueLog, operation.Token);
+                message = "Application started. Watch output for its local address.";
+                preview = true;
+            }
+        }
+        catch (OperationCanceledException) { message = "Build cancelled. Source edits remain saved."; }
+        catch (Exception ex) { Fail("Workspace operation failed: " + ex.Message); }
+        finally { busy = false; operation.Dispose(); operation = null; if (!disposed) await InvokeAsync(StateHasChanged); }
+    }
+    public async Task StopAsync() { await Execution.StopAsync(); previewAddress = null; message = "Applications stopped."; await InvokeAsync(StateHasChanged); }
+    void ExecutionChanged() => _ = InvokeAsync(() =>
+    {
+        if (!Execution.Running.Any(r => !r.HasExited && r.Url == previewBase)) previewBase = Execution.Running.FirstOrDefault(r => !r.HasExited && r.Url is not null)?.Url ?? "";
+        StateHasChanged();
+    });
+    void ShowPreview()
+    {
+        try { previewAddress = WorkspaceRoutes.PreviewAddress(previewBase, previewPath); previewVersion++; failed = false; }
+        catch (Exception ex) { Fail(ex.Message); }
+    }
+    async Task OpenBrowserAsync()
+    {
+        try { await Execution.OpenBrowserAsync(WorkspaceRoutes.PreviewAddress(previewBase, previewPath)); }
+        catch (Exception ex) { Fail(ex.Message); }
+    }
+    async Task OpenDiagnosticAsync(WorkspaceDiagnostic diagnostic)
+    {
+        await OpenFileAsync(diagnostic.File); ShowCode(); await InvokeAsync(StateHasChanged);
+        await Task.Delay(50, lifetime.Token);
+        if (Active?.Snapshot.Path.Equals(diagnostic.File, StringComparison.OrdinalIgnoreCase) == true && editor is not null)
+            await editor.RevealLineAsync(diagnostic.Line, diagnostic.Column);
+    }
+    void Fail(string text) { failed = true; message = text; }
+    void ClearOutput() { logs.Clear(); diagnostics = []; while (pendingLogs.TryDequeue(out _)) { } }
+    void QueueLog(WorkspaceLog line)
+    {
+        pendingLogs.Enqueue(line);
+        while (pendingLogs.Count > 4000) pendingLogs.TryDequeue(out _);
+    }
+    async Task PumpLogsAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(lifetime.Token))
+            {
+                if (pendingLogs.IsEmpty) continue;
+                await InvokeAsync(() =>
+                {
+                    for (var count = 0; count < 300 && pendingLogs.TryDequeue(out var line); count++) logs.Add(line with { Text = line.Text.Length > 12000 ? line.Text[..12000] + "…" : line.Text });
+                    if (logs.Count > 2000) logs.RemoveRange(0, logs.Count - 2000);
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+    static string Language(string path) => System.IO.Path.GetExtension(path).ToLowerInvariant() switch
+    { ".cs" => "csharp", ".razor" or ".cshtml" => "razor", ".css" or ".scss" => "css", ".js" or ".ts" => "javascript", ".json" => "json", ".xml" or ".csproj" or ".slnx" or ".props" or ".targets" or ".resx" or ".svg" => "xml", ".html" => "html", ".md" => "markdown", _ => "plaintext" };
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        closeRegistration?.Dispose();
+        Execution.Changed -= ExecutionChanged;
+        lifetime.Cancel(); operation?.Cancel(); closeDecision?.TrySetResult(false);
+        if (operationTask is not null) await operationTask;
+        await Execution.StopAsync();
+        if (logPump is not null) await logPump;
+        lifetime.Dispose();
+    }
+}

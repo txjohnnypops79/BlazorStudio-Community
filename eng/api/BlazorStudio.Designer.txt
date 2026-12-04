@@ -1,0 +1,525 @@
+BlazorStudio.Core.Runtime.BindingMode FIELD BlazorStudio.Core.Runtime.BindingMode OneWay=0
+BlazorStudio.Core.Runtime.BindingMode FIELD BlazorStudio.Core.Runtime.BindingMode TwoWay=1
+BlazorStudio.Core.Runtime.CarouselSlide CTOR ()
+BlazorStudio.Core.Runtime.CarouselSlide PROPERTY System.String Description True/True
+BlazorStudio.Core.Runtime.CarouselSlide PROPERTY System.String ImageUrl True/True
+BlazorStudio.Core.Runtime.CarouselSlide PROPERTY System.String Title True/True
+BlazorStudio.Core.Runtime.ControlBinding CTOR ()
+BlazorStudio.Core.Runtime.ControlBinding PROPERTY BlazorStudio.Core.Runtime.BindingMode Mode True/True
+BlazorStudio.Core.Runtime.ControlBinding PROPERTY System.String CollectionSource True/True
+BlazorStudio.Core.Runtime.ControlBinding PROPERTY System.String Source True/True
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Accordion=22
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind AccordionItem=23
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Alert=36
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Badge=37
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind BarChart=46
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Breadcrumbs=43
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Button=0
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind ButtonGroup=42
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Card=11
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Carousel=24
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind CheckBox=3
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind ColorPicker=34
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Column=10
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Container=8
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind DataList=44
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind DatePicker=27
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Dialog=47
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Divider=40
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Dropdown=4
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind EmailInput=28
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind FilePicker=35
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Footer=18
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Grid=5
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Header=17
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Heading=13
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Image=7
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Label=1
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind NavLink=15
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Navbar=12
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind NumberInput=26
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Panel=6
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Paragraph=14
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind PasswordInput=29
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Progress=38
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind RadioGroup=31
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind RangeInput=33
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Row=9
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind SearchBox=30
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Section=16
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Sidebar=19
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Spacer=41
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Spinner=39
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind StatCard=45
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind TabPage=21
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Tabs=20
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind TextArea=25
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind TextBox=2
+BlazorStudio.Core.Runtime.ControlKind FIELD BlazorStudio.Core.Runtime.ControlKind Toggle=32
+BlazorStudio.Core.Runtime.ControlView CTOR ()
+BlazorStudio.Core.Runtime.ControlView PROPERTY BlazorStudio.Core.Runtime.FsControl C True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Core.Runtime.FsControl> ContextMenu True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY Microsoft.AspNetCore.Components.RenderFragment ChildContent True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY Microsoft.AspNetCore.Components.RenderFragment<BlazorStudio.Designer.DesignerControlContext> ControlTemplate True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Boolean Design True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Boolean Responsive True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.FsControl> AllControls True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Boolean> HasTemplate True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Threading.Tasks.Task> OnInput True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnEvent True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnNavigate True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.String DomIdPrefix True/True
+BlazorStudio.Core.Runtime.ControlView PROPERTY System.String SelectedId True/True
+BlazorStudio.Core.Runtime.FsControl CTOR ()
+BlazorStudio.Core.Runtime.FsControl METHOD System.Collections.Generic.IEnumerable<System.ValueTuple<System.Object,System.Int32>> GetRows()
+BlazorStudio.Core.Runtime.FsControl METHOD System.Collections.Generic.IReadOnlyList<System.String> GetColumns()
+BlazorStudio.Core.Runtime.FsControl METHOD System.String GetCell(System.Object row,System.String column)
+BlazorStudio.Core.Runtime.FsControl METHOD System.Void Select(System.Int32 index,System.Object row)
+BlazorStudio.Core.Runtime.FsControl PROPERTY BlazorStudio.Core.Runtime.ControlBinding Binding True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY BlazorStudio.Core.Runtime.ControlKind Kind True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY BlazorStudio.Designer.DesignerCustomInstance CustomComponent True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Boolean Checked True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Boolean Enabled True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Boolean IsContainer True/False
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Boolean IsLocalPageLink True/False
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Boolean Visible True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Collections.Generic.List<BlazorStudio.Core.Runtime.CarouselSlide> Slides True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Collections.Generic.List<System.String> Columns True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Collections.Generic.List<System.String> Items True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Collections.IEnumerable DataSource True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Decimal Maximum True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Decimal Minimum True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Decimal Step True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 ColumnSpan True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 Height True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 MinHeight True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 SelectedIndex True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 Width True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 X True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Int32 Y True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.Object SelectedItem True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String BoxStyle True/False
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String CssClass True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Href True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Id True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Name True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String OnChange True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String OnClick True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String PageNodeStyle True/False
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String ParentId True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Placeholder True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String ResponsiveStyle True/False
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String SafeHref True/False
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Src True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Style True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Text True/True
+BlazorStudio.Core.Runtime.FsControl PROPERTY System.String Value True/True
+BlazorStudio.Core.Runtime.PageControlTree CTOR ()
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Core.Runtime.FsControl> ContextMenu True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY Microsoft.AspNetCore.Components.RenderFragment<BlazorStudio.Designer.DesignerControlContext> ControlTemplate True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.Boolean Design True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.FsControl> Controls True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Boolean> HasTemplate True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Threading.Tasks.Task> OnInput True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnEvent True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnNavigate True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.String DomIdPrefix True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.String ParentId True/True
+BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.String SelectedId True/True
+BlazorStudio.Core.Runtime.PageLayout FIELD BlazorStudio.Core.Runtime.PageLayout LegacyAbsolute=0
+BlazorStudio.Core.Runtime.PageLayout FIELD BlazorStudio.Core.Runtime.PageLayout Responsive=1
+BlazorStudio.Core.Runtime.PageTabs CTOR ()
+BlazorStudio.Core.Runtime.PageTabs PROPERTY BlazorStudio.Core.Runtime.FsControl C True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Core.Runtime.FsControl> ContextMenu True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY Microsoft.AspNetCore.Components.RenderFragment<BlazorStudio.Designer.DesignerControlContext> ControlTemplate True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Boolean Design True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.FsControl> Controls True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Boolean> HasTemplate True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Threading.Tasks.Task> OnInput True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnEvent True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnNavigate True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.String DomIdPrefix True/True
+BlazorStudio.Core.Runtime.PageTabs PROPERTY System.String SelectedId True/True
+BlazorStudio.Core.Runtime.WebComponentView CTOR ()
+BlazorStudio.Core.Runtime.WebComponentView METHOD System.Threading.Tasks.ValueTask DisposeAsync()
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY BlazorStudio.Core.Runtime.FsControl C True/True
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY Microsoft.AspNetCore.Components.RenderFragment ChildContent True/True
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY System.Boolean Design True/True
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Threading.Tasks.Task> OnInput True/True
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnEvent True/True
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnNavigate True/True
+BlazorStudio.Core.Runtime.WebComponentView PROPERTY System.String DomIdPrefix True/True
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean HasBinding(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean HasChange(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean HasClick(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean HasTextBinding(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean IsBoolean(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean IsValueDisplay(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ComponentCapabilities METHOD System.Boolean IsValueInput(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ControlDeletionPlan CTOR (System.String DocumentId,System.String RootId,System.Collections.Generic.IReadOnlyList<System.String> ControlIds)
+BlazorStudio.Core.Services.ControlDeletionPlan METHOD BlazorStudio.Core.Services.ControlDeletionPlan <Clone>$()
+BlazorStudio.Core.Services.ControlDeletionPlan METHOD System.Boolean Equals(BlazorStudio.Core.Services.ControlDeletionPlan other)
+BlazorStudio.Core.Services.ControlDeletionPlan METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Core.Services.ControlDeletionPlan METHOD System.Int32 GetHashCode()
+BlazorStudio.Core.Services.ControlDeletionPlan METHOD System.String ToString()
+BlazorStudio.Core.Services.ControlDeletionPlan METHOD System.Void Deconstruct(System.String& DocumentId,System.String& RootId,System.Collections.Generic.IReadOnlyList<System.String>& ControlIds)
+BlazorStudio.Core.Services.ControlDeletionPlan PROPERTY System.Collections.Generic.IReadOnlyList<System.String> ControlIds True/True
+BlazorStudio.Core.Services.ControlDeletionPlan PROPERTY System.String DocumentId True/True
+BlazorStudio.Core.Services.ControlDeletionPlan PROPERTY System.String RootId True/True
+BlazorStudio.Core.Services.ControlReference CTOR (System.String Id,System.String Name,BlazorStudio.Core.Runtime.ControlKind Kind,System.String ParentId,System.String DocumentId,System.String StructuralPath,System.String OnClick,System.String OnChange,BlazorStudio.Core.Runtime.ControlBinding Binding,BlazorStudio.Core.Services.ControlVisualProperties Visual)
+BlazorStudio.Core.Services.ControlReference METHOD BlazorStudio.Core.Services.ControlReference <Clone>$()
+BlazorStudio.Core.Services.ControlReference METHOD System.Boolean Equals(BlazorStudio.Core.Services.ControlReference other)
+BlazorStudio.Core.Services.ControlReference METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Core.Services.ControlReference METHOD System.Int32 GetHashCode()
+BlazorStudio.Core.Services.ControlReference METHOD System.String ToString()
+BlazorStudio.Core.Services.ControlReference METHOD System.Void Deconstruct(System.String& Id,System.String& Name,BlazorStudio.Core.Runtime.ControlKind& Kind,System.String& ParentId,System.String& DocumentId,System.String& StructuralPath,System.String& OnClick,System.String& OnChange,BlazorStudio.Core.Runtime.ControlBinding& Binding,BlazorStudio.Core.Services.ControlVisualProperties& Visual)
+BlazorStudio.Core.Services.ControlReference PROPERTY BlazorStudio.Core.Runtime.ControlBinding Binding True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY BlazorStudio.Core.Runtime.ControlKind Kind True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY BlazorStudio.Core.Services.ControlVisualProperties Visual True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String DocumentId True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String Id True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String Name True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String OnChange True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String OnClick True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String ParentId True/True
+BlazorStudio.Core.Services.ControlReference PROPERTY System.String StructuralPath True/True
+BlazorStudio.Core.Services.ControlRegistry METHOD System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Services.ControlReference> Inspect(BlazorStudio.Core.Services.PageDocument project)
+BlazorStudio.Core.Services.ControlRegistry METHOD System.Void Validate(BlazorStudio.Core.Services.PageDocument project)
+BlazorStudio.Core.Services.ControlVisualProperties CTOR (System.Int32 X,System.Int32 Y,System.Int32 Width,System.Int32 Height,System.String Text,System.String CssClass,System.String Style,System.Boolean Visible,System.Boolean Enabled)
+BlazorStudio.Core.Services.ControlVisualProperties METHOD BlazorStudio.Core.Services.ControlVisualProperties <Clone>$()
+BlazorStudio.Core.Services.ControlVisualProperties METHOD System.Boolean Equals(BlazorStudio.Core.Services.ControlVisualProperties other)
+BlazorStudio.Core.Services.ControlVisualProperties METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Core.Services.ControlVisualProperties METHOD System.Int32 GetHashCode()
+BlazorStudio.Core.Services.ControlVisualProperties METHOD System.String ToString()
+BlazorStudio.Core.Services.ControlVisualProperties METHOD System.Void Deconstruct(System.Int32& X,System.Int32& Y,System.Int32& Width,System.Int32& Height,System.String& Text,System.String& CssClass,System.String& Style,System.Boolean& Visible,System.Boolean& Enabled)
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.Boolean Enabled True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.Boolean Visible True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.Int32 Height True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.Int32 Width True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.Int32 X True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.Int32 Y True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.String CssClass True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.String Style True/True
+BlazorStudio.Core.Services.ControlVisualProperties PROPERTY System.String Text True/True
+BlazorStudio.Core.Services.DesignerCssScope METHOD System.String Create(System.String css,System.String instanceId,System.Collections.Generic.IReadOnlyList<System.String>& warnings)
+BlazorStudio.Core.Services.IDesignerCodeInspector METHOD System.Boolean IsIdentifier(System.String name)
+BlazorStudio.Core.Services.IDesignerCodeInspector METHOD System.Collections.Generic.IEnumerable<System.String> MemberNames(BlazorStudio.Core.Services.PageDocument document)
+BlazorStudio.Core.Services.PageDocument CTOR ()
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Runtime.FsControl NewControl(BlazorStudio.Core.Runtime.ControlKind kind,System.String name,System.Int32 x,System.Int32 y)
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument Clone()
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument CreateBindingSample()
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument CreateEmpty()
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument CreateHomePage()
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument CreateRoutedPage(System.String name,System.String route)
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument CreateSample()
+BlazorStudio.Core.Services.PageDocument METHOD BlazorStudio.Core.Services.PageDocument FromJson(System.String json)
+BlazorStudio.Core.Services.PageDocument METHOD System.String ToJson()
+BlazorStudio.Core.Services.PageDocument METHOD System.Void AddDefaultChildren(BlazorStudio.Core.Runtime.FsControl component)
+BlazorStudio.Core.Services.PageDocument PROPERTY BlazorStudio.Core.Runtime.PageLayout Layout True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.Collections.Generic.List<BlazorStudio.Core.Runtime.FsControl> Controls True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.Int32 Height True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.Int32 Width True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Code True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Css True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String DocumentId True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Js True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Name True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Namespace True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Route True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Style True/True
+BlazorStudio.Core.Services.PageDocument PROPERTY System.String Title True/True
+BlazorStudio.Core.Services.ToolboxCatalog METHOD System.String DisplayName(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ToolboxCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Services.ToolboxGroup> Groups True/False
+BlazorStudio.Core.Services.ToolboxGroup CTOR (System.String Name,System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.ControlKind> Components)
+BlazorStudio.Core.Services.ToolboxGroup METHOD BlazorStudio.Core.Services.ToolboxGroup <Clone>$()
+BlazorStudio.Core.Services.ToolboxGroup METHOD System.Boolean Equals(BlazorStudio.Core.Services.ToolboxGroup other)
+BlazorStudio.Core.Services.ToolboxGroup METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Core.Services.ToolboxGroup METHOD System.Int32 GetHashCode()
+BlazorStudio.Core.Services.ToolboxGroup METHOD System.String ToString()
+BlazorStudio.Core.Services.ToolboxGroup METHOD System.Void Deconstruct(System.String& Name,System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.ControlKind>& Components)
+BlazorStudio.Core.Services.ToolboxGroup PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.ControlKind> Components True/True
+BlazorStudio.Core.Services.ToolboxGroup PROPERTY System.String Name True/True
+BlazorStudio.Core.Services.VisualDocumentCommands CTOR (BlazorStudio.Core.Services.PageDocument project,BlazorStudio.Core.Services.IDesignerCodeInspector inspector=null)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD BlazorStudio.Core.Services.ControlDeletionPlan PreviewDelete(System.String id)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.String Duplicate(System.String id)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.String Redo()
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.String Undo()
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void Add(BlazorStudio.Core.Runtime.FsControl component,System.String beforeId=null)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void Delete(BlazorStudio.Core.Services.ControlDeletionPlan plan)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void Move(System.String id,System.String parentId,System.String beforeId)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void Rename(System.String id,System.String name)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void SetParent(System.String id,System.String parentId)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void UpdateControl(BlazorStudio.Core.Runtime.FsControl proposed)
+BlazorStudio.Core.Services.VisualDocumentCommands METHOD System.Void UpdatePageSettings(BlazorStudio.Core.Services.PageDocument proposed)
+BlazorStudio.Core.Services.VisualDocumentCommands PROPERTY System.Boolean CanRedo True/False
+BlazorStudio.Core.Services.VisualDocumentCommands PROPERTY System.Boolean CanUndo True/False
+BlazorStudio.Core.Services.VisualDocumentCommands PROPERTY System.String RedoDescription True/False
+BlazorStudio.Core.Services.VisualDocumentCommands PROPERTY System.String UndoDescription True/False
+BlazorStudio.Designer.ApprovedComponentView CTOR ()
+BlazorStudio.Designer.ApprovedComponentView PROPERTY BlazorStudio.Core.Runtime.FsControl Control True/True
+BlazorStudio.Designer.ApprovedComponentView PROPERTY BlazorStudio.Designer.IDesignerComponentCatalog Catalog True/True
+BlazorStudio.Designer.ApprovedComponentView PROPERTY Microsoft.AspNetCore.Components.RenderFragment ChildContent True/True
+BlazorStudio.Designer.ApprovedComponentView PROPERTY System.Func<BlazorStudio.Designer.DesignerActionContext,System.Threading.Tasks.Task> Invoke True/True
+BlazorStudio.Designer.ControlContentFields CTOR ()
+BlazorStudio.Designer.ControlContentFields PROPERTY BlazorStudio.Core.Runtime.FsControl Control True/True
+BlazorStudio.Designer.DesignerAccessContext CTOR (BlazorStudio.Designer.DesignerOperation Operation,System.String DocumentKey,System.String DocumentId,System.String ControlId=null,System.String ComponentId=null,System.String ActionId=null)
+BlazorStudio.Designer.DesignerAccessContext METHOD BlazorStudio.Designer.DesignerAccessContext <Clone>$()
+BlazorStudio.Designer.DesignerAccessContext METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerAccessContext other)
+BlazorStudio.Designer.DesignerAccessContext METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerAccessContext METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerAccessContext METHOD System.String ToString()
+BlazorStudio.Designer.DesignerAccessContext METHOD System.Void Deconstruct(BlazorStudio.Designer.DesignerOperation& Operation,System.String& DocumentKey,System.String& DocumentId,System.String& ControlId,System.String& ComponentId,System.String& ActionId)
+BlazorStudio.Designer.DesignerAccessContext PROPERTY BlazorStudio.Designer.DesignerOperation Operation True/True
+BlazorStudio.Designer.DesignerAccessContext PROPERTY System.String ActionId True/True
+BlazorStudio.Designer.DesignerAccessContext PROPERTY System.String ComponentId True/True
+BlazorStudio.Designer.DesignerAccessContext PROPERTY System.String ControlId True/True
+BlazorStudio.Designer.DesignerAccessContext PROPERTY System.String DocumentId True/True
+BlazorStudio.Designer.DesignerAccessContext PROPERTY System.String DocumentKey True/True
+BlazorStudio.Designer.DesignerActionContext CTOR (System.String ActionId,System.String ControlId,System.Nullable<System.Text.Json.JsonElement> Value)
+BlazorStudio.Designer.DesignerActionContext METHOD BlazorStudio.Designer.DesignerActionContext <Clone>$()
+BlazorStudio.Designer.DesignerActionContext METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerActionContext other)
+BlazorStudio.Designer.DesignerActionContext METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerActionContext METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerActionContext METHOD System.String ToString()
+BlazorStudio.Designer.DesignerActionContext METHOD System.Void Deconstruct(System.String& ActionId,System.String& ControlId,System.Nullable<System.Text.Json.JsonElement>& Value)
+BlazorStudio.Designer.DesignerActionContext PROPERTY System.Nullable<System.Text.Json.JsonElement> Value True/True
+BlazorStudio.Designer.DesignerActionContext PROPERTY System.String ActionId True/True
+BlazorStudio.Designer.DesignerActionContext PROPERTY System.String ControlId True/True
+BlazorStudio.Designer.DesignerActionDefinition CTOR (System.String Id,System.String DisplayName)
+BlazorStudio.Designer.DesignerActionDefinition METHOD BlazorStudio.Designer.DesignerActionDefinition <Clone>$()
+BlazorStudio.Designer.DesignerActionDefinition METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerActionDefinition other)
+BlazorStudio.Designer.DesignerActionDefinition METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerActionDefinition METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerActionDefinition METHOD System.String ToString()
+BlazorStudio.Designer.DesignerActionDefinition METHOD System.Void Deconstruct(System.String& Id,System.String& DisplayName)
+BlazorStudio.Designer.DesignerActionDefinition PROPERTY System.String DisplayName True/True
+BlazorStudio.Designer.DesignerActionDefinition PROPERTY System.String Id True/True
+BlazorStudio.Designer.DesignerCanvas CTOR ()
+BlazorStudio.Designer.DesignerCanvas PROPERTY BlazorStudio.Core.Services.PageDocument Document True/True
+BlazorStudio.Designer.DesignerCanvas PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Core.Runtime.FsControl> ContextMenu True/True
+BlazorStudio.Designer.DesignerCanvas PROPERTY Microsoft.AspNetCore.Components.RenderFragment<BlazorStudio.Designer.DesignerControlContext> ControlTemplate True/True
+BlazorStudio.Designer.DesignerCanvas PROPERTY System.Boolean ReadOnly True/True
+BlazorStudio.Designer.DesignerCanvas PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Boolean> HasTemplate True/True
+BlazorStudio.Designer.DesignerCanvas PROPERTY System.String InstanceId True/True
+BlazorStudio.Designer.DesignerCanvas PROPERTY System.String SelectedId True/True
+BlazorStudio.Designer.DesignerCatalogBuilder CTOR ()
+BlazorStudio.Designer.DesignerCatalogBuilder METHOD BlazorStudio.Designer.DesignerCatalogBuilder Add(System.String id,System.String displayName,System.Action<BlazorStudio.Designer.DesignerComponentRegistration> configure=null) <TComponent>
+BlazorStudio.Designer.DesignerCatalogBuilder METHOD BlazorStudio.Designer.DesignerCatalogBuilder AddAction(System.String id,System.String displayName)
+BlazorStudio.Designer.DesignerCatalogBuilder METHOD BlazorStudio.Designer.IDesignerComponentCatalog Build()
+BlazorStudio.Designer.DesignerCatalogBuilder METHOD System.String BuiltinId(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Designer.DesignerComponentRegistration CTOR ()
+BlazorStudio.Designer.DesignerComponentRegistration METHOD BlazorStudio.Designer.DesignerParameterDefinition Parameter(System.String name)
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.Boolean AllowsChildContent True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerEventDefinition> Events True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerParameterDefinition> Parameters True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.Nullable<BlazorStudio.Core.Runtime.ControlKind> BuiltinKind True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.String Category True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.String DisplayName True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.String Id True/True
+BlazorStudio.Designer.DesignerComponentRegistration PROPERTY System.Type ComponentType True/True
+BlazorStudio.Designer.DesignerControlContext CTOR (BlazorStudio.Core.Runtime.FsControl Control,Microsoft.AspNetCore.Components.RenderFragment Children)
+BlazorStudio.Designer.DesignerControlContext METHOD BlazorStudio.Designer.DesignerControlContext <Clone>$()
+BlazorStudio.Designer.DesignerControlContext METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerControlContext other)
+BlazorStudio.Designer.DesignerControlContext METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerControlContext METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerControlContext METHOD System.String ToString()
+BlazorStudio.Designer.DesignerControlContext METHOD System.Void Deconstruct(BlazorStudio.Core.Runtime.FsControl& Control,Microsoft.AspNetCore.Components.RenderFragment& Children)
+BlazorStudio.Designer.DesignerControlContext PROPERTY BlazorStudio.Core.Runtime.FsControl Control True/True
+BlazorStudio.Designer.DesignerControlContext PROPERTY Microsoft.AspNetCore.Components.RenderFragment Children True/True
+BlazorStudio.Designer.DesignerCustomInstance CTOR ()
+BlazorStudio.Designer.DesignerCustomInstance PROPERTY System.Collections.Generic.Dictionary<System.String,System.String> Events True/True
+BlazorStudio.Designer.DesignerCustomInstance PROPERTY System.Collections.Generic.Dictionary<System.String,System.Text.Json.JsonElement> Parameters True/True
+BlazorStudio.Designer.DesignerCustomInstance PROPERTY System.String ComponentId True/True
+BlazorStudio.Designer.DesignerDefinition CTOR ()
+BlazorStudio.Designer.DesignerDefinition METHOD BlazorStudio.Designer.DesignerDefinition Clone()
+BlazorStudio.Designer.DesignerDefinition METHOD BlazorStudio.Designer.DesignerDefinition FromJson(System.String json)
+BlazorStudio.Designer.DesignerDefinition METHOD System.String ToJson()
+BlazorStudio.Designer.DesignerDefinition PROPERTY System.Collections.Generic.List<BlazorStudio.Core.Runtime.FsControl> Controls True/True
+BlazorStudio.Designer.DesignerDefinition PROPERTY System.Int32 SchemaVersion True/True
+BlazorStudio.Designer.DesignerDefinition PROPERTY System.String Id True/True
+BlazorStudio.Designer.DesignerDefinition PROPERTY System.String Title True/True
+BlazorStudio.Designer.DesignerDefinitionValidator METHOD System.Boolean IsToken(System.String value)
+BlazorStudio.Designer.DesignerDefinitionValidator METHOD System.Boolean SafeStyle(System.String style)
+BlazorStudio.Designer.DesignerDefinitionValidator METHOD System.Boolean SafeUrl(System.String value)
+BlazorStudio.Designer.DesignerDefinitionValidator METHOD System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerIssue> Validate(BlazorStudio.Designer.DesignerDefinition definition,BlazorStudio.Designer.IDesignerComponentCatalog catalog,BlazorStudio.Designer.EmbeddedDesignerOptions options=null)
+BlazorStudio.Designer.DesignerDefinitionView CTOR ()
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY BlazorStudio.Designer.DesignerDefinition Document True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY BlazorStudio.Designer.EmbeddedDesignerOptions Options True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY BlazorStudio.Designer.IDesignerComponentCatalog ComponentCatalog True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY BlazorStudio.Designer.IDesignerPermissionService Permissions True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerActionContext> ActionInvoked True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerDefinition> ValueChanged True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerFailure> Error True/True
+BlazorStudio.Designer.DesignerDefinitionView PROPERTY Microsoft.AspNetCore.Components.EventCallback<System.String> NavigateRequested True/True
+BlazorStudio.Designer.DesignerEventDefinition CTOR (System.String Name,System.Type ArgumentType)
+BlazorStudio.Designer.DesignerEventDefinition METHOD BlazorStudio.Designer.DesignerEventDefinition <Clone>$()
+BlazorStudio.Designer.DesignerEventDefinition METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerEventDefinition other)
+BlazorStudio.Designer.DesignerEventDefinition METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerEventDefinition METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerEventDefinition METHOD System.String ToString()
+BlazorStudio.Designer.DesignerEventDefinition METHOD System.Void Deconstruct(System.String& Name,System.Type& ArgumentType)
+BlazorStudio.Designer.DesignerEventDefinition PROPERTY System.String Name True/True
+BlazorStudio.Designer.DesignerEventDefinition PROPERTY System.Type ArgumentType True/True
+BlazorStudio.Designer.DesignerFailure CTOR (System.String Operation,System.String Message)
+BlazorStudio.Designer.DesignerFailure METHOD BlazorStudio.Designer.DesignerFailure <Clone>$()
+BlazorStudio.Designer.DesignerFailure METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerFailure other)
+BlazorStudio.Designer.DesignerFailure METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerFailure METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerFailure METHOD System.String ToString()
+BlazorStudio.Designer.DesignerFailure METHOD System.Void Deconstruct(System.String& Operation,System.String& Message)
+BlazorStudio.Designer.DesignerFailure PROPERTY System.String Message True/True
+BlazorStudio.Designer.DesignerFailure PROPERTY System.String Operation True/True
+BlazorStudio.Designer.DesignerIssue CTOR (System.String Code,System.String Message,System.String ControlId=null,System.Boolean IsError=True)
+BlazorStudio.Designer.DesignerIssue METHOD BlazorStudio.Designer.DesignerIssue <Clone>$()
+BlazorStudio.Designer.DesignerIssue METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerIssue other)
+BlazorStudio.Designer.DesignerIssue METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerIssue METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerIssue METHOD System.String ToString()
+BlazorStudio.Designer.DesignerIssue METHOD System.Void Deconstruct(System.String& Code,System.String& Message,System.String& ControlId,System.Boolean& IsError)
+BlazorStudio.Designer.DesignerIssue PROPERTY System.Boolean IsError True/True
+BlazorStudio.Designer.DesignerIssue PROPERTY System.String Code True/True
+BlazorStudio.Designer.DesignerIssue PROPERTY System.String ControlId True/True
+BlazorStudio.Designer.DesignerIssue PROPERTY System.String Message True/True
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Add=3
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Delete=5
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Edit=4
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Execute=9
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Load=1
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Move=6
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Redo=8
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Save=2
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation Undo=7
+BlazorStudio.Designer.DesignerOperation FIELD BlazorStudio.Designer.DesignerOperation View=0
+BlazorStudio.Designer.DesignerParameterDefinition CTOR ()
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY BlazorStudio.Designer.DesignerValueKind Kind True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Boolean Nullable True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Boolean Required True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Collections.Generic.IReadOnlyList<System.String> EnumValues True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Nullable<System.Decimal> Maximum True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Nullable<System.Decimal> Minimum True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Nullable<System.Int32> MaximumLength True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Nullable<System.Text.Json.JsonElement> DefaultValue True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.String Name True/True
+BlazorStudio.Designer.DesignerParameterDefinition PROPERTY System.Type ValueType True/True
+BlazorStudio.Designer.DesignerSaveContext CTOR (System.String Key,BlazorStudio.Designer.DesignerDefinition Document)
+BlazorStudio.Designer.DesignerSaveContext METHOD BlazorStudio.Designer.DesignerSaveContext <Clone>$()
+BlazorStudio.Designer.DesignerSaveContext METHOD System.Boolean Equals(BlazorStudio.Designer.DesignerSaveContext other)
+BlazorStudio.Designer.DesignerSaveContext METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.DesignerSaveContext METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.DesignerSaveContext METHOD System.String ToString()
+BlazorStudio.Designer.DesignerSaveContext METHOD System.Void Deconstruct(System.String& Key,BlazorStudio.Designer.DesignerDefinition& Document)
+BlazorStudio.Designer.DesignerSaveContext PROPERTY BlazorStudio.Designer.DesignerDefinition Document True/True
+BlazorStudio.Designer.DesignerSaveContext PROPERTY System.String Key True/True
+BlazorStudio.Designer.DesignerServiceCollectionExtensions METHOD Microsoft.Extensions.DependencyInjection.IServiceCollection AddBlazorDesigner(Microsoft.Extensions.DependencyInjection.IServiceCollection services,System.Action<BlazorStudio.Designer.DesignerCatalogBuilder> configure=null)
+BlazorStudio.Designer.DesignerValueKind FIELD BlazorStudio.Designer.DesignerValueKind Boolean=2
+BlazorStudio.Designer.DesignerValueKind FIELD BlazorStudio.Designer.DesignerValueKind Decimal=4
+BlazorStudio.Designer.DesignerValueKind FIELD BlazorStudio.Designer.DesignerValueKind Enum=5
+BlazorStudio.Designer.DesignerValueKind FIELD BlazorStudio.Designer.DesignerValueKind Integer=3
+BlazorStudio.Designer.DesignerValueKind FIELD BlazorStudio.Designer.DesignerValueKind String=1
+BlazorStudio.Designer.DesignerValueKind FIELD BlazorStudio.Designer.DesignerValueKind Unsupported=0
+BlazorStudio.Designer.DesignerValues METHOD System.Object ToObject(BlazorStudio.Designer.DesignerParameterDefinition parameter,System.Text.Json.JsonElement value)
+BlazorStudio.Designer.DesignerValues METHOD System.Text.Json.JsonElement Json(System.Object value)
+BlazorStudio.Designer.DesignerValues METHOD System.Void Validate(BlazorStudio.Designer.DesignerParameterDefinition parameter,System.Text.Json.JsonElement value)
+BlazorStudio.Designer.EmbeddedDesignerOptions CTOR ()
+BlazorStudio.Designer.EmbeddedDesignerOptions METHOD BlazorStudio.Designer.EmbeddedDesignerOptions <Clone>$()
+BlazorStudio.Designer.EmbeddedDesignerOptions METHOD System.Boolean Equals(BlazorStudio.Designer.EmbeddedDesignerOptions other)
+BlazorStudio.Designer.EmbeddedDesignerOptions METHOD System.Boolean Equals(System.Object obj)
+BlazorStudio.Designer.EmbeddedDesignerOptions METHOD System.Int32 GetHashCode()
+BlazorStudio.Designer.EmbeddedDesignerOptions METHOD System.String ToString()
+BlazorStudio.Designer.EmbeddedDesignerOptions PROPERTY System.Boolean EnableKeyboardShortcuts True/True
+BlazorStudio.Designer.EmbeddedDesignerOptions PROPERTY System.Boolean ShowProperties True/True
+BlazorStudio.Designer.EmbeddedDesignerOptions PROPERTY System.Boolean ShowToolbox True/True
+BlazorStudio.Designer.EmbeddedDesignerOptions PROPERTY System.Collections.Generic.IReadOnlyCollection<System.String> AllowedCssClasses True/True
+BlazorStudio.Designer.EmbeddedDesignerOptions PROPERTY System.String Height True/True
+BlazorStudio.Designer.EmbeddedFormDesigner CTOR ()
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task AddAsync(System.String componentId,System.String parent=null,System.String before=null)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task AddControl(System.String kind,System.Int32 x,System.Int32 y)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task ControlDoubleClick(System.String id)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task DeleteAsync()
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task KeyAction(System.String action,System.Boolean big)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task LoadAsync()
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task MoveAsync(System.String id,System.String parent,System.String before=null)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task PlacePageControl(System.String kind,System.String id,System.String parentId,System.String beforeId)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task RedoAsync()
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task SaveAsync()
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task Select(System.String id)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task SetBounds(System.String id,System.Int32 x,System.Int32 y,System.Int32 w,System.Int32 h)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task UndoAsync()
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.Task UpdateControlAsync(BlazorStudio.Core.Runtime.FsControl control)
+BlazorStudio.Designer.EmbeddedFormDesigner METHOD System.Threading.Tasks.ValueTask DisposeAsync()
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY BlazorStudio.Designer.DesignerDefinition Document True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY BlazorStudio.Designer.EmbeddedDesignerOptions Options True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY BlazorStudio.Designer.IDesignerComponentCatalog ComponentCatalog True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY BlazorStudio.Designer.IDesignerDocumentStore Persistence True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY BlazorStudio.Designer.IDesignerPermissionService Permissions True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerDefinition> DocumentChanged True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerDefinition> Loaded True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerDefinition> Saved True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerFailure> Error True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Designer.DesignerSaveContext> SaveRequested True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerIssue>> ValidationChanged True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY Microsoft.AspNetCore.Components.EventCallback<System.String> SelectionChanged True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY System.Boolean ReadOnly True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY System.Collections.Generic.IReadOnlyCollection<System.String> AllowedComponents True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY System.Func<BlazorStudio.Designer.DesignerDefinition,System.Threading.CancellationToken,System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerIssue>>> ValidateDocument True/True
+BlazorStudio.Designer.EmbeddedFormDesigner PROPERTY System.String DocumentKey True/True
+BlazorStudio.Designer.EmbeddedParameterEditor CTOR ()
+BlazorStudio.Designer.EmbeddedParameterEditor PROPERTY BlazorStudio.Designer.DesignerParameterDefinition Parameter True/True
+BlazorStudio.Designer.EmbeddedParameterEditor PROPERTY Microsoft.AspNetCore.Components.EventCallback<System.Text.Json.JsonElement> Changed True/True
+BlazorStudio.Designer.EmbeddedParameterEditor PROPERTY System.Text.Json.JsonElement Value True/True
+BlazorStudio.Designer.IDesignerComponentCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerActionDefinition> Actions True/False
+BlazorStudio.Designer.IDesignerComponentCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Designer.DesignerComponentRegistration> Components True/False
+BlazorStudio.Designer.IDesignerDocumentStore METHOD System.Threading.Tasks.Task SaveAsync(System.String key,BlazorStudio.Designer.DesignerDefinition definition,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Designer.IDesignerDocumentStore METHOD System.Threading.Tasks.Task<BlazorStudio.Designer.DesignerDefinition> LoadAsync(System.String key,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Designer.IDesignerPermissionService METHOD System.Threading.Tasks.ValueTask<System.Boolean> IsAllowedAsync(BlazorStudio.Designer.DesignerAccessContext context,System.Threading.CancellationToken cancellationToken=null)
+BlazorStudio.Designer._Imports CTOR ()
+TYPE BlazorStudio.Core.Runtime.BindingMode : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Core.Runtime.CarouselSlide : System.Object []
+TYPE BlazorStudio.Core.Runtime.ControlBinding : System.Object []
+TYPE BlazorStudio.Core.Runtime.ControlKind : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Core.Runtime.ControlView : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Core.Runtime.FsControl : System.Object []
+TYPE BlazorStudio.Core.Runtime.PageControlTree : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Core.Runtime.PageLayout : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Core.Runtime.PageTabs : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Core.Runtime.WebComponentView : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent,System.IAsyncDisposable]
+TYPE BlazorStudio.Core.Services.ComponentCapabilities : System.Object []
+TYPE BlazorStudio.Core.Services.ControlDeletionPlan : System.Object [System.IEquatable<BlazorStudio.Core.Services.ControlDeletionPlan>]
+TYPE BlazorStudio.Core.Services.ControlReference : System.Object [System.IEquatable<BlazorStudio.Core.Services.ControlReference>]
+TYPE BlazorStudio.Core.Services.ControlRegistry : System.Object []
+TYPE BlazorStudio.Core.Services.ControlVisualProperties : System.Object [System.IEquatable<BlazorStudio.Core.Services.ControlVisualProperties>]
+TYPE BlazorStudio.Core.Services.DesignerCssScope : System.Object []
+TYPE BlazorStudio.Core.Services.IDesignerCodeInspector : - []
+TYPE BlazorStudio.Core.Services.PageDocument : System.Object []
+TYPE BlazorStudio.Core.Services.ToolboxCatalog : System.Object []
+TYPE BlazorStudio.Core.Services.ToolboxGroup : System.Object [System.IEquatable<BlazorStudio.Core.Services.ToolboxGroup>]
+TYPE BlazorStudio.Core.Services.VisualDocumentCommands : System.Object []
+TYPE BlazorStudio.Designer.ApprovedComponentView : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Designer.ControlContentFields : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Designer.DesignerAccessContext : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerAccessContext>]
+TYPE BlazorStudio.Designer.DesignerActionContext : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerActionContext>]
+TYPE BlazorStudio.Designer.DesignerActionDefinition : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerActionDefinition>]
+TYPE BlazorStudio.Designer.DesignerCanvas : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Designer.DesignerCatalogBuilder : System.Object []
+TYPE BlazorStudio.Designer.DesignerComponentRegistration : System.Object []
+TYPE BlazorStudio.Designer.DesignerControlContext : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerControlContext>]
+TYPE BlazorStudio.Designer.DesignerCustomInstance : System.Object []
+TYPE BlazorStudio.Designer.DesignerDefinition : System.Object []
+TYPE BlazorStudio.Designer.DesignerDefinitionValidator : System.Object []
+TYPE BlazorStudio.Designer.DesignerDefinitionView : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Designer.DesignerEventDefinition : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerEventDefinition>]
+TYPE BlazorStudio.Designer.DesignerFailure : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerFailure>]
+TYPE BlazorStudio.Designer.DesignerIssue : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerIssue>]
+TYPE BlazorStudio.Designer.DesignerOperation : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Designer.DesignerParameterDefinition : System.Object []
+TYPE BlazorStudio.Designer.DesignerSaveContext : System.Object [System.IEquatable<BlazorStudio.Designer.DesignerSaveContext>]
+TYPE BlazorStudio.Designer.DesignerServiceCollectionExtensions : System.Object []
+TYPE BlazorStudio.Designer.DesignerValueKind : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
+TYPE BlazorStudio.Designer.DesignerValues : System.Object []
+TYPE BlazorStudio.Designer.EmbeddedDesignerOptions : System.Object [System.IEquatable<BlazorStudio.Designer.EmbeddedDesignerOptions>]
+TYPE BlazorStudio.Designer.EmbeddedFormDesigner : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent,System.IAsyncDisposable]
+TYPE BlazorStudio.Designer.EmbeddedParameterEditor : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Designer.IDesignerComponentCatalog : - []
+TYPE BlazorStudio.Designer.IDesignerDocumentStore : - []
+TYPE BlazorStudio.Designer.IDesignerPermissionService : - []
+TYPE BlazorStudio.Designer._Imports : System.Object []

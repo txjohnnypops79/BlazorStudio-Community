@@ -1,0 +1,192 @@
+@namespace BlazorStudio.Core.Runtime
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+
+@* Shared native HTML controls; state and callbacks stay local to their host. *@
+@switch (C.Kind)
+{
+    case ControlKind.Section:
+    case ControlKind.TabPage:
+        <section class="fs-page-layout fs-web-section" style="@C.ResponsiveStyle">@ChildContent</section>
+        break;
+    case ControlKind.Header:
+        <header class="fs-page-layout fs-web-section" style="@C.ResponsiveStyle">@ChildContent</header>
+        break;
+    case ControlKind.Footer:
+        <footer class="fs-page-layout fs-web-section" style="@C.ResponsiveStyle">@ChildContent</footer>
+        break;
+    case ControlKind.Sidebar:
+        <aside class="fs-sidebar-layout" style="@C.ResponsiveStyle">
+            <nav class="fs-page-layout fs-sidebar-nav" aria-label="Main navigation">@ChildContent</nav>
+        </aside>
+        break;
+    case ControlKind.Accordion:
+        <div class="fs-page-layout fs-accordion" style="@C.ResponsiveStyle">@ChildContent</div>
+        break;
+    case ControlKind.AccordionItem:
+        <details class="fs-accordion-item" open="@Design" style="@C.ResponsiveStyle">
+            <summary>@C.Text</summary><div class="fs-page-layout fs-accordion-body">@ChildContent</div>
+        </details>
+        break;
+    case ControlKind.Carousel:
+        <section class="fs-carousel" style="@C.ResponsiveStyle" aria-roledescription="carousel" aria-label="@C.Name">
+            @if (C.Slides.Count > 0)
+            {
+                var slide = C.Slides[Math.Clamp(slideIndex, 0, C.Slides.Count - 1)];
+                <figure aria-live="polite">
+                    @if (!string.IsNullOrWhiteSpace(slide.ImageUrl)) { <img src="@slide.ImageUrl" alt="@slide.Title" /> }
+                    <figcaption><strong>@slide.Title</strong><p>@slide.Description</p></figcaption>
+                </figure>
+                <button class="fs-carousel-prev" aria-label="Previous slide" @onclick="() => ChangeSlide(-1)" @onclick:stopPropagation>‹</button>
+                <button class="fs-carousel-next" aria-label="Next slide" @onclick="() => ChangeSlide(1)" @onclick:stopPropagation>›</button>
+                <div class="fs-carousel-dots">
+                    @for (var i = 0; i < C.Slides.Count; i++)
+                    {
+                        var index = i;
+                        <button aria-label="Slide @(index + 1)" aria-pressed="@((index == slideIndex).ToString().ToLowerInvariant())" @onclick="() => slideIndex = index" @onclick:stopPropagation></button>
+                    }
+                </div>
+            }
+            else { <p>Add slides in Properties.</p> }
+        </section>
+        break;
+    case ControlKind.TextArea:
+        <textarea class="fs-textbox fs-web-input" style="@C.ResponsiveStyle" value="@C.Value" placeholder="@C.Placeholder" aria-label="@C.Name" disabled="@(!C.Enabled)" @oninput="Input"></textarea>
+        break;
+    case ControlKind.NumberInput:
+    case ControlKind.DatePicker:
+    case ControlKind.EmailInput:
+    case ControlKind.PasswordInput:
+    case ControlKind.SearchBox:
+    case ControlKind.RangeInput:
+    case ControlKind.ColorPicker:
+        <input class="fs-textbox fs-web-input" type="@InputType" style="@C.ResponsiveStyle" value="@C.Value" placeholder="@C.Placeholder" aria-label="@C.Name"
+               min="@(NumericInput ? C.Minimum.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)"
+               max="@(NumericInput ? C.Maximum.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)"
+               step="@(NumericInput ? C.Step.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" disabled="@(!C.Enabled)" @oninput="Input" />
+        break;
+    case ControlKind.RadioGroup:
+        <div class="fs-radio-group" role="radiogroup" aria-label="@C.Name">
+            @foreach (var item in C.Items)
+            {
+                <label><input type="radio" name="@(DomIdPrefix + C.Id)" value="@item" checked="@(C.Value == item)" disabled="@(!C.Enabled)" @onchange="() => Choose(item)" />@item</label>
+            }
+        </div>
+        break;
+    case ControlKind.Toggle:
+        <label class="fs-toggle"><input type="checkbox" role="switch" checked="@C.Checked" disabled="@(!C.Enabled)" @onchange="Toggle" /><span>@C.Text</span></label>
+        break;
+    case ControlKind.FilePicker:
+        <div class="fs-file-picker"><label>@C.Text <InputFile OnChange="FilesChanged" multiple disabled="@(!C.Enabled)" /></label><small>@C.Value</small></div>
+        break;
+    case ControlKind.Alert:
+        <div class="fs-alert" role="alert">@C.Text</div>
+        break;
+    case ControlKind.Badge:
+        <span class="fs-badge">@C.Text</span>
+        break;
+    case ControlKind.Progress:
+        <progress class="fs-progress" value="@Percent" max="100" aria-label="@C.Name">@Percent%</progress>
+        break;
+    case ControlKind.Spinner:
+        <div class="fs-loading" role="status"><span class="fs-spinner"></span>@C.Text</div>
+        break;
+    case ControlKind.Divider:
+        <hr class="fs-divider" />
+        break;
+    case ControlKind.Spacer:
+        <div style="min-height:@(Math.Max(8, C.MinHeight))px" aria-hidden="true"></div>
+        break;
+    case ControlKind.ButtonGroup:
+        <div class="fs-button-group" role="group" aria-label="@C.Name">
+            @foreach (var item in C.Items) { <button class="fs-button" disabled="@(!C.Enabled)" @onclick="() => ButtonSelected(item)">@item</button> }
+        </div>
+        break;
+    case ControlKind.Breadcrumbs:
+        <nav aria-label="Breadcrumb"><ol class="fs-breadcrumbs">
+            @foreach (var item in C.Items)
+            {
+                var pair = item.Split('|', 2);
+                var href = pair.Length > 1 ? new FsControl { Href = pair[1] }.SafeHref : "/";
+                var local = new FsControl { Href = href }.IsLocalPageLink;
+                <li><a href="@href" @onclick="() => Navigate(href)" @onclick:preventDefault="@(Design || OnNavigate is not null && local)">@pair[0]</a></li>
+            }
+        </ol></nav>
+        break;
+    case ControlKind.DataList:
+        <ul class="fs-data-list">
+            @if (C.DataSource is not null)
+            {
+                @foreach (var (row, index) in C.GetRows()) { <li @key="index">@(C.GetColumns().Count > 0 ? string.Join(" · ", C.GetColumns().Select(col => C.GetCell(row, col))) : row.ToString())</li> }
+            }
+            else { @foreach (var item in C.Items) { <li>@item</li> } }
+        </ul>
+        break;
+    case ControlKind.StatCard:
+        <div class="fs-stat-card"><span>@C.Text</span><strong>@C.Value</strong></div>
+        break;
+    case ControlKind.BarChart:
+        <div class="fs-bar-chart" role="img" aria-label="@C.Name">
+            @foreach (var item in C.Items)
+            {
+                var pair = item.Split('|', 2);
+                var percent = pair.Length > 1 && int.TryParse(pair[1], out var parsed) ? Math.Clamp(parsed, 0, 100) : 0;
+                <div><span>@pair[0]</span><div class="fs-bar-track"><i style="width:@(percent)%"></i></div><small>@percent</small></div>
+            }
+        </div>
+        break;
+    case ControlKind.Dialog:
+        <button class="fs-button" disabled="@(!C.Enabled)" @onclick="OpenDialog">@C.Text</button>
+        <dialog class="fs-dialog" @ref="dialog" aria-label="@C.Text">
+            <h2>@C.Text</h2><p>@C.Value</p><button class="fs-button" autofocus @onclick="CloseDialog">Close</button>
+        </dialog>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public FsControl C { get; set; } = default!;
+    [Parameter] public bool Design { get; set; }
+    [Parameter] public string DomIdPrefix { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public Func<string?, Task>? OnEvent { get; set; }
+    [Parameter] public Func<FsControl, Task>? OnInput { get; set; }
+    [Parameter] public Func<string, Task>? OnNavigate { get; set; }
+    int slideIndex;
+    ElementReference dialog;
+    // The browser's modal dialog supplies Escape, focus containment and focus return.
+    Task<IJSObjectReference>? runtimeModule;
+    bool disposed;
+    async Task DialogAsync(string action)
+    {
+        if (Design || disposed) return;
+        runtimeModule ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/BlazorStudio.Designer/runtime.js").AsTask();
+        var module = await runtimeModule;
+        if (!disposed) await module.InvokeVoidAsync(action, dialog);
+    }
+    Task OpenDialog() => DialogAsync("openDialog");
+    Task CloseDialog() => DialogAsync("closeDialog");
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return; disposed = true;
+        try { if (runtimeModule is not null) await (await runtimeModule).DisposeAsync(); }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException) { }
+    }
+    int Percent => int.TryParse(C.Value, out var value) ? Math.Clamp(value, 0, 100) : 0;
+    bool NumericInput => C.Kind is ControlKind.NumberInput or ControlKind.RangeInput;
+    string InputType => C.Kind switch { ControlKind.NumberInput => "number", ControlKind.DatePicker => "date", ControlKind.EmailInput => "email", ControlKind.PasswordInput => "password", ControlKind.SearchBox => "search", ControlKind.RangeInput => "range", ControlKind.ColorPicker => "color", _ => "text" };
+    void ChangeSlide(int step) { if (C.Slides.Count > 0) slideIndex = (slideIndex + step + C.Slides.Count) % C.Slides.Count; }
+    Task Changed() => !Design && OnInput is not null ? OnInput(C) : Task.CompletedTask;
+    Task Input(ChangeEventArgs e) { if (Design) return Task.CompletedTask; C.Value = e.Value?.ToString() ?? ""; return Changed(); }
+    Task Toggle(ChangeEventArgs e) { if (Design) return Task.CompletedTask; C.Checked = e.Value is true; return Changed(); }
+    Task Choose(string value) { if (Design) return Task.CompletedTask; C.Value = value; return Changed(); }
+    Task ButtonSelected(string value) { if (Design) return Task.CompletedTask; C.Value = value; return OnEvent is not null ? OnEvent(C.OnClick) : Task.CompletedTask; }
+    Task Navigate(string href) => !Design && OnNavigate is not null && new FsControl { Href = href }.IsLocalPageLink ? OnNavigate(href) : Task.CompletedTask;
+    Task FilesChanged(InputFileChangeEventArgs e)
+    {
+        if (Design) return Task.CompletedTask;
+        // Selecting a file does not upload it. Developer code decides what to do with the chosen file names.
+        C.Value = e.FileCount > 20 ? "Select up to 20 files." : string.Join(", ", e.GetMultipleFiles(20).Select(f => f.Name));
+        return Changed();
+    }
+}

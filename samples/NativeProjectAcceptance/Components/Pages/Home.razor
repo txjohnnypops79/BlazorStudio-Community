@@ -1,0 +1,33 @@
+@page "/"
+@page "/home"
+@inject GreetingService Greeting
+@rendermode InteractiveServer
+
+<section class="inventory-page">
+    <h1>Existing Inventory Home</h1>
+    <p class="intro">This is the actual project page.</p>
+    <button class="primary" @onclick="SharedClick">Count stock</button>
+    <button @onclick="SharedClick">Shared handler</button>
+    <p>@Greeting.Message</p>
+    <CustomBadge Label="Existing custom component" />
+    @if (showDetails)
+    {
+        <p id="conditional">Conditional content preserved</p>
+    }
+    <ul>
+        @foreach (var item in items)
+        {
+            <li>@item</li>
+        }
+    </ul>
+    <p>Clicks: @clicks</p>
+</section>
+
+@code {
+    private bool showDetails = true;
+    private int clicks;
+    private readonly string[] items = ["SKU-A", "SKU-B"];
+    private void SharedClick() { clicks++; }
+    // This reusable method must survive visual deletion and undo.
+    private string ReusableBusinessRule(string sku) => sku.Trim().ToUpperInvariant();
+}

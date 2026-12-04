@@ -1,0 +1,12 @@
+html,body { height:100%; margin:0; overflow:hidden; font-family:Raleway,"Segoe UI",system-ui,sans-serif; color:#2c3b50; background:#f1f4f8; }
+* { box-sizing:border-box; }
+button,input { font:inherit; }
+button { cursor:pointer; padding:6px 10px; background:white; border:1px solid #dce3ec; border-radius:5px; color:#334762; font-size:12px; }
+.host-shell { height:100dvh; display:flex; }
+.host-nav { width:176px; flex:none; display:flex; flex-direction:column; gap:20px; background:white; border-right:1px solid #dfe5ed; padding:24px 16px; }
+.host-nav strong { font-size:18px; }.host-nav a { padding:10px; color:#286cc3; text-decoration:none; border-left:3px solid #ed9d45; background:#f1f6fd; font-size:13px; }.host-nav span { margin-top:auto; color:#8390a2; font-size:11px; }
+.host-main { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; padding:20px 22px 0; }
+.host-header { display:flex; align-items:center; gap:14px; margin-bottom:16px; }.host-header div { flex:1; }.host-header small { font-size:10px; letter-spacing:.12em; color:#8895a8; }.host-header h1 { font-size:24px; margin:3px 0 0; font-weight:600; }.host-header input { width:230px; padding:7px 10px; font-size:12px; border:1px solid #dce3ec; border-radius:5px; }
+.host-tabs { display:flex; align-items:center; gap:6px; padding-bottom:10px; }.host-tabs label { margin-left:auto; font-size:12px; color:#6c7c92; }.host-tabs .active { background:#276dc6; color:white; border-color:#276dc6; }
+.host-content { min-height:0; flex:1; overflow:hidden; }.host-designers { display:flex; gap:14px; height:100%; }.host-designers[hidden] { display:none; }.host-designers>section { flex:1; min-width:0; }.host-preview { height:100%; overflow:auto; padding:16px; background:white; border:1px solid #e1e6ed; border-radius:8px; }.host-status { padding:9px 0; font-size:11px; color:#7a899e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media(max-width:800px) { .host-nav { width:120px; padding:18px 8px; }.host-main { padding:12px 10px 0; }.host-header input { display:none; }.host-header h1 { font-size:20px; }.host-tabs { flex-wrap:wrap; } }

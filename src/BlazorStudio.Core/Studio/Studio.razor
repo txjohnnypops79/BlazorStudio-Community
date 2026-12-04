@@ -1,0 +1,552 @@
+@namespace BlazorStudio.Core
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IProjectFiles Files
+@inject IWorkspaceService Workspace
+@inject IWorkspaceExecution Execution
+@inject IEnumerable<StudioPanel> ExtensionPanels
+@inject IEnumerable<StudioEdition> Editions
+
+<div @ref="root" class="st-root @(tab == Tab.WorkspaceFile ? "st-workspace-mode" : null) @(explorerRight ? "st-explorer-right" : null)">
+
+
+    <VisualFormDesigner @ref="designer" Document="P" DocumentChanged="DesignerDocumentChanged"
+                        Options="DesignerOptions" ReadOnly="@(running || compiling)" PreviewContent="RunningPreview"
+                        SaveRequested="SaveDesigner" PageRequested="RequestPage" EditHandlerRequested="EditHandler"
+                        RunRequested="RunRequested" StatusChanged="message => status = message">
+        <HeaderContent>
+@if (showWelcome)
+{
+    <WorkspaceWelcome Opened="WorkspaceOpened" ContinueDesigner="ContinueDesigner" />
+}
+
+    <header class="st-top">
+        <div class="st-brand" title="@("Blazor Studio " + Edition)">Studio</div>
+        <button class="st-pane-toggle" aria-expanded="@(designer?.IsToolboxOpen == true)" @onclick="() => designer?.ToggleToolbox()">@(tab == Tab.WorkspaceFile ? "Explorer" : "Toolbox")</button>
+        @if (tab != Tab.WorkspaceFile) { <button class="st-pane-toggle" aria-expanded="@(designer?.IsPropertiesOpen == true)" @onclick="() => designer?.ToggleProperties()">Properties</button> }
+        <div class="st-file">@(tab == Tab.WorkspaceFile && solution is not null ? solution.Name : path is null ? P.Name + " (unsaved)" : System.IO.Path.GetFileName(path))</div>
+        <div class="st-actions">
+            <button @onclick="ShowWelcome" title="Create or open a .NET solution">Start</button>
+            @if (tab == Tab.WorkspaceFile)
+            {
+                <button class="st-dock-explorer" @onclick="() => explorerRight = !explorerRight" title="Move Solution Explorer to the opposite side">Dock Explorer @(explorerRight ? "left" : "right")</button>
+            }
+            @if (tab != Tab.WorkspaceFile)
+            {
+            <button @onclick="NewBlank" title="New website with Home, Inventory and Reports pages">New website</button>
+            <button @onclick="NewSample" title="Load the sample page">Sample</button>
+            <button @onclick="NewBindingSample" title="Load a page with typed data bindings">Binding sample</button>
+            <button @onclick="NewGallery" title="Explore the toolbox in a tabbed example webpage">Gallery</button>
+            <button @onclick="Open">Open</button>
+            }
+            <button @onclick="Save" title="Ctrl+S">Save</button>
+            @if (tab != Tab.WorkspaceFile) { <button @onclick="Export" title="Write .razor, .razor.cs, Designer.cs, .css and .js to a folder">Export Razor</button> }
+        </div>
+        <div class="st-spacer"></div>
+        <span class="st-status">@status</span>
+        @if (tab == Tab.WorkspaceFile) { }
+        else if (running)
+        {
+            <button class="st-stop" @onclick="Stop">&#9632; Stop</button>
+        }
+        else
+        {
+            <button class="st-run" @onclick="Run" disabled="@(compiling || !Execution.Available)" title="@(Execution.Available ? "F5" : "Run application code in the trusted desktop host")">&#9654; Run</button>
+        }
+    </header>
+        </HeaderContent>
+        <ToolboxHeaderContent>
+            @if (tab != Tab.WorkspaceFile)
+            {
+            <h3>Pages</h3>
+            @foreach (var page in website.Pages)
+            {
+                <button class="st-page-file @(page.DocumentId == P.DocumentId ? "on" : null)" @onclick="() => ActivatePage(page)">@(page.Name).razor</button>
+            }
+            <button class="st-page-file" @onclick="AddPage">+ Add Razor page</button>
+            }
+            @if (solution is not null)
+            {
+                <SolutionExplorer Solution="solution" FileOpened="OpenWorkspaceFileAsync" ActionRequested="WorkspaceActionAsync" Close="CloseWorkspace" />
+                <div class="ws-toolbox-separator"></div>
+            }
+
+        </ToolboxHeaderContent>
+        <ToolboxDivider>
+            @if (tab == Tab.WorkspaceFile) { <PaneSplitter Pane="explorer" Label="Resize Solution Explorer" /> }
+        </ToolboxDivider>
+        <ToolbarLeadingContent>
+            @if (solution is not null) { <button class="@Active(Tab.WorkspaceFile)" @onclick="() => Show(Tab.WorkspaceFile)">Solution workspace</button> }
+        </ToolbarLeadingContent>
+        <ToolbarContent>
+                @if (tab != Tab.WorkspaceFile)
+                {
+                <button class="@Active(Tab.Design)" @onclick="() => Show(Tab.Design)">Design</button>
+                <button class="@Active(Tab.Code)" @onclick="() => Show(Tab.Code)">@(P.Name).cs</button>
+                <button class="@Active(Tab.Css)" @onclick="() => Show(Tab.Css)">Styles.css</button>
+                <button class="@Active(Tab.Js)" @onclick="() => Show(Tab.Js)">Script.js</button>
+                <span class="st-tabsep"></span>
+                <button class="gen @Active(Tab.Razor)" @onclick="() => Show(Tab.Razor)" title="Generated, read-only">@(P.Name).razor</button>
+                <button class="gen @Active(Tab.Designer)" @onclick="() => Show(Tab.Designer)" title="Generated, read-only">@(P.Name).Designer.cs</button>
+                }
+                else { <button @onclick="() => Show(Tab.Design)">Toolbox designer</button> }
+                @foreach (var panel in panels)
+                {
+                    <button @key="panel.Id" class="@(tab == Tab.Extension && activePanel == panel.Id ? "on" : null)" @onclick="() => OpenPanel(panel.Id)">@panel.Title</button>
+                }
+
+        </ToolbarContent>
+        <EditorContent>
+                <div class="st-pane" style="@Pane(Tab.Code)">
+                    <CodeEditor @ref="codeEd" Id="ed-code" Language="csharp" Value="@P.Code" Changed="v => P.Code = v" />
+                </div>
+                <div class="st-pane" style="@Pane(Tab.Css)">
+                    <CodeEditor Id="ed-css" Language="css" Value="@P.Css" Changed="CssChanged" />
+                </div>
+                <div class="st-pane" style="@Pane(Tab.Js)">
+                    <CodeEditor Id="ed-js" Language="javascript" Value="@P.Js" Changed="v => P.Js = v" />
+                </div>
+                <div class="st-pane" style="@Pane(Tab.Razor)">
+                    <CodeEditor Id="ed-razor" Language="razor" Value="@genRazor" ReadOnly="true" />
+                </div>
+                <div class="st-pane" style="@Pane(Tab.Designer)">
+                    <CodeEditor Id="ed-designer" Language="csharp" Value="@genDesigner" ReadOnly="true" />
+                </div>
+                @* Panels stay mounted after first use so they can retain their work across tab changes. *@
+                @foreach (var panel in panels.Where(p => openedPanels.Contains(p.Id)))
+                {
+                    <div @key="panel.Id" class="st-pane" style="@(tab == Tab.Extension && activePanel == panel.Id ? null : "display:none")">
+                        <DynamicComponent Type="panel.ComponentType" />
+                    </div>
+                }
+                @if (solution is not null)
+                {
+                    <div class="st-pane" style="@Pane(Tab.WorkspaceFile)"><WorkspacePane @key="solution.Path" @ref="workspacePane" Solution="solution" RequestedPath="@workspaceFile?.Path" RequestedAction="workspaceAction" FilesChanged="RefreshWorkspaceAsync" OpenRequestId="@workspaceOpenRequest" /></div>
+                }
+
+        </EditorContent>
+        <FooterContent>
+            <section class="st-output" style="@(tab == Tab.WorkspaceFile ? "display:none" : null)">
+                <div class="st-output-head">
+                    <span>Output</span>
+                    @if (output.Count > 0)
+                    {
+                        <button @onclick="() => output.Clear()">Clear</button>
+                    }
+                </div>
+                <div class="st-output-body">
+                    @if (output.Count == 0)
+                    {
+                        <div class="st-out-empty">Build errors and runtime exceptions appear here.</div>
+                    }
+                    @foreach (var line in output)
+                    {
+                        <div class="st-out st-out-@(line.Kind)" @onclick="() => GoTo(line)">
+                            <span class="st-out-tag">@line.Kind</span>
+                            @if (line.Line > 0)
+                            {
+                                <span class="st-out-pos">@(P.Name).cs(@line.Line,@line.Column)</span>
+                            }
+                            <span>@line.Text</span>
+                        </div>
+                    }
+                </div>
+            </section>
+
+        </FooterContent>
+        <RefactorPreviewContent Context="preview">
+            <CodeEditor Id="refactor-before" Language="csharp" Value="@preview.OriginalCode" ReadOnly="true" />
+            <CodeEditor Id="refactor-after" Language="csharp" Value="@preview.UpdatedCode" ReadOnly="true" />
+        </RefactorPreviewContent>
+    </VisualFormDesigner>
+</div>
+
+@code {
+    enum Tab { Design, Code, Css, Js, Razor, Designer, WorkspaceFile, Extension }
+    bool explorerRight;
+    StudioEdition Edition => Editions.SingleOrDefault();
+    StudioPanel[] panels = [];
+    readonly HashSet<string> openedPanels = new(StringComparer.Ordinal);
+    string? activePanel;
+
+    protected override void OnInitialized() => panels = ExtensionPanels.ToArray();
+
+    void OpenPanel(string id)
+    {
+        openedPanels.Add(id);
+        activePanel = id;
+        Show(Tab.Extension);
+    }
+
+    record OutputLine(string Kind, string Text, int Line = 0, int Column = 0);
+
+
+    PageProject website = PageProject.CreateStarter();
+    PageDocument P => website.ActivePage;
+    string? path;
+    Tab tab = Tab.Design;
+    bool running, compiling, disposed;
+    Type? pageType;
+    CompileResult? previewCompilation;
+    int runId;
+    Dictionary<string, object> runParams = new();
+    readonly List<OutputLine> output = new();
+    string status = "Ready";
+    string genRazor = "", genDesigner = "";
+    bool showWelcome = true;
+    WorkspaceSolution? solution;
+    WorkspaceNode? workspaceFile;
+    WorkspacePane? workspacePane;
+    int workspaceOpenRequest;
+    WorkspaceFileRequest? workspaceAction;
+    Task WorkspaceActionAsync(WorkspaceFileRequest request) { workspaceAction = request; workspaceOpenRequest++; tab = Tab.WorkspaceFile; return Task.CompletedTask; }
+    async Task RefreshWorkspaceAsync() { if (solution is not null) solution = await Workspace.OpenAsync(solution.Path); }
+    CodeEditor? codeEd;
+    VisualFormDesigner? designer;
+    ElementReference root;
+    IJSObjectReference? shell;
+    DotNetObjectReference<Studio>? selfRef;
+
+
+    string Active(Tab t) => tab == t ? "on" : "";
+    string Pane(Tab t) => tab == t ? "" : "display:none";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || disposed) return;
+        selfRef = DotNetObjectReference.Create(this);
+        var created = await JS.InvokeAsync<IJSObjectReference>("blazorStudio.init", selfRef, root);
+        if (disposed)
+        {
+            // The window may have closed while JS was replying. Release its late result instead of retaining it.
+            try { await created.InvokeVoidAsync("dispose"); }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+            finally
+            {
+                try { await created.DisposeAsync(); }
+                catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+            }
+            return;
+        }
+        shell = created;
+    }
+
+    void Show(Tab t)
+    {
+        tab = t;
+        if (t == Tab.Razor) genRazor = CodeGenerator.Razor(P);
+        if (t == Tab.Designer) genDesigner = CodeGenerator.Designer(P, forExport: true);
+    }
+
+    void CssChanged(string css)
+    {
+        P.Css = css;
+        _ = InvokeAsync(StateHasChanged); // live-update the <style> so the design surface restyles as you type
+    }
+
+    void ShowWelcome() => showWelcome = true;
+    void ContinueDesigner() => showWelcome = false;
+
+    async Task WorkspaceOpened(WorkspaceSolution opened)
+    {
+        showWelcome = false;
+        await InvokeAsync(StateHasChanged);
+        if (solution is not null && !solution.Path.Equals(opened.Path, StringComparison.OrdinalIgnoreCase) && workspacePane is not null && !await workspacePane.TryCloseAsync())
+        { showWelcome = false; return; }
+        if (running) Stop();
+        solution = opened;
+        workspaceFile = null;
+        showWelcome = false;
+        tab = Tab.WorkspaceFile;
+        status = $"Opened {opened.Name} ({opened.Projects.Count} project(s))";
+    }
+
+    async Task CloseWorkspace()
+    {
+        if (workspacePane is not null && !await workspacePane.TryCloseAsync()) return;
+        solution = null;
+        workspaceFile = null;
+        if (tab == Tab.WorkspaceFile) tab = Tab.Design;
+        status = "Solution closed";
+    }
+
+    Task OpenWorkspaceFileAsync(WorkspaceNode node)
+    {
+        workspaceAction = null;
+        if (running) Stop();
+        workspaceFile = node;
+        workspaceOpenRequest++;
+        tab = Tab.WorkspaceFile;
+        status = "Solution source editor";
+        return Task.CompletedTask;
+    }
+
+
+    // ---------- run ----------
+
+    async Task Run()
+    {
+        // This preview runs user C# inside the host process. The browser host must never reach the compiler.
+        // Check here as well as disabling the button, because keyboard shortcuts also call this method.
+        if (disposed) return;
+        if (!Execution.Available) { status = "Run application code in the trusted desktop host."; return; }
+        if (compiling || running) return;
+        compiling = true;
+        output.Clear();
+        status = "Building…";
+        StateHasChanged();
+
+        CompileResult? result = null;
+        try
+        {
+            var snapshotJson = P.ToJson();
+            var snapshot = PageDocument.FromJson(snapshotJson);
+            result = await Task.Run(() => PageCompiler.Compile(snapshot));
+            if (disposed) return;
+            if (P.ToJson() != snapshotJson)
+            {
+                status = "The page changed during the build. Run again to preview your latest changes.";
+                return;
+            }
+            if (codeEd is not null) await codeEd.SetMarkersAsync(result.Errors.Where(e => e.InUserCode));
+            if (disposed) return;
+            if (result.PageType is null)
+            {
+                foreach (var e in result.Errors)
+                    output.Add(new OutputLine("error", $"{e.Id}: {e.Message}", e.InUserCode ? e.Line : 0, e.Column));
+                status = $"Build failed: {result.Errors.Count} error(s)";
+                return;
+            }
+            var jsError = await JS.InvokeAsync<string?>("blazorStudioRuntime.loadUserScript", P.Js);
+            if (disposed) return;
+            if (jsError is not null) output.Add(new OutputLine("script", jsError));
+
+            pageType = result.PageType;
+            previewCompilation = result;
+            result = null; // Stop or Dispose now owns this preview; failed startup is cleaned up below.
+            runParams = new() { [nameof(PageBase.OnRuntimeError)] = (Action<string>)RuntimeError, [nameof(PageBase.OnNavigate)] = (Func<string, Task>)NavigatePreviewAsync };
+            runId++; running = true; tab = Tab.Design; status = "Running";
+        }
+        catch (Exception ex)
+        {
+            if (!disposed) { output.Add(new OutputLine("error", "Preview startup failed: " + ex.Message)); status = "Preview could not start."; }
+        }
+        finally
+        {
+            // Unload a compiled preview if startup fails or the page closes before it becomes active.
+            result?.Dispose(); compiling = false;
+        }
+    }
+
+    void RuntimeError(string message)
+    {
+        output.Add(new OutputLine("runtime", message));
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    void Stop()
+    {
+        running = false;
+        pageType = null;
+        previewCompilation?.Dispose();
+        previewCompilation = null;
+        status = "Ready";
+        _ = JS.InvokeVoidAsync("blazorStudioRuntime.detach");
+    }
+
+    async Task GoTo(OutputLine line)
+    {
+        if (line.Line <= 0 || codeEd is null) return;
+        tab = Tab.Code;
+        StateHasChanged();
+        await Task.Delay(50);
+        await codeEd.RevealLineAsync(line.Line, line.Column);
+    }
+
+    // ---------- files ----------
+
+    void Load(PageDocument project, string? file)
+    {
+        if (running) Stop();
+        website = PageProject.FromPage(project);
+        ClearPageUi();
+        path = file;
+        output.Clear();
+        Show(tab);
+    }
+
+    void ActivatePage(PageDocument page)
+    {
+        if (running) Stop();
+        website.ActivePageId = page.DocumentId;
+        ClearPageUi();
+        tab = Tab.Design;
+        status = "Opened " + page.Name + ".razor";
+    }
+
+    void OpenLinkedPage(string route)
+    {
+        try
+        {
+            var page = website.OpenRoute(route);
+                ActivatePage(page);
+        }
+        catch (Exception ex) { status = ex.Message; }
+    }
+
+    async Task NavigatePreviewAsync(string route)
+    {
+        OpenLinkedPage(route);
+        await Run();
+        // This callback is a plain delegate from the running page. Unlike a button's
+        // EventCallback, it does not automatically ask the IDE to render when done.
+        await InvokeAsync(StateHasChanged);
+    }
+
+    void AddPage() => OpenLinkedPage("/page" + (website.Pages.Count + 1));
+
+    void NewBlank()
+    {
+        if (running) Stop();
+        website = PageProject.CreateStarter();
+        ClearPageUi();
+        path = null;
+        tab = Tab.Design;
+        status = "New website — Home.razor";
+    }
+    void NewSample() { Load(PageDocument.CreateSample(), null); status = "Sample loaded"; }
+    void NewBindingSample() { Load(PageDocument.CreateBindingSample(), null); status = "Binding sample loaded — edit a value, then Run"; }
+    void NewGallery()
+    {
+        var gallery = PageTemplates.ComponentGallery();
+        Load(gallery, null);
+        website.Pages.Add(PageDocument.CreateHomePage());
+        website.Pages.Add(PageDocument.CreateRoutedPage("Inventory", "/inventory"));
+        website.Pages.Add(PageDocument.CreateRoutedPage("Reports", "/reports"));
+        tab = Tab.Design;
+        status = "Component gallery loaded — select a section, then Run to try it";
+    }
+
+    async Task Open()
+    {
+        try
+        {
+            var opened = await Files.OpenAsync();
+            if (opened is null) return;
+            if (running) Stop();
+            website = PageProject.FromJson(opened.Json);
+                    ClearPageUi();
+            path = opened.Path;
+                tab = Tab.Design;
+            status = "Opened " + System.IO.Path.GetFileName(opened.Path);
+        }
+        catch (Exception ex) { status = "Open failed: " + ex.Message; }
+    }
+
+    async Task Save()
+    {
+        if (tab == Tab.WorkspaceFile && workspacePane is not null) { await workspacePane.SaveActiveAsync(); return; }
+        try
+        {
+            var saved = await Files.SaveAsync(website.ToJson(), path, website.Name);
+            if (saved is null) return;
+            path = saved;
+            status = "Saved " + System.IO.Path.GetFileName(saved);
+        }
+        catch (Exception ex) { status = "Save failed: " + ex.Message; }
+    }
+
+    void ClearPageUi() => output.Clear();
+
+    async Task Export()
+    {
+        try
+        {
+            var bindingErrors = BindingCatalog.Validate(P);
+            bindingErrors.AddRange(HandlerCatalog.Validate(P));
+            if (bindingErrors.Count > 0)
+            {
+                foreach (var error in bindingErrors) output.Add(new OutputLine("error", error.Message));
+                status = "Export stopped: fix Data Binding errors first";
+                return;
+            }
+            var files = website.ExportFiles();
+            var folder = await Files.ExportAsync(website.Name, files);
+            if (folder is not null) status = "Exported to " + folder;
+        }
+        catch (Exception ex) { status = "Export failed: " + ex.Message; }
+    }
+
+
+    VisualDesignerOptions DesignerOptions => new()
+    {
+        ShowToolbox = tab != Tab.WorkspaceFile, ShowProperties = tab != Tab.WorkspaceFile,
+        ShowHistory = tab != Tab.WorkspaceFile, ShowStatus = false,
+        CanvasVisible = tab == Tab.Design, Height = "100%",
+        ReservedPageNames = website.Pages.Where(p => p != P).Select(p => p.Name).ToArray()
+    };
+
+    RenderFragment? RunningPreview => running && pageType is not null ? @<ErrorBoundary @key="runId">
+        <ChildContent><DynamicComponent Type="pageType" Parameters="runParams" /></ChildContent>
+        <ErrorContent Context="ex">
+            <div class="st-run-crash"><b>The page encountered an error</b><pre>@ex.GetType().Name: @ex.Message</pre></div>
+        </ErrorContent>
+    </ErrorBoundary> : null;
+
+    Task DesignerDocumentChanged(PageDocument document) { Show(tab); return Task.CompletedTask; }
+
+    async Task EditHandler(string name)
+    {
+        tab = Tab.Code;
+        StateHasChanged();
+        await Task.Yield();
+        await Task.Delay(50);
+        if (codeEd is not null) await codeEd.RevealTextAsync(name + "(");
+    }
+
+    Task RequestPage(string route) { OpenLinkedPage(route); return Task.CompletedTask; }
+    Task SaveDesigner(PageDocument document) => Save();
+
+    [JSInvokable]
+    public async Task KeyAction(string action, bool big)
+    {
+        if (showWelcome) return;
+        if (action == "save") { await Save(); return; }
+        if (action == "run")
+        {
+            if (tab == Tab.WorkspaceFile && workspacePane is not null) await workspacePane.RunAsync();
+            else if (running) Stop();
+            else await Run();
+        }
+        else if (designer is not null) await designer.KeyAction(action, big);
+    }
+
+    Task RunRequested() => KeyAction("run", false);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        var hadPreview = running;
+        running = false; pageType = null; runParams.Clear();
+        previewCompilation?.Dispose();
+        previewCompilation = null;
+        if (hadPreview)
+        {
+            try { await JS.InvokeVoidAsync("blazorStudioRuntime.detach"); }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+        }
+        try
+        {
+            if (shell is not null) await shell.InvokeVoidAsync("dispose");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+        finally
+        {
+            selfRef?.Dispose();
+            try { if (shell is not null) await shell.DisposeAsync(); }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+        }
+    }
+
+}

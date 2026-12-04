@@ -1,0 +1,42 @@
+@page "/designer-sample"
+@using Microsoft.AspNetCore.Components.Web
+@using BlazorStudio.Core
+@using BlazorStudio.Core.Services
+@using BlazorStudio.Core.Runtime
+
+@* This page deliberately has no IDE, workspace, file or compiler dependencies. *@
+<div class="designer-sample">
+    <nav aria-label="Example host navigation"><strong>Host application</strong><a href="/">Back to Studio</a><input aria-label="Host text input" placeholder="Host shortcuts stay here" /></nav>
+    <header><h1>Reusable designer example</h1><p>Two independent documents. Save is handled by this page.</p></header>
+    <div class="sample-actions">
+        <button @onclick="() => showFirst = !showFirst">@(showFirst ? "Unmount first designer" : "Mount first designer")</button>
+        <label><input type="checkbox" @bind="readOnly" /> First designer read only</label>
+    </div>
+    <div class="sample-designers">
+    <section data-example="first">
+        <h2>First document</h2>
+        <p role="status">Changes: <span data-count="first">@firstChanges</span> · Selected: <span data-selection="first">@firstSelection</span> · Saves: <span data-saves="first">@firstSaves</span></p>
+        @if (showFirst)
+        {
+            <VisualFormDesigner Document="first" DocumentChanged="_ => firstChanges++" SelectionChanged="c => firstSelection = c?.Name ?? string.Empty"
+                                SaveRequested="_ => firstSaves++" ReadOnly="readOnly" Options="options" />
+        }
+    </section>
+    <section data-example="second">
+        <h2>Second document</h2>
+        <p role="status">Changes: <span data-count="second">@secondChanges</span> · Selected: <span data-selection="second">@secondSelection</span> · Saves: <span data-saves="second">@secondSaves</span></p>
+        <VisualFormDesigner Document="second" DocumentChanged="_ => secondChanges++" SelectionChanged="c => secondSelection = c?.Name ?? string.Empty"
+                            SaveRequested="_ => secondSaves++" Options="options" AllowedControlTypes="allowed" />
+    </section>
+    </div>
+</div>
+
+@code {
+    readonly PageDocument first = PageDocument.CreateEmpty();
+    readonly PageDocument second = PageDocument.CreateHomePage();
+    readonly VisualDesignerOptions options = new() { Height = "100%" };
+    readonly ControlKind[] allowed = [ControlKind.Button, ControlKind.Label, ControlKind.TextBox, ControlKind.Container];
+    bool showFirst = true, readOnly;
+    int firstChanges, secondChanges, firstSaves, secondSaves;
+    string firstSelection = "", secondSelection = "";
+}

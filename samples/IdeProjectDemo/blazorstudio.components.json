@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "components": [{
+    "id": "PublicIdeDemo:PublicIdeDemo.Components.ApprovedBadge",
+    "typeName": "PublicIdeDemo.Components.ApprovedBadge",
+    "assemblyName": "PublicIdeDemo",
+    "sourceProject": "PublicIdeDemo.csproj",
+    "sourcePath": "Components/ApprovedBadge.razor",
+    "approved": true,
+    "displayName": "ApprovedBadge",
+    "category": "Project components",
+    "parameters": [{ "name": "Caption", "typeName": "string", "kind": "String", "nullable": false, "defaultValue": "Approved component" }],
+    "events": [], "childContent": [],
+    "preview": { "label": "ApprovedBadge", "strategy": "Placeholder", "requiresServices": false }
+  }]
+}

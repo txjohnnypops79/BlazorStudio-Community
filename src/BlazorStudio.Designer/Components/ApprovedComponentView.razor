@@ -1,0 +1,45 @@
+@namespace BlazorStudio.Designer
+@using System.Reflection
+@using System.Text.Json
+
+@if (registration?.ComponentType is { } type)
+{
+    <ErrorBoundary @key="signature">
+        <ChildContent><DynamicComponent Type="type" Parameters="values" /></ChildContent>
+        <ErrorContent><p role="alert">This approved component could not render. Check the host's services and configuration.</p></ErrorContent>
+    </ErrorBoundary>
+}
+else { <p role="status">Unavailable component: @Control.CustomComponent?.ComponentId. Its definition is preserved.</p> }
+
+@code {
+    [Parameter, EditorRequired] public FsControl Control { get; set; } = default!;
+    [Parameter, EditorRequired] public IDesignerComponentCatalog Catalog { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public Func<DesignerActionContext, Task>? Invoke { get; set; }
+    DesignerComponentRegistration? registration;
+    IDictionary<string, object> values = new Dictionary<string, object>();
+    string signature = "";
+    protected override void OnParametersSet()
+    {
+        var custom = Control.CustomComponent!;
+        registration = Catalog.Components.FirstOrDefault(c => c.Id == custom.ComponentId && c.ComponentType is not null);
+        values = new Dictionary<string, object>();
+        signature = JsonSerializer.Serialize(custom);
+        if (registration is null) return;
+        foreach (var parameter in registration.Parameters.Where(p => p.Kind != DesignerValueKind.Unsupported))
+        {
+            var value = custom.Parameters.GetValueOrDefault(parameter.Name, parameter.DefaultValue ?? default);
+            if (value.ValueKind != JsonValueKind.Undefined) values[parameter.Name] = DesignerValues.ToObject(parameter, value)!;
+        }
+        if (registration.AllowsChildContent) values["ChildContent"] = ChildContent!;
+        foreach (var evt in registration.Events)
+        {
+            if (!custom.Events.TryGetValue(evt.Name, out var action) || !Catalog.Actions.Any(a => a.Id == action)) continue;
+            // The generic argument comes exclusively from explicitly approved host metadata.
+            values[evt.Name] = evt.ArgumentType is null ? EventCallback.Factory.Create(this, () => DispatchAsync(action, null)) :
+                typeof(ApprovedComponentView).GetMethod(nameof(TypedCallback), BindingFlags.NonPublic | BindingFlags.Instance)!.MakeGenericMethod(evt.ArgumentType).Invoke(this, [action])!;
+        }
+    }
+    EventCallback<T> TypedCallback<T>(string action) => EventCallback.Factory.Create<T>(this, value => DispatchAsync(action, DesignerValues.Json(value)));
+    Task DispatchAsync(string action, JsonElement? value) => Invoke?.Invoke(new(action, Control.Id, value)) ?? Task.CompletedTask;
+}

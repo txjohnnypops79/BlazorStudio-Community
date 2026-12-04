@@ -1,0 +1,66 @@
+@namespace BlazorStudio.Core
+
+<div class="ws-explorer">
+    <div class="ws-explorer-head"><span>Solution Explorer</span><button title="Close solution" @onclick="Close">×</button></div>
+    <div class="ws-solution-name"><span class="ws-node-icon solution"></span>@Solution.Name <small>@Solution.Projects.Count project(s)</small></div>
+    @foreach (var project in Solution.Projects)
+    {
+        <details open class="ws-project">
+            <summary @oncontextmenu="() => OpenProjectMenu(project)" @oncontextmenu:preventDefault><span class="ws-node-icon project"></span><strong>@project.Name</strong><button title="Project actions" @onclick="() => OpenProjectMenu(project)" @onclick:stopPropagation>⋯</button></summary>
+            <div class="ws-project-meta">@project.ProjectType · @(project.TargetFrameworks.Count == 0 ? "unknown TFM" : string.Join(", ", project.TargetFrameworks))</div>
+            @foreach (var node in project.Children)
+            {
+                <WorkspaceTreeNode Node="node" FileOpened="FileOpened" ProjectPath="@project.Path" ContextRequested="OpenMenu" />
+            }
+            @if (project.ProjectReferences.Count > 0 || project.PackageReferences.Count > 0)
+            {
+                <details class="ws-tree-details">
+                    <summary><span class="ws-node-icon dependencies"></span>Dependencies</summary>
+                    @foreach (var reference in project.ProjectReferences)
+                    {
+                        <div class="ws-dependency">Project: @reference</div>
+                    }
+                    @foreach (var package in project.PackageReferences)
+                    {
+                        <div class="ws-dependency">NuGet: @package</div>
+                    }
+                </details>
+            }
+        </details>
+    }
+    @if (context is { } menu)
+    {
+        <div class="ws-context-menu" role="menu" aria-label="Project actions">
+            <strong>@menu.Node.Name</strong>
+            @if (menu.Node.IsDirectory)
+            {
+                <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.AddPage)">Add New Blazor Page</button>
+                <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.AddComponent)">Add New Component</button>
+            }
+            else
+            {
+                @if (menu.Node.Path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase))
+                {
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Design)">Open in Visual Designer</button>
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Source)">Open Razor Source</button>
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.CodeBehind)">Open C# Code-Behind</button>
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Rename)">Rename</button>
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Delete)">Delete…</button>
+                }
+                else { <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Source)">Open Source</button> }
+            }
+            <button role="menuitem" @onclick="() => context = null">Close menu</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public WorkspaceSolution Solution { get; set; } = default!;
+    [Parameter] public EventCallback<WorkspaceNode> FileOpened { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public EventCallback<WorkspaceFileRequest> ActionRequested { get; set; }
+    (WorkspaceNode Node, string Project)? context;
+    void OpenMenu((WorkspaceNode Node, string Project) value) => context = value;
+    void OpenProjectMenu(WorkspaceProject project) => context = (new WorkspaceNode { Name = project.Name, Path = System.IO.Path.GetDirectoryName(project.Path)!, IsDirectory = true }, project.Path);
+    async Task Request(WorkspaceFileAction action) { if (context is not { } current) return; context = null; await ActionRequested.InvokeAsync(new(current.Node.Path, current.Project, action)); }
+}

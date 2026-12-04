@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup Condition="'$(UseLocalPackages)' != 'true'"><ProjectReference Include="../../src/BlazorStudio.Designer/BlazorStudio.Designer.csproj" /><ProjectReference Include="../../src/BlazorStudio.Forms/BlazorStudio.Forms.csproj" /></ItemGroup>
+  <ItemGroup Condition="'$(UseLocalPackages)' == 'true'"><PackageReference Include="BlazorStudio.Designer" Version="$(CandidateVersion)" /><PackageReference Include="BlazorStudio.Forms" Version="$(CandidateVersion)" /></ItemGroup>
+  <ItemGroup><Content Remove="App_Data/**" /><None Remove="App_Data/**" /></ItemGroup>
+</Project>

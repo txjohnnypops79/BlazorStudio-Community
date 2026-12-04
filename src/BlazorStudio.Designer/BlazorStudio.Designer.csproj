@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BlazorStudio.Designer</RootNamespace>
+    <Description>Independently hosted Blazor designer and shared visual controls. No IDE or compilation dependency.</Description>
+  </PropertyGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../BlazorStudio.Contracts/BlazorStudio.Contracts.csproj" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="wwwroot/controls.css" LogicalName="BlazorStudio.Designer.Controls.css" /></ItemGroup>
+</Project>

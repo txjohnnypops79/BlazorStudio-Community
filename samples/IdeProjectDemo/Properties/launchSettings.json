@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "PublicIdeDemo": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:48120;http://localhost:48121"
+    }
+  }
+}
