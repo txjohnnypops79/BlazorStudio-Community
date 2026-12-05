@@ -21,7 +21,7 @@
 }
 
     <header class="st-top">
-        <div class="st-brand" title="@("Blazor Studio " + Edition)">Studio</div>
+        <div class="st-brand" title="@("Blazor Studio " + Edition)">Studio@(Edition == StudioEdition.Professional ? " Pro" : "")</div>
         <button class="st-pane-toggle" aria-expanded="@(designer?.IsToolboxOpen == true)" @onclick="() => designer?.ToggleToolbox()">@(tab == Tab.WorkspaceFile ? "Explorer" : "Toolbox")</button>
         @if (tab != Tab.WorkspaceFile) { <button class="st-pane-toggle" aria-expanded="@(designer?.IsPropertiesOpen == true)" @onclick="() => designer?.ToggleProperties()">Properties</button> }
         <div class="st-file">@(tab == Tab.WorkspaceFile && solution is not null ? solution.Name : path is null ? P.Name + " (unsaved)" : System.IO.Path.GetFileName(path))</div>

@@ -21,6 +21,7 @@ public partial class WorkspacePane
 
     async Task ShowDesignAsync()
     {
+        if (ActiveExtensionDesigner is not null) { designSequence++; nativeDocument = null; design = true; preview = false; message = "Designing " + Active!.Snapshot.Name; return; }
         if (Active is not { } active || !active.Snapshot.Path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) return;
         var request = ++designSequence;
         var text = active.Text;
@@ -50,7 +51,7 @@ public partial class WorkspacePane
     async Task ActivateAsync(SourceDocument document)
     {
         activePath = document.Snapshot.Path; preview = false;
-        if (document.Snapshot.Path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) await ShowDesignAsync(); else design = false;
+        if (CanDesignActive) await ShowDesignAsync(); else design = false;
     }
     async Task NativeChangedAsync(NativeRazorEdit edit)
     {
@@ -114,7 +115,7 @@ public partial class WorkspacePane
                 if (request.Action == WorkspaceFileAction.CodeBehind)
                 {
                     if (File.Exists(path + ".cs")) path += ".cs";
-                    else { await OpenFileAsync(path); ShowCode(); message = "No separate code-behind file. Inline @code remains available in this source file."; return; }
+                    else { await OpenFileAsync(path); ShowCode(); message = "No separate code-behind file was found. The original source remains available in Code."; return; }
                 }
                 await OpenFileAsync(path);
                 if (request.Action != WorkspaceFileAction.Design) ShowCode();

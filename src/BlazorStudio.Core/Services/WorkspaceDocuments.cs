@@ -9,7 +9,7 @@ public sealed partial class DotNetWorkspaceService
 {
     private readonly SemaphoreSlim documentWrites = new(1, 1);
     private static readonly HashSet<string> EditableExtensions = new(StringComparer.OrdinalIgnoreCase)
-    { ".cs", ".razor", ".css", ".scss", ".js", ".ts", ".json", ".xml", ".csproj", ".sln", ".slnx", ".props", ".targets", ".config", ".html", ".cshtml", ".md", ".txt", ".yml", ".yaml", ".sql", ".resx", ".svg", ".gitignore", ".editorconfig" };
+    { ".cs", ".razor", ".xaml", ".css", ".scss", ".js", ".ts", ".json", ".xml", ".csproj", ".sln", ".slnx", ".props", ".targets", ".config", ".html", ".cshtml", ".md", ".txt", ".yml", ".yaml", ".sql", ".resx", ".svg", ".gitignore", ".editorconfig" };
 
     public async Task<WorkspaceDocument> OpenDocumentAsync(WorkspaceSolution solution, string path, CancellationToken cancellationToken = default)
     {

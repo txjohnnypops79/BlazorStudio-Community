@@ -1,5 +1,6 @@
 @namespace BlazorStudio.Core
 @inject IWorkspaceService Workspace
+@inject IEnumerable<IWorkspaceDesigner> ExtensionDesigners
 
 <div class="ws-welcome">
     <div class="vs-start-window">
@@ -19,6 +20,12 @@
                     <button class="vs-start-command" @onclick="OpenExistingAsync" disabled="@busy">
                         <span class="vs-command-icon">↗</span><span><strong>Open a project or solution</strong><small>.slnx, .sln, or .csproj</small></span>
                     </button>
+                    @foreach (var designer in ExtensionDesigners.Where(provider => provider.OpenProjectLabel is not null))
+                    {
+                        <button class="vs-start-command" @onclick="OpenExtensionProjectAsync" disabled="@busy">
+                            <span class="vs-command-icon">▯</span><span><strong>@designer.OpenProjectLabel</strong><small>@designer.OpenProjectDescription</small></span>
+                        </button>
+                    }
                     <button class="vs-start-command" @onclick="ContinueDesigner">
                         <span class="vs-command-icon">▣</span><span><strong>Open the visual page designer</strong><small>Design a website and its Razor pages</small></span>
                     </button>
@@ -163,6 +170,13 @@
     }
 
     Task OpenPathAsync() => OpenAsync(openPath);
+
+    async Task OpenExtensionProjectAsync()
+    {
+        if (Workspace.SupportsNativeDialogs) await OpenExistingAsync();
+        else if (!string.IsNullOrWhiteSpace(openPath)) await OpenPathAsync();
+        else error = "Enter your project path in the server workspace field, then click Open.";
+    }
 
     async Task OpenAsync(string path)
     {

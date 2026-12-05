@@ -37,6 +37,9 @@ public sealed class UnavailableWorkspaceExecution : IWorkspaceExecution
 #pragma warning disable CA1416 // Registered by the trusted desktop host, never browser/WASM execution.
 public sealed partial class DotNetWorkspaceExecution : IWorkspaceExecution
 {
+    private readonly IReadOnlyList<IWorkspaceRunCommand> runCommands;
+    public DotNetWorkspaceExecution() : this([]) { }
+    public DotNetWorkspaceExecution(IEnumerable<IWorkspaceRunCommand> runCommands) => this.runCommands = runCommands.ToArray();
     private sealed class RunningProcess(Process process, WorkspaceRunRequest request)
     {
         public Process Process { get; } = process;
@@ -107,6 +110,8 @@ public sealed partial class DotNetWorkspaceExecution : IWorkspaceExecution
         AddFramework(solution, path, request.Framework, args);
         if (request.Profile.Length == 0) args.Add("--no-launch-profile");
         else { args.Add("--launch-profile"); args.Add(request.Profile); }
+        var extensionArgs = runCommands.Select(command => command.CreateArguments(project, request)).FirstOrDefault(value => value is not null);
+        if (extensionArgs is not null) args = extensionArgs.ToList();
         var process = NewProcess(Path.GetDirectoryName(path)!, args);
         var running = new RunningProcess(process, request);
         void Line(string? text, bool error)

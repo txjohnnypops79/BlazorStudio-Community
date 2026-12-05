@@ -237,6 +237,7 @@ public sealed partial class DotNetWorkspaceService : IWorkspaceService
         var sdk = root.Attribute("Sdk")?.Value ?? "";
         var tfms = root.Descendants().Where(e => e.Name.LocalName is "TargetFramework" or "TargetFrameworks")
             .SelectMany(e => e.Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .Where(value => !value.Contains("$(", StringComparison.Ordinal))
             .Distinct().ToList();
         var projectReferences = root.Descendants().Where(e => e.Name.LocalName == "ProjectReference")
             .Select(e => e.Attribute("Include")?.Value).Where(v => !string.IsNullOrWhiteSpace(v)).Cast<string>().ToList();
@@ -260,6 +261,7 @@ public sealed partial class DotNetWorkspaceService : IWorkspaceService
 
     private static string DetectProjectType(string sdk, XElement root)
     {
+        if (root.Descendants().Any(e => e.Name.LocalName == "UseMaui" && e.Value.Equals("true", StringComparison.OrdinalIgnoreCase))) return ".NET MAUI";
         if (sdk.Contains("BlazorWebAssembly", StringComparison.OrdinalIgnoreCase)) return "Blazor WebAssembly";
         if (sdk.Contains("Razor", StringComparison.OrdinalIgnoreCase)) return "Razor Class Library";
         if (sdk.Contains("Web", StringComparison.OrdinalIgnoreCase))

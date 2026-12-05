@@ -4,6 +4,7 @@
 @inject IWorkspaceExecution Execution
 @inject WorkspaceCloseGuard CloseGuard
 @inject IJSRuntime JS
+@inject IEnumerable<IWorkspaceDesigner> ExtensionDesigners
 
 <section class="ws-workbench @(outputAbove ? "output-above" : null)">
     <header class="ws-workbench-toolbar">
@@ -35,7 +36,7 @@
     </header>
     @if (failed) { <div class="ws-workbench-message failed" role="alert">@message</div> }
     <nav class="ws-workbench-modes">
-        <button class="@(design && !preview ? "on" : null)" disabled="@(Active?.Snapshot.Path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) != true || busy)" @onclick="ShowDesignAsync">Design</button>
+        <button class="@(design && !preview ? "on" : null)" disabled="@(!CanDesignActive || busy)" @onclick="ShowDesignAsync">Design</button>
         <button class="@(!preview && !design ? "on" : null)" @onclick="ShowCode">Code</button>
         <button class="@(preview ? "on" : null)" @onclick="ShowPreviewMode">Preview</button>
         @if (!failed) { <span class="ws-mode-status" title="@message" role="status">@message</span> }
@@ -65,7 +66,11 @@
                     @if (active.Conflict) { <button @onclick="ReviewDiskAsync">Review disk changes</button> }
                 </div>
                 }
-                @if (design && nativeDocument is not null)
+                @if (design && ActiveExtensionDesigner is { } extension)
+                {
+                    <div class="ws-document-editor"><DynamicComponent @key="active.Id" Type="extension.ComponentType" Parameters="ExtensionParameters(active)" /></div>
+                }
+                else if (design && nativeDocument is not null)
                 {
                     <div class="ws-document-editor"><NativeRazorDesigner @key="active.Id" Document="nativeDocument" Html="@designHtml" ViewChanged="RefreshDesignViewAsync" Changed="NativeChangedAsync" SaveRequested="SaveActiveRequestedAsync" HandlerRequested="OpenNativeHandlerAsync" ComponentHandlerRequested="OpenComponentHandlerAsync" RegisterRequested="OpenRegistrationAsync" StylesRequested="() => stylesOpen = true" CodeRequested="OpenNativeCodeAsync" /></div>
                 }
@@ -78,6 +83,12 @@
         }
         else
         {
+            @if (ActiveExtensionDesigner is not null)
+            {
+                <p class="ws-preview-help">Native application preview opens in a separate window through Build &amp; Run in the desktop host. Design provides a layout approximation.</p>
+            }
+            else
+            {
             <div class="ws-preview-toolbar">
                 <select value="@previewBase" @onchange="e => previewBase = e.Value?.ToString() ?? string.Empty" aria-label="Running application">
                     <option value="">Choose a running application</option>
@@ -95,6 +106,7 @@
             <p class="ws-preview-help">Build &amp; Run starts the real application with its existing services and launch settings. Enter real values for route parameters. Use Open browser for sign-in or applications that block embedded previews.</p>
             @if (previewAddress is not null) { <iframe @key="previewVersion" src="@previewAddress" title="Running solution preview" class="ws-app-frame"></iframe> }
             else { <div class="ws-workbench-empty">Start an application, select its local address, then load the page you want to work on.</div> }
+            }
         }
     </div>
     @if (!outputCollapsed) { <PaneSplitter Pane="output" Label="Resize build output" Horizontal="true" Next="true" /> }
@@ -264,7 +276,12 @@
         else if (RequestedPath is not null) await OpenFileAsync(RequestedPath);
     }
     void ProjectChanged(ChangeEventArgs e) { projectPath = e.Value?.ToString() ?? ""; framework = ""; SelectDefaultProfile(); }
-    void SelectDefaultProfile() => profile = SelectedProject?.LaunchProfiles.FirstOrDefault(p => p.Name.Equals("http", StringComparison.OrdinalIgnoreCase))?.Name ?? SelectedProject?.LaunchProfiles.FirstOrDefault()?.Name ?? "";
+    void SelectDefaultProfile()
+    {
+        profile = SelectedProject?.LaunchProfiles.FirstOrDefault(p => p.Name.Equals("http", StringComparison.OrdinalIgnoreCase))?.Name ?? SelectedProject?.LaunchProfiles.FirstOrDefault()?.Name ?? "";
+        if (SelectedProject is { } project && framework.Length == 0)
+            framework = ExtensionDesigners.Select(provider => provider.PreferredFramework(project)).FirstOrDefault(value => value is not null) ?? "";
+    }
 
     async Task OpenFileAsync(string path)
     {
@@ -283,7 +300,7 @@
             message = "Editing " + document.Snapshot.Name;
             var route = WorkspaceRoutes.Read(document.Text).FirstOrDefault();
             if (route is not null) previewPath = route;
-            if (path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) await ShowDesignAsync();
+            if (CanDesignActive) await ShowDesignAsync();
             else design = false;
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { Fail("Open failed: " + ex.Message); }
@@ -456,7 +473,7 @@
         catch (OperationCanceledException) { }
     }
     static string Language(string path) => System.IO.Path.GetExtension(path).ToLowerInvariant() switch
-    { ".cs" => "csharp", ".razor" or ".cshtml" => "razor", ".css" or ".scss" => "css", ".js" or ".ts" => "javascript", ".json" => "json", ".xml" or ".csproj" or ".slnx" or ".props" or ".targets" or ".resx" or ".svg" => "xml", ".html" => "html", ".md" => "markdown", _ => "plaintext" };
+    { ".cs" => "csharp", ".razor" or ".cshtml" => "razor", ".css" or ".scss" => "css", ".js" or ".ts" => "javascript", ".json" => "json", ".xml" or ".xaml" or ".csproj" or ".slnx" or ".props" or ".targets" or ".resx" or ".svg" => "xml", ".html" => "html", ".md" => "markdown", _ => "plaintext" };
 
     public async ValueTask DisposeAsync()
     {

@@ -1,4 +1,5 @@
 @namespace BlazorStudio.Core
+@inject IEnumerable<IWorkspaceDesigner> ExtensionDesigners
 
 <div class="ws-explorer">
     <div class="ws-explorer-head"><span>Solution Explorer</span><button title="Close solution" @onclick="Close">×</button></div>
@@ -46,6 +47,12 @@
                     <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.CodeBehind)">Open C# Code-Behind</button>
                     <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Rename)">Rename</button>
                     <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Delete)">Delete…</button>
+                }
+                else if (Solution.Projects.FirstOrDefault(p => p.Path == menu.Project) is { } extensionProject && ExtensionDesigners.Any(provider => provider.CanDesign(extensionProject, menu.Node.Path)))
+                {
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Design)">Open in Visual Designer</button>
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Source)">Open Source</button>
+                    <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.CodeBehind)">Open C# Code-Behind</button>
                 }
                 else { <button role="menuitem" @onclick="() => Request(WorkspaceFileAction.Source)">Open Source</button> }
             }
