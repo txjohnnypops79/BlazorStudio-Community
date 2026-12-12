@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { checkWorkspaceLayout } from './workspace-layout.mjs';
+import { openStartWindow } from './studio-start.mjs';
 import { assetFixture, checkNativeAssets } from './native-assets.mjs';
 import { checkNativeMoving } from './native-moving.mjs';
 import { checkNativeSelection } from './native-selection.mjs';
@@ -29,7 +30,7 @@ export async function checkNativeBranches(page, hostDirectory, evidenceDirectory
     }
     // Existing admin apps often disable window scrolling and size panels to the viewport.
     await writeFile(css, 'html,body{height:100%;overflow:hidden}@media(max-height:600px){#outside{min-height:1000px}}');
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await openStartWindow(page);
     await page.getByRole('textbox', { name: 'Solution or project path' }).fill(project);
     await page.locator('.vs-server-open').getByRole('button', { name: 'Open', exact: true }).click();
     await page.locator('.ws-explorer').getByRole('button', { name: 'Products.razor', exact: true }).click();

@@ -1,6 +1,6 @@
 # Blazor Studio Community
 
-Blazor Studio is a visual editor for Blazor websites. Create a project, open an existing solution, edit supported Razor elements, and build and preview the real application. The standalone toolbox designer also saves Studio website documents and exports Razor and C#.
+Blazor Studio is a visual editor for Blazor websites. Create a project, open an existing solution, edit supported Razor elements, and build and preview the real application. Like the Windows Forms designer, Studio edits the page markup (`.razor`) and leaves your C# in the code-behind (`.razor.cs`). The files stay ordinary Blazor files that build without Studio.
 
 Blazor Studio Community source is licensed under [Apache 2.0](LICENSE). See [licensing](docs/license-proposal.md) for third-party notices, generated applications, and the Professional edition. This repository is private during release review.
 

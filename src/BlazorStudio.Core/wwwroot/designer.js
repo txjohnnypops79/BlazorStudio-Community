@@ -1,4 +1,4 @@
-// Compatibility entry points for the IDE/source workspace. VisualFormDesigner uses its own scoped module.
+// IDE shell: panel splitters, Ctrl+S / F5, and the unsaved-changes prompt.
 window.blazorStudio = (() => {
     let workspaceDirty = false;
     // Splitters stay inside their Studio instance. Read the actual panel position so
@@ -68,9 +68,9 @@ window.blazorStudio = (() => {
             const abort = new AbortController();
             bindSplitters(root, abort.signal);
             const keys = event => {
-                if (event.target.closest?.('.vfd-root') || root.querySelector('.ws-welcome,.st-command-backdrop')) return;
+                if (root.querySelector('.ws-welcome,.st-command-backdrop')) return;
                 const action = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' ? 'save' : event.key === 'F5' ? 'run' : null;
-                if (action) { event.preventDefault(); reference.invokeMethodAsync('KeyAction', action, false); }
+                if (action) { event.preventDefault(); reference.invokeMethodAsync('KeyAction', action); }
             };
             root.addEventListener('keydown', keys, { signal: abort.signal, capture: true });
             const leaving = event => { if (workspaceDirty) { event.preventDefault(); event.returnValue = ''; } };
@@ -138,16 +138,6 @@ window.fsEditor = (() => {
             const e = editors[id];
             if (e) monaco.editor.setModelLanguage(e.ed.getModel(), language || 'plaintext');
         },
-        revealText(id, text) {
-            const e = editors[id];
-            if (!e) return;
-            const m = e.ed.getModel().findMatches(text, false, false, true, null, false)[0];
-            if (!m) return;
-            const line = m.range.startLineNumber + 2; // inside the method body
-            e.ed.revealLineInCenter(line);
-            e.ed.setPosition({ lineNumber: Math.min(line, e.ed.getModel().getLineCount()), column: 9 });
-            e.ed.focus();
-        },
         revealLine(id, line, column) {
             const e = editors[id];
             if (!e) return;
@@ -156,14 +146,6 @@ window.fsEditor = (() => {
             e.ed.focus();
         },
         setReadOnly(id, readOnly) { editors[id]?.ed.updateOptions({ readOnly }); },
-        setMarkers(id, errors) {
-            const e = editors[id];
-            if (!e) return;
-            monaco.editor.setModelMarkers(e.ed.getModel(), 'blazorstudio', (errors || []).map(x => ({
-                severity: monaco.MarkerSeverity.Error, message: x.message,
-                startLineNumber: x.line, startColumn: x.column, endLineNumber: x.line, endColumn: x.column + 1
-            })));
-        },
         dispose(id) {
             pending.delete(id);
             const e = editors[id];

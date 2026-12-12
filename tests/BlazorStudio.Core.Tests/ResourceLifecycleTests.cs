@@ -1,6 +1,4 @@
 using System.Reflection;
-using System.Runtime.Loader;
-using BlazorStudio.Core.Runtime;
 using BlazorStudio.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -56,69 +54,10 @@ public sealed class ResourceLifecycleTests
         Assert.AreEqual(1, fixture.Js.Module.Unmounts);
     }
 
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task PreviewStartupFailureOrNavigationUnloadsTheCompilation(bool failStartup)
-    {
-        await using var fixture = new Fixture(); fixture.Js.DelayScript = true;
-        var mounted = await fixture.Renderer.Mount<HeadlessStudio>([]);
-        typeof(Studio).GetField("showWelcome", Hidden)!.SetValue(mounted.Component, false);
-        var before = AssemblyLoadContext.All.ToHashSet(); var unloaded = false;
-        fixture.Js.BeforeScript = () =>
-        {
-            var context = AssemblyLoadContext.All.Single(c => c.Name == "BlazorStudioPreview" && !before.Contains(c));
-            context.Unloading += _ => unloaded = true;
-        };
-        var running = fixture.Invoke(() => mounted.Component.KeyAction("run", false));
-        await Task.WhenAny(running, fixture.Js.ScriptStarted.Task).WaitAsync(TimeSpan.FromSeconds(15));
-        if (running.IsCompleted)
-        {
-            await running;
-            Assert.Fail("Preview did not reach script startup: " + typeof(Studio).GetField("status", Hidden)!.GetValue(mounted.Component) + " " +
-                string.Join("; ", ((System.Collections.IEnumerable)typeof(Studio).GetField("output", Hidden)!.GetValue(mounted.Component)!).Cast<object>()));
-        }
-        if (failStartup) fixture.Js.ScriptComplete.SetException(new JSException("Browser startup failed"));
-        else
-        {
-            await fixture.Invoke(async () => await mounted.Component.DisposeAsync());
-            fixture.Js.ScriptComplete.SetResult();
-        }
-        await running.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.IsTrue(unloaded, "A preview that never became active must request assembly unloading.");
-        Assert.IsNull(typeof(Studio).GetField("previewCompilation", Hidden)!.GetValue(mounted.Component));
-        Assert.IsFalse((bool)typeof(Studio).GetField("running", Hidden)!.GetValue(mounted.Component)!);
-    }
-
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task PageFinishingItsLoadAfterDisposalDoesNotCallTheHost(bool failLoad)
-    {
-        await using var fixture = new Fixture();
-        var notifications = 0;
-        var mounting = fixture.Renderer.Mount<PendingPage>(new() { ["OnRuntimeError"] = (Action<string>)(_ => notifications++) });
-        await fixture.Renderer.Dispatcher.InvokeAsync(() => Task.CompletedTask);
-        var page = (PendingPage)fixture.Renderer.Last!;
-        await page.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await fixture.Invoke(() => { page.Dispose(); return Task.CompletedTask; });
-        if (failLoad) page.Complete.SetException(new InvalidOperationException("Late application error"));
-        else page.Complete.SetResult();
-        await mounting;
-        Assert.AreEqual(0, notifications); Assert.IsNull(page.OnRuntimeError); Assert.IsNull(page.OnNavigate);
-    }
-
     const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
     // Keep lifecycle tests independent of the IDE layout and unrelated tools. The real startup/disposal methods still run.
     public sealed class HeadlessStudio : Studio { protected override void BuildRenderTree(RenderTreeBuilder builder) { } }
     public sealed class HeadlessNativeDesigner : NativeRazorDesigner { protected override void BuildRenderTree(RenderTreeBuilder builder) { } }
-    public sealed class PendingPage : PageBase
-    {
-        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Complete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override Task OnLoadAsync() { Started.SetResult(); return Complete.Task; }
-        protected override void BuildRenderTree(RenderTreeBuilder builder) { }
-    }
     sealed class Fixture : IAsyncDisposable
     {
         readonly ServiceProvider provider;
@@ -126,7 +65,7 @@ public sealed class ResourceLifecycleTests
         public Fixture()
         {
             provider = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime>(Js)
-                .AddSingleton<IProjectFiles, NoFiles>().AddSingleton<IWorkspaceExecution, DotNetWorkspaceExecution>()
+                .AddSingleton<IWorkspaceExecution, DotNetWorkspaceExecution>()
                 .AddSingleton<IWorkspaceService>(new DotNetWorkspaceService(Path.GetTempPath(), new NoDialog(), true)).BuildServiceProvider();
             Renderer = new(provider);
         }
@@ -152,8 +91,8 @@ public sealed class ResourceLifecycleTests
     }
     sealed class FakeJs : IJSRuntime
     {
-        public bool DelayEditor, FailEditorDispose, DelayShell, DelayScript;
-        public int EditorDisposals; public Action? BeforeScript;
+        public bool DelayEditor, FailEditorDispose, DelayShell;
+        public int EditorDisposals;
         public FakeModule Module { get; } = new();
         public DotNetObjectReference<CodeEditor>? EditorReference;
         public DotNetObjectReference<Studio>? StudioReference;
@@ -161,8 +100,6 @@ public sealed class ResourceLifecycleTests
         public TaskCompletionSource EditorComplete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ShellStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ShellComplete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource ScriptStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource ScriptComplete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ValueTask<T> InvokeAsync<T>(string name, object?[]? args) => InvokeAsync<T>(name, CancellationToken.None, args);
         public ValueTask<T> InvokeAsync<T>(string name, CancellationToken token, object?[]? args)
         {
@@ -178,11 +115,6 @@ public sealed class ResourceLifecycleTests
                 if (DelayEditor) return new(Wait<T>(EditorComplete.Task));
             }
             if (name == "fsEditor.dispose") { EditorDisposals++; if (FailEditorDispose) throw new JSDisconnectedException("Browser closed"); }
-            if (name == "blazorStudioRuntime.loadUserScript")
-            {
-                BeforeScript?.Invoke(); ScriptStarted.TrySetResult();
-                if (DelayScript) return new(Wait<T>(ScriptComplete.Task));
-            }
             return ValueTask.FromResult(default(T)!);
         }
         static async Task<T> Wait<T>(Task task, object? result = null) { await task; return result is null ? default! : (T)result; }
@@ -199,12 +131,6 @@ public sealed class ResourceLifecycleTests
             return ValueTask.FromResult(default(T)!);
         }
         public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
-    }
-    sealed class NoFiles : IProjectFiles
-    {
-        public Task<OpenedProject?> OpenAsync() => Task.FromResult<OpenedProject?>(null);
-        public Task<string?> SaveAsync(string json, string? currentPath, string suggestedName) => Task.FromResult<string?>(null);
-        public Task<string?> ExportAsync(string pageName, IReadOnlyDictionary<string, string> files) => Task.FromResult<string?>(null);
     }
     sealed class NoDialog : IWorkspaceDialog
     {
