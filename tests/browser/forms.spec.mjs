@@ -34,8 +34,13 @@ test('native drag/drop owns its document, read-only blocks edits, and forced col
   await page.goto('/');
   const designer = page.locator('.emb-designer');
   await designer.getByLabel('Search components').fill('Button');
-  await designer.locator('[data-tool="Button"]').dragTo(designer.locator('[data-designer-surface]'));
-  await expect(designer.locator('.dc-responsive')).toHaveCount(4);
+  // Tools become draggable once the designer is ready; its drop listener attaches just after that render.
+  await expect(designer.locator('[data-tool="Button"]')).toHaveAttribute('aria-disabled', 'false');
+  await expect(async () => {
+    if (await designer.locator('.dc-responsive').count() < 4)
+      await designer.locator('[data-tool="Button"]').dragTo(designer.locator('[data-designer-surface]'));
+    await expect(designer.locator('.dc-responsive')).toHaveCount(4, { timeout: 1000 });
+  }).toPass();
   await page.getByLabel('Read only', { exact: true }).check();
   await expect(designer.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await designer.locator('.dc-responsive').last().click();
