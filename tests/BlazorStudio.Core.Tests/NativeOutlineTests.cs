@@ -19,6 +19,22 @@ public sealed class NativeOutlineTests
     }
 
     [TestMethod]
+    public async Task ParentsAndChildrenMatchTheEnclosingSourceSpans()
+    {
+        var document = await NativeRazorDocument.OpenAsync("<main><section><p>One</p><p>Two</p></section>@if (open) { <aside><span>In branch</span></aside> }<Gate><div><b>Inside boundary</b></div></Gate><img src=\"a.png\" /></main><footer><p>End</p></footer>", "Page.razor");
+        // The original definition: the smallest element whose tags enclose this element.
+        NativeRazorElement? Enclosing(NativeRazorElement element) => document.Elements
+            .Where(e => e.StartTag.End <= element.Syntax.Start && e.EndTag is not null && e.EndTag.Start >= element.Syntax.End)
+            .OrderBy(e => e.Syntax.Length).FirstOrDefault();
+        Assert.IsGreaterThan(8, document.Elements.Count);
+        foreach (var element in document.Elements)
+        {
+            Assert.AreEqual(Enclosing(element)?.Id, document.ParentElement(element.Id)?.Id, element.Tag);
+            CollectionAssert.AreEqual(document.Elements.Where(e => Enclosing(e)?.Id == element.Id).Select(e => e.Id).ToArray(), document.ChildrenOf(element.Id).Select(e => e.Id).ToArray(), element.Tag);
+        }
+    }
+
+    [TestMethod]
     public async Task SearchKeepsAncestorsAndCollapsedBranchesHideAllDescendants()
     {
         var document = await NativeRazorDocument.OpenAsync("<main><section><button>Save</button></section><p>Keep</p></main>", "Page.razor");
