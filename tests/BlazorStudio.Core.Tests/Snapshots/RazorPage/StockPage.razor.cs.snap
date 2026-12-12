@@ -1,0 +1,6 @@
+namespace StockApp;
+
+public partial class StockPage
+{
+    // Add your application logic here. Visual edits preserve this file.
+}

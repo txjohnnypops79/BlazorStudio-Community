@@ -14,7 +14,7 @@ public sealed class IndependentHostTests
         Assert.IsNotNull(root);
         var sample=Path.Combine(root.FullName,"samples","EmbeddedDesignerHost");
         var start=new ProcessStartInfo("dotnet") { WorkingDirectory=sample,RedirectStandardOutput=true,RedirectStandardError=true,CreateNoWindow=true };
-        foreach(var arg in new[] { "build","--ignore-failed-sources","-v:minimal" }) start.ArgumentList.Add(arg);
+        foreach(var arg in new[] { "build","--ignore-failed-sources","-v:minimal","-nodeReuse:false" }) start.ArgumentList.Add(arg);
         using var process=Process.Start(start)!;
         var stdout=process.StandardOutput.ReadToEndAsync(); var stderr=process.StandardError.ReadToEndAsync();
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(90));

@@ -1,0 +1,8 @@
+@page "/stock"
+@using Microsoft.AspNetCore.Components.Web
+@namespace StockApp
+
+<section class="stockpage-page">
+    <h1>StockPage</h1>
+    <p>Start editing your page.</p>
+</section>
