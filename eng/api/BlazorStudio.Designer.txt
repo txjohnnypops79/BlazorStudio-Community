@@ -128,20 +128,13 @@ BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.String ParentId True/T
 BlazorStudio.Core.Runtime.PageControlTree PROPERTY System.String SelectedId True/True
 BlazorStudio.Core.Runtime.PageLayout FIELD BlazorStudio.Core.Runtime.PageLayout LegacyAbsolute=0
 BlazorStudio.Core.Runtime.PageLayout FIELD BlazorStudio.Core.Runtime.PageLayout Responsive=1
-BlazorStudio.Core.Runtime.PageTabs CTOR ()
-BlazorStudio.Core.Runtime.PageTabs PROPERTY BlazorStudio.Core.Runtime.FsControl C True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY Microsoft.AspNetCore.Components.EventCallback<BlazorStudio.Core.Runtime.FsControl> ContextMenu True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY Microsoft.AspNetCore.Components.RenderFragment<BlazorStudio.Designer.DesignerControlContext> ControlTemplate True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Boolean Design True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.FsControl> Controls True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Boolean> HasTemplate True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<BlazorStudio.Core.Runtime.FsControl,System.Threading.Tasks.Task> OnInput True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnEvent True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.Func<System.String,System.Threading.Tasks.Task> OnNavigate True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.String DomIdPrefix True/True
-BlazorStudio.Core.Runtime.PageTabs PROPERTY System.String SelectedId True/True
+BlazorStudio.Core.Runtime.ProControlPlaceholder CTOR ()
+BlazorStudio.Core.Runtime.ProControlPlaceholder PROPERTY BlazorStudio.Core.Runtime.FsControl C True/True
+BlazorStudio.Core.Runtime.ProControlPlaceholder PROPERTY Microsoft.AspNetCore.Components.RenderFragment ChildContent True/True
+BlazorStudio.Core.Runtime.ProControlPlaceholder PROPERTY System.Boolean Design True/True
+BlazorStudio.Core.Runtime.ProControlPlaceholder PROPERTY System.Boolean Responsive True/True
+BlazorStudio.Core.Runtime.ProControlPlaceholder PROPERTY System.String DomIdPrefix True/True
 BlazorStudio.Core.Runtime.WebComponentView CTOR ()
-BlazorStudio.Core.Runtime.WebComponentView METHOD System.Threading.Tasks.ValueTask DisposeAsync()
 BlazorStudio.Core.Runtime.WebComponentView PROPERTY BlazorStudio.Core.Runtime.FsControl C True/True
 BlazorStudio.Core.Runtime.WebComponentView PROPERTY Microsoft.AspNetCore.Components.RenderFragment ChildContent True/True
 BlazorStudio.Core.Runtime.WebComponentView PROPERTY System.Boolean Design True/True
@@ -228,8 +221,12 @@ BlazorStudio.Core.Services.PageDocument PROPERTY System.String Namespace True/Tr
 BlazorStudio.Core.Services.PageDocument PROPERTY System.String Route True/True
 BlazorStudio.Core.Services.PageDocument PROPERTY System.String Style True/True
 BlazorStudio.Core.Services.PageDocument PROPERTY System.String Title True/True
+BlazorStudio.Core.Services.ToolboxCatalog FIELD System.String ProUrl=https://github.com/txjohnnypops79/BlazorStudio-Releases
+BlazorStudio.Core.Services.ToolboxCatalog METHOD System.Boolean IsPro(BlazorStudio.Core.Runtime.ControlKind kind)
 BlazorStudio.Core.Services.ToolboxCatalog METHOD System.String DisplayName(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ToolboxCatalog METHOD System.String ProDescription(BlazorStudio.Core.Runtime.ControlKind kind)
 BlazorStudio.Core.Services.ToolboxCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Services.ToolboxGroup> Groups True/False
+BlazorStudio.Core.Services.ToolboxCatalog PROPERTY System.Collections.Generic.IReadOnlySet<BlazorStudio.Core.Runtime.ControlKind> ProControls True/False
 BlazorStudio.Core.Services.ToolboxGroup CTOR (System.String Name,System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.ControlKind> Components)
 BlazorStudio.Core.Services.ToolboxGroup METHOD BlazorStudio.Core.Services.ToolboxGroup <Clone>$()
 BlazorStudio.Core.Services.ToolboxGroup METHOD System.Boolean Equals(BlazorStudio.Core.Services.ToolboxGroup other)
@@ -481,8 +478,8 @@ TYPE BlazorStudio.Core.Runtime.ControlView : Microsoft.AspNetCore.Components.Com
 TYPE BlazorStudio.Core.Runtime.FsControl : System.Object []
 TYPE BlazorStudio.Core.Runtime.PageControlTree : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
 TYPE BlazorStudio.Core.Runtime.PageLayout : System.Enum [System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable]
-TYPE BlazorStudio.Core.Runtime.PageTabs : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
-TYPE BlazorStudio.Core.Runtime.WebComponentView : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent,System.IAsyncDisposable]
+TYPE BlazorStudio.Core.Runtime.ProControlPlaceholder : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
+TYPE BlazorStudio.Core.Runtime.WebComponentView : Microsoft.AspNetCore.Components.ComponentBase [Microsoft.AspNetCore.Components.IComponent,Microsoft.AspNetCore.Components.IHandleAfterRender,Microsoft.AspNetCore.Components.IHandleEvent]
 TYPE BlazorStudio.Core.Services.ComponentCapabilities : System.Object []
 TYPE BlazorStudio.Core.Services.ControlDeletionPlan : System.Object [System.IEquatable<BlazorStudio.Core.Services.ControlDeletionPlan>]
 TYPE BlazorStudio.Core.Services.ControlReference : System.Object [System.IEquatable<BlazorStudio.Core.Services.ControlReference>]

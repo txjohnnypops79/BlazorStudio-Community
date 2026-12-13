@@ -16,12 +16,17 @@
             <input class="st-toolbox-search" @bind="toolboxSearch" @bind:event="oninput" placeholder="Search components" aria-label="Search components" />
             @foreach (var group in ToolboxCatalog.Groups)
             {
-                var visible = group.Components.Where(kind => IsAllowed(kind) && ToolboxCatalog.DisplayName(kind).Contains(toolboxSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+                var visible = group.Components.Where(kind => IsHostAllowed(kind) && ToolboxCatalog.DisplayName(kind).Contains(toolboxSearch, StringComparison.OrdinalIgnoreCase)).ToList();
                 @if (visible.Count > 0)
                 {
                 <details open class="st-toolbox-group"><summary>@group.Name</summary>
                 @foreach (var kind in visible)
                 {
+                @if (ToolboxCatalog.IsPro(kind))
+                {
+                <ProToolboxItem @key="kind" Kind="kind" />
+                continue;
+                }
                 <div class="st-tool" draggable="@((!ReadOnly).ToString().ToLowerInvariant())" data-tool="@kind" @ondblclick="() => AddAtDefault(kind)"
                      role="button" tabindex="@(ReadOnly ? -1 : 0)" aria-disabled="@ReadOnly" @onkeydown="e => AddFromKeyboard(e, kind)" title="Drag onto the page, double-click, or press Enter">
                     <span class="st-tool-icon st-ic-@(kind.ToString().ToLowerInvariant())"></span>@ToolboxCatalog.DisplayName(kind)
@@ -95,6 +100,17 @@
             @if (PreviewContent is not null)
             {
                 <p class="st-hint">The page is running. Stop it to keep designing.</p>
+            }
+            else if (sel is not null && ToolboxCatalog.IsPro(sel.Kind))
+            {
+                <div class="st-prop-head"><b>@sel.Name</b><span>@ToolboxCatalog.DisplayName(sel.Kind)</span></div>
+                <p class="st-binding-hint" role="note">Editing this control needs Blazor Studio Pro. It stays in the page as it is, and you can still move or delete it.</p>
+                <div class="st-group">Arrange</div>
+                <div class="st-btnrow">
+                    <button @onclick="() => Reorder(sel, true)">To front</button>
+                    <button @onclick="() => Reorder(sel, false)">To back</button>
+                    <button class="danger" @onclick="() => Delete(sel)" title="Del">Delete</button>
+                </div>
             }
             else if (sel is not null && controlDraft is not null)
             {

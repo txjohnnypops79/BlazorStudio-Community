@@ -6,16 +6,9 @@ namespace BlazorStudio.Core.Services;
 // markup that it can compile even when it has no reference to Studio.
 internal static class NativeToolbox
 {
-    internal static string? RegistrationHint(ControlKind kind) => kind switch
-    {
-        ControlKind.Tabs or ControlKind.TabPage => "Register your project's tabs component to use its tab switching.",
-        ControlKind.Carousel => "Register your project's carousel component to use its slide controls.",
-        ControlKind.BarChart => "Register your project's chart component to use its data series.",
-        _ => null
-    };
-
     internal static string Markup(ControlKind kind) => kind switch
     {
+        _ when ToolboxCatalog.IsPro(kind) => throw new WorkspaceOperationException($"{ToolboxCatalog.DisplayName(kind)} is part of Blazor Studio Pro."),
         ControlKind.Container => "<div class=\"container\"><p>Content</p></div>",
         ControlKind.Row => "<div class=\"row\"><div class=\"col\">Column</div></div>",
         ControlKind.Column => "<div class=\"col\">Column</div>",
@@ -25,7 +18,6 @@ internal static class NativeToolbox
         ControlKind.Header => "<header><h2>Page header</h2></header>",
         ControlKind.Footer => "<footer><p>Footer</p></footer>",
         ControlKind.Sidebar => "<aside><p>Sidebar</p></aside>",
-        ControlKind.Navbar => "<nav class=\"navbar\" aria-label=\"Navigation\"><a class=\"nav-link\" href=\"/\">Home</a></nav>",
         ControlKind.NavLink => "<a class=\"nav-link\" href=\"/\">Page link</a>",
         ControlKind.Breadcrumbs => "<nav aria-label=\"Breadcrumb\"><ol class=\"breadcrumb\"><li class=\"breadcrumb-item\"><a href=\"/\">Home</a></li><li class=\"breadcrumb-item\">Current page</li></ol></nav>",
         ControlKind.Accordion => "<section><details><summary>Section title</summary><p>Content</p></details></section>",
@@ -56,11 +48,8 @@ internal static class NativeToolbox
         ControlKind.Badge => "<span class=\"badge text-bg-secondary\">Status</span>",
         ControlKind.Progress => "<progress value=\"50\" max=\"100\" aria-label=\"Progress\"></progress>",
         ControlKind.Spinner => "<span class=\"spinner-border\" role=\"status\" aria-label=\"Loading\"><span class=\"visually-hidden\">Loading…</span></span>",
-        ControlKind.Dialog => "<dialog open><h2>Dialog</h2><p>Dialog content</p></dialog>",
-        ControlKind.Grid => "<table class=\"table\"><thead><tr><th>Column</th></tr></thead><tbody><tr><td></td></tr></tbody></table>",
         ControlKind.DataList => "<ul class=\"list-group\"><li class=\"list-group-item\">List item</li></ul>",
-        ControlKind.StatCard => "<article class=\"card\"><div class=\"card-body\"><h3>Statistic</h3><p>0</p></div></article>",
-        _ => throw new WorkspaceOperationException(RegistrationHint(kind) ?? "Unknown toolbox control.")
+        _ => throw new WorkspaceOperationException("Unknown toolbox control.")
     };
 
     static string Input(string type, string label) => $"<input class=\"form-control\" type=\"{type}\" aria-label=\"{label}\" />";

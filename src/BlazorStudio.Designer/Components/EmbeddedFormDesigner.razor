@@ -17,7 +17,7 @@
             <aside id="@(instanceId + "-tools")" class="emb-tools" aria-label="Component toolbox">
                 <input aria-label="Search components" placeholder="Search components" @bind="search" @bind:event="oninput" />
                 <p class="emb-keyboard-hint">Enter or Space adds a component. Use Selected element to inspect existing controls.</p>
-                @foreach (var group in catalog.Components.Where(c => IsAllowed(c.Id) && c.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)).GroupBy(c => c.Category))
+                @foreach (var group in catalog.Components.Where(c => IsAllowed(c.Id) && !IsPro(c) && c.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)).GroupBy(c => c.Category))
                 {
                     <h4>@group.Key</h4>
                     @foreach (var item in group)
@@ -273,18 +273,20 @@
         var errors = DesignerDefinitionValidator.Validate(proposed, catalog, Options).Where(i => i.IsError).ToArray();
         if (errors.Length > 0) throw new InvalidDataException(string.Join(" ", errors.Select(e => e.Message)));
     }
+    static bool IsPro(DesignerComponentRegistration item) => item.BuiltinKind is { } kind && ToolboxCatalog.IsPro(kind);
     bool CanContain(FsControl c) => c.IsContainer && (c.CustomComponent is null || catalog.Components.FirstOrDefault(r => r.Id == c.CustomComponent.ComponentId)?.AllowsChildContent == true);
     string NewName(string prefix) { var n = 1; while (page.Controls.Any(c => c.Name == prefix + n)) n++; return prefix + n; }
     public Task AddAsync(string componentId, string? parent = null, string? before = null) => ChangeAsync(DesignerOperation.Add, () =>
     {
         var item = catalog.Components.FirstOrDefault(c => c.Id == componentId) ?? throw new InvalidOperationException("The component is not registered by the host.");
         if (!IsAllowed(item.Id)) throw new InvalidOperationException("This component is not allowed here.");
+        if (IsPro(item)) throw new InvalidOperationException($"{item.DisplayName} is part of Blazor Studio Pro.");
         if (parent is not null && !CanContain(page.Controls.Single(c => c.Id == parent))) throw new InvalidOperationException("Choose a layout container.");
         var control = PageDocument.NewControl(item.BuiltinKind ?? ControlKind.Panel, NewName(item.BuiltinKind?.ToString() ?? "Custom"), 0, 0); control.ParentId = parent;
         if (item.BuiltinKind is not null)
         {
             var children = new PageDocument(); children.Controls.Add(control); children.AddDefaultChildren(control);
-            if (children.Controls.Any(c => !IsAllowed(DesignerCatalogBuilder.BuiltinId(c.Kind)))) throw new InvalidOperationException("A required child component is not allowed.");
+            if (children.Controls.Any(c => !IsAllowed(DesignerCatalogBuilder.BuiltinId(c.Kind)) || ToolboxCatalog.IsPro(c.Kind))) throw new InvalidOperationException("A required child component is not allowed.");
         }
         else
         {

@@ -148,7 +148,9 @@ public partial class VisualFormDesigner : ComponentBase, IAsyncDisposable
     }
 
     private static FsControl Copy(FsControl c) => JsonSerializer.Deserialize<FsControl>(JsonSerializer.Serialize(c))!;
-    private bool IsAllowed(ControlKind kind) => AllowedControlTypes is null || AllowedControlTypes.Contains(kind);
+    private bool IsHostAllowed(ControlKind kind) => AllowedControlTypes is null || AllowedControlTypes.Contains(kind);
+    // Pro controls are listed but never added, duplicated or placed by Community.
+    private bool IsAllowed(ControlKind kind) => !ToolboxCatalog.IsPro(kind) && IsHostAllowed(kind);
 
     private void EnsureAllowed(FsControl control)
     {

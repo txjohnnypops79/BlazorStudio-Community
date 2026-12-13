@@ -228,11 +228,7 @@ public class PageDocument
             c.Value = "All";
             c.OnChange = "Filter_Changed";
         });
-        Make(ControlKind.Grid, "ProductGrid", 24, 152, 752, 296, c =>
-        {
-            c.Columns = new() { "Id", "Name", "Category", "Price" };
-            c.OnClick = "ProductGrid_Click";
-        });
+        Make(ControlKind.DataList, "ProductList", 24, 152, 752, 296, c => c.Columns = new() { "Id", "Name", "Category", "Price" });
         Make(ControlKind.Label, "StatusLabel", 24, 464, 752, 32, c => { c.Text = "Ready"; c.CssClass = "status"; });
 
         p.Code = """
@@ -259,7 +255,7 @@ public class PageDocument
                     if (PriceCheck.Checked) rows = rows.Where(p => p.Price > 20);
                     if (CategoryList.Value != "All") rows = rows.Where(p => p.Category == CategoryList.Value);
 
-                    ProductGrid.DataSource = rows.ToList();
+                    ProductList.DataSource = rows.ToList();
                     StatusLabel.Text = $"{rows.Count()} of {products.Count} products";
                 }
 
@@ -275,12 +271,6 @@ public class PageDocument
                 async Task FlashButton_Click()
                 {
                     await JS.InvokeVoidAsync("flash", "StatusLabel");
-                }
-
-                void ProductGrid_Click()
-                {
-                    if (ProductGrid.SelectedItem is Product p)
-                        StatusLabel.Text = $"Selected {p.Name} — {p.Price:C}";
                 }
 
                 // JavaScript -> C#:  callPage("SetStatus", "some text")
@@ -348,9 +338,9 @@ public class PageDocument
         Add(ControlKind.CheckBox, "ArchivedInput", 24, 128, 200, 26, "IncludeArchived", BindingMode.TwoWay).Text = "Include archived";
         var dropdown = Add(ControlKind.Dropdown, "CategoryInput", 352, 72, 220, 36, "Category", BindingMode.TwoWay);
         dropdown.Binding.CollectionSource = "Categories";
-        var grid = Add(ControlKind.Grid, "ProductsGrid", 24, 180, 752, 280, "");
-        grid.Binding.CollectionSource = "Products";
-        grid.Columns = ["Id", "Name", "Price"];
+        var list = Add(ControlKind.DataList, "ProductsList", 24, 180, 752, 280, "");
+        list.Binding.CollectionSource = "Products";
+        list.Columns = ["Id", "Name", "Price"];
         return project;
 
         FsControl Add(ControlKind kind, string name, int x, int y, int width, int height, string source, BindingMode mode = BindingMode.OneWay)

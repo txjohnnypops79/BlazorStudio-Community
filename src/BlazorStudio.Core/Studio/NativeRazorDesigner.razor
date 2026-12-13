@@ -73,19 +73,16 @@
                     <details open class="st-toolbox-group" @key="group.Name"><summary>@group.Name</summary>
                         @foreach (var kind in visible)
                         {
-                            var hint = NativeToolbox.RegistrationHint(kind);
                             var key = "tool:" + kind;
-                            @if (hint is null)
+                            @if (ToolboxCatalog.IsPro(kind))
+                            {
+                                <ProToolboxItem @key="key" Kind="kind" CssClass="native-pro-tool" />
+                            }
+                            else
                             {
                                 <button class="native-tool" draggable="true" data-native-tag="@key" disabled="@(!Document.Editable || working)"
                                         @onclick="() => InsertToolAsync(key, selected)">
                                     <span aria-hidden="true" class="st-tool-icon st-ic-@kind.ToString().ToLowerInvariant()"></span>@ToolboxCatalog.DisplayName(kind)
-                                </button>
-                            }
-                            else
-                            {
-                                <button class="native-register-tool" title="@hint" disabled="@working" @onclick="() => RegisterRequested.InvokeAsync()">
-                                    @ToolboxCatalog.DisplayName(kind)<small>Register component…</small>
                                 </button>
                             }
                         }

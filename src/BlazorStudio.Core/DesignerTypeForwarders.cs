@@ -11,7 +11,6 @@ using BlazorStudio.Core.Services;
 [assembly: TypeForwardedTo(typeof(BindingMode))]
 [assembly: TypeForwardedTo(typeof(ControlView))]
 [assembly: TypeForwardedTo(typeof(PageControlTree))]
-[assembly: TypeForwardedTo(typeof(PageTabs))]
 [assembly: TypeForwardedTo(typeof(WebComponentView))]
 [assembly: TypeForwardedTo(typeof(PageDocument))]
 [assembly: TypeForwardedTo(typeof(ControlRegistry))]

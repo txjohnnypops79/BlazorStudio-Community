@@ -168,8 +168,12 @@ BlazorStudio.Core.Services.PageDocument PROPERTY System.String Namespace True/Tr
 BlazorStudio.Core.Services.PageDocument PROPERTY System.String Route True/True
 BlazorStudio.Core.Services.PageDocument PROPERTY System.String Style True/True
 BlazorStudio.Core.Services.PageDocument PROPERTY System.String Title True/True
+BlazorStudio.Core.Services.ToolboxCatalog FIELD System.String ProUrl=https://github.com/txjohnnypops79/BlazorStudio-Releases
+BlazorStudio.Core.Services.ToolboxCatalog METHOD System.Boolean IsPro(BlazorStudio.Core.Runtime.ControlKind kind)
 BlazorStudio.Core.Services.ToolboxCatalog METHOD System.String DisplayName(BlazorStudio.Core.Runtime.ControlKind kind)
+BlazorStudio.Core.Services.ToolboxCatalog METHOD System.String ProDescription(BlazorStudio.Core.Runtime.ControlKind kind)
 BlazorStudio.Core.Services.ToolboxCatalog PROPERTY System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Services.ToolboxGroup> Groups True/False
+BlazorStudio.Core.Services.ToolboxCatalog PROPERTY System.Collections.Generic.IReadOnlySet<BlazorStudio.Core.Runtime.ControlKind> ProControls True/False
 BlazorStudio.Core.Services.ToolboxGroup CTOR (System.String Name,System.Collections.Generic.IReadOnlyList<BlazorStudio.Core.Runtime.ControlKind> Components)
 BlazorStudio.Core.Services.ToolboxGroup METHOD BlazorStudio.Core.Services.ToolboxGroup <Clone>$()
 BlazorStudio.Core.Services.ToolboxGroup METHOD System.Boolean Equals(BlazorStudio.Core.Services.ToolboxGroup other)

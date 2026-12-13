@@ -31,7 +31,6 @@
 .native-body button.native-tool:hover{background:#25354a;border-color:#405a79}
 .st-toolbox-group{padding:5px 0;border-bottom:1px solid #2a3544}
 .st-toolbox-group summary,.native-branches summary{cursor:pointer;font-size:10px;font-weight:600;letter-spacing:.04em;color:#bcc9da;text-transform:uppercase;padding:6px 0}
-.native-register-tool small{display:block;color:var(--nd-muted);font-size:10px}
 .native-branches{padding:5px 0;border-bottom:1px solid var(--nd-line)}.native-branches label{overflow-wrap:anywhere}
 .native-inspector-identity{display:flex;flex-direction:column;gap:3px;margin:14px 0 10px;padding-left:9px;border-left:3px solid #e8a24a}
 .native-inspector-identity strong{font-size:14px;color:#f1f5fa}.native-inspector-identity small{font-size:10px;color:var(--nd-muted)}

@@ -17,6 +17,30 @@ public static class ToolboxCatalog
         new("Data", [ControlKind.Grid, ControlKind.DataList, ControlKind.StatCard, ControlKind.BarChart])
     ];
 
+    /// <summary>Controls that ship with Blazor Studio Pro. Community lists them as locked and keeps saved ones intact.</summary>
+    public static IReadOnlySet<ControlKind> ProControls { get; } = new HashSet<ControlKind>
+    {
+        ControlKind.Navbar, ControlKind.Tabs, ControlKind.TabPage, ControlKind.Accordion, ControlKind.AccordionItem,
+        ControlKind.Carousel, ControlKind.Dialog, ControlKind.Grid, ControlKind.StatCard, ControlKind.BarChart
+    };
+
+    public static bool IsPro(ControlKind kind) => ProControls.Contains(kind);
+
+    public const string ProUrl = "https://github.com/txjohnnypops79/BlazorStudio-Releases";
+
+    public static string ProDescription(ControlKind kind) => kind switch
+    {
+        ControlKind.Navbar => "A site navigation bar with a responsive menu.",
+        ControlKind.Tabs or ControlKind.TabPage => "Tabbed sections that switch content in place.",
+        ControlKind.Accordion or ControlKind.AccordionItem => "Collapsible sections that expand one at a time.",
+        ControlKind.Carousel => "Rotating slides with images, captions and controls.",
+        ControlKind.Dialog => "A modal dialog with focus handling and open and close state.",
+        ControlKind.Grid => "A data grid with columns, rows and row selection.",
+        ControlKind.StatCard => "A dashboard card that shows one key value.",
+        ControlKind.BarChart => "A simple bar chart for dashboards.",
+        _ => ""
+    };
+
     public static string DisplayName(ControlKind kind) => kind switch
     {
         ControlKind.Grid => "Data grid", ControlKind.TextBox => "Text input", ControlKind.TextArea => "Text area",

@@ -168,11 +168,27 @@ public sealed class VisualFormDesignerTests
         var firstIds = await fixture.Renderer.Attributes(a.Id, "id");
         var secondIds = await fixture.Renderer.Attributes(b.Id, "id");
         Assert.IsTrue(firstIds.Any(id => id.EndsWith("event-handler-options")));
-        Assert.IsTrue(firstIds.Any(id => id.Contains("tab-")));
         Assert.IsFalse(firstIds.Intersect(secondIds).Any());
         var dragValues = await fixture.Renderer.Attributes(a.Id, "draggable");
         Assert.IsNotEmpty(dragValues);
         Assert.IsTrue(dragValues.All(value => value is "true" or "false"));
+    }
+
+    [TestMethod]
+    public async Task ProControlsAreListedLockedAndCannotBePlaced()
+    {
+        await using var fixture = new Fixture();
+        var page = PageDocument.CreateHomePage();
+        var mounted = await fixture.Mount(page);
+        var json = page.ToJson();
+        await fixture.Invoke(() => mounted.Component.PlacePageControl("Navbar", null, null, null));
+        await fixture.Invoke(() => mounted.Component.AddControl("Grid", 0, 0));
+        Assert.AreEqual(json, page.ToJson());
+        var locked = await fixture.Renderer.Attributes(mounted.Id, "data-pro-tool");
+        CollectionAssert.AreEquivalent(ToolboxCatalog.ProControls.Select(k => k.ToString()).ToArray(), locked.ToArray());
+        var tools = await fixture.Renderer.Attributes(mounted.Id, "data-tool");
+        Assert.IsNotEmpty(tools);
+        Assert.IsFalse(tools.Any(t => ToolboxCatalog.IsPro(Enum.Parse<ControlKind>(t))));
     }
 
     [TestMethod]
@@ -303,7 +319,7 @@ public sealed class VisualFormDesignerTests
         {
             await Renderer.DisposeAsync();
             await provider.DisposeAsync();
-            Assert.HasCount(0, Renderer.Errors);
+            Assert.HasCount(0, Renderer.Errors, string.Join(" | ", Renderer.Errors.Select(e => e.Message)));
         }
     }
 
@@ -373,6 +389,8 @@ public sealed class VisualFormDesignerTests
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
+            // The gallery's file picker initializes the framework's InputFile; it is not a designer module.
+            if (identifier == "Blazor._internal.InputFile.init") return ValueTask.FromResult(default(TValue)!);
             Assert.AreEqual("import", identifier);
             var module = new FakeModule(); Modules.Add(module);
             ImportStarted.TrySetResult(true);

@@ -64,8 +64,8 @@ export async function checkNativeBranches(page, hostDirectory, evidenceDirectory
     await search.fill('date');
     await toolbox.getByRole('button', { name: 'Date picker', exact: true }).click();
     await frame.locator('#outside input[type=date]').waitFor();
-    await search.fill('data grid');
-    const grid = toolbox.getByRole('button', { name: 'Data grid', exact: true });
+    await search.fill('data list');
+    const grid = toolbox.getByRole('button', { name: 'Data list', exact: true });
     // The toolbox and canvas live in different documents. Use one transfer through both listeners.
     await grid.evaluate(tool => {
       const dataTransfer = new DataTransfer();
@@ -73,22 +73,25 @@ export async function checkNativeBranches(page, hostDirectory, evidenceDirectory
       const doc = tool.closest('.native-designer').querySelector('iframe').contentDocument;
       doc.querySelector('#outside').dispatchEvent(new doc.defaultView.DragEvent('drop', { bubbles: true, dataTransfer }));
     });
-    await frame.locator('#outside table th').waitFor();
+    await frame.locator('#outside ul.list-group li').waitFor();
     await page.getByRole('button', { name: 'Save all', exact: true }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Save all' && b.disabled));
     const saved = await readFile(file, 'utf8');
-    assert.ok(saved.includes('type="date"') && saved.includes('<table class="table">') && saved.includes('void Refresh() {}'));
+    assert.ok(saved.includes('type="date"') && saved.includes('<ul class="list-group">') && saved.includes('void Refresh() {}'));
     await page.getByRole('button', { name: 'Close Products.razor' }).click();
     await page.locator('.ws-explorer').getByRole('button', { name: 'Products.razor', exact: true }).click();
-    await frame.locator('#outside table th').waitFor();
+    await frame.locator('#outside ul.list-group li').waitFor();
     await frame.locator('#outside input[type=date]').waitFor();
     await search.fill('date');
     await toolbox.getByRole('button', { name: 'Date picker', exact: true }).waitFor();
     await page.screenshot({ path: path.join(evidenceDirectory, 'project-toolbox.png') });
     await search.fill('carousel');
-    await toolbox.getByRole('button', { name: /Carousel/ }).click();
-    await page.getByRole('dialog', { name: 'Register custom component' }).getByRole('button', { name: 'Cancel' }).click();
-    await frame.locator('#outside th').dblclick();
+    // Pro controls are listed locked. Activating one explains Pro and changes nothing.
+    await toolbox.getByRole('button', { name: /Carousel, Pro control/ }).click();
+    const pro = toolbox.getByRole('dialog', { name: 'Carousel is a Pro control' });
+    await pro.getByRole('link', { name: 'Learn about Pro' }).waitFor();
+    await pro.getByRole('button', { name: 'Close' }).click();
+    await frame.locator('#outside ul.list-group li').dblclick();
     await page.locator('.ws-workbench-modes button.on').filter({ hasText: /^Code$/ }).waitFor();
     assert.equal(await readFile(file, 'utf8'), saved);
     await checkNativeAssets(page, folder, evidenceDirectory);

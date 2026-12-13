@@ -23,10 +23,9 @@ public sealed class NativeRazorTests : IDisposable
         const string original = "@page \"/toolbox-examples\"\n<section></section>\n@code { string Existing() => \"Keep me\"; }";
         var document = await NativeRazorDocument.OpenAsync(original, path);
         var section = document.Elements.Single().Id;
-        ControlKind[] needsComponent = [ControlKind.Tabs, ControlKind.TabPage, ControlKind.Carousel, ControlKind.BarChart];
         foreach (var kind in ToolboxCatalog.Groups.SelectMany(group => group.Components))
         {
-            if (needsComponent.Contains(kind))
+            if (ToolboxCatalog.IsPro(kind))
             {
                 var before = document.Text;
                 await Assert.ThrowsAsync<WorkspaceOperationException>(() => document.AddToolAsync(section, kind));
@@ -41,7 +40,7 @@ public sealed class NativeRazorTests : IDisposable
             foreach (var property in properties) Assert.AreEqual(1, properties.Count(p => p.Name == property.Name));
         }
         StringAssert.Contains(document.Text, "type=\"date\"");
-        StringAssert.Contains(document.Text, "<table class=\"table\">");
+        Assert.IsFalse(document.Text.Contains("<nav class=\"navbar\"", StringComparison.Ordinal));
         Assert.IsTrue(document.Text.StartsWith(original[..original.IndexOf("</section>")], StringComparison.Ordinal));
         Assert.IsTrue(document.Text.EndsWith(original[original.IndexOf("</section>")..], StringComparison.Ordinal));
         var complete = document.Text;
@@ -49,7 +48,7 @@ public sealed class NativeRazorTests : IDisposable
         Assert.AreNotEqual(complete, document.Text);
         await document.RedoAsync();
         var dropdown = document.Elements.Single(e => e.Tag == "select");
-        await Assert.ThrowsAsync<WorkspaceOperationException>(() => document.AddToolAsync(dropdown.Id, ControlKind.Grid));
+        await Assert.ThrowsAsync<WorkspaceOperationException>(() => document.AddToolAsync(dropdown.Id, ControlKind.Heading));
         Assert.AreEqual(complete, document.Text);
         var callback = NativeRazorEvents.EnsureDefaultHandler(document, dropdown.Id, null, "SelectionChanged");
         document = await NativeRazorDocument.OpenAsync(callback.RazorText, path);

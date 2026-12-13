@@ -34,18 +34,28 @@ public sealed class ToolboxTests
     }
 
     [TestMethod]
-    public void GalleryIncludesEveryComponentAndSharedTypedDataWithoutBrokenParents()
+    public void ProControlsAreExactlyTheTenAgreedControls()
+    {
+        CollectionAssert.AreEquivalent(new[]
+        {
+            ControlKind.Navbar, ControlKind.Tabs, ControlKind.TabPage, ControlKind.Accordion, ControlKind.AccordionItem,
+            ControlKind.Carousel, ControlKind.Dialog, ControlKind.Grid, ControlKind.StatCard, ControlKind.BarChart
+        }, ToolboxCatalog.ProControls.ToArray());
+        foreach (var kind in ToolboxCatalog.ProControls) Assert.IsFalse(string.IsNullOrWhiteSpace(ToolboxCatalog.ProDescription(kind)), kind.ToString());
+    }
+
+    [TestMethod]
+    public void GalleryIncludesEveryCommunityComponentAndSharedTypedDataWithoutBrokenParents()
     {
         var page = PageTemplates.ComponentGallery();
-        foreach (var kind in Enum.GetValues<ControlKind>()) Assert.IsTrue(page.Controls.Any(c => c.Kind == kind), kind.ToString());
+        foreach (var kind in Enum.GetValues<ControlKind>())
+            Assert.AreEqual(!ToolboxCatalog.IsPro(kind), page.Controls.Any(c => c.Kind == kind), kind.ToString());
         ControlRegistry.Validate(page);
         using var result = PageCompiler.Compile(page);
         Assert.IsNotNull(result.PageType, string.Join("\n", result.Errors.Select(e => e.Message)));
         using var runtime = (PageBase)Activator.CreateInstance(result.PageType)!;
         runtime.RefreshBindings();
-        Assert.AreSame(runtime["GridExample"].DataSource, runtime["DataListExample"].DataSource);
-        Assert.HasCount(3, runtime["GridExample"].GetRows().ToList());
-        Assert.AreEqual("3", runtime["StatCardExample"].Value);
+        Assert.HasCount(3, runtime["DataListExample"].GetRows().ToList());
     }
 
     [TestMethod]
@@ -62,10 +72,33 @@ public sealed class ToolboxTests
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
         var html = await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync(result.PageType, ParameterView.Empty)).ToHtmlString());
-        foreach (var expected in new[] { "fs-carousel", "role=\"tablist\"", "<details", "type=\"date\"", "type=\"file\"", "<progress", "fs-bar-chart", "fs-stat-card" })
+        foreach (var expected in new[] { "type=\"date\"", "type=\"file\"", "<progress", "fs-data-list" })
             StringAssert.Contains(html, expected);
+        // Community keeps every Pro control as a marked placeholder instead of running it.
+        foreach (var kind in ToolboxCatalog.ProControls)
+            StringAssert.Contains(html, $"data-pro-control=\"{kind}\"");
+        foreach (var removed in new[] { "fs-carousel", "role=\"tablist\"", "fs-bar-chart", "fs-stat-card", "<dialog" })
+            Assert.IsFalse(html.Contains(removed, StringComparison.Ordinal), removed);
         Assert.AreEqual(originalCode, page.Code);
-        Assert.HasCount(2, page.Controls.Single(c => c.Kind == ControlKind.Carousel).Slides);
+        var reopened = PageDocument.FromJson(page.ToJson());
+        Assert.HasCount(2, reopened.Controls.Single(c => c.Kind == ControlKind.Carousel).Slides);
+        Assert.AreEqual(page.ToJson(), reopened.ToJson());
+    }
+
+    [TestMethod]
+    public void ExportedProControlKeepsItsChildrenInsideAMarkedPlaceholder()
+    {
+        var page = PageDocument.CreateEmpty();
+        var navbar = PageDocument.NewControl(ControlKind.Navbar, "MainNav", 0, 0);
+        var link = PageDocument.NewControl(ControlKind.NavLink, "HomeLink", 0, 0);
+        link.ParentId = navbar.Id;
+        page.Layout = PageLayout.Responsive;
+        page.Controls.AddRange([navbar, link]);
+        var razor = CodeGenerator.Razor(page);
+        StringAssert.Contains(razor, "Navbar is a Blazor Studio Pro control");
+        StringAssert.Contains(razor, "data-pro-control=\"Navbar\"");
+        Assert.IsTrue(razor.IndexOf("data-pro-control", StringComparison.Ordinal) < razor.IndexOf("HomeLink.SafeHref", StringComparison.Ordinal));
+        Assert.IsFalse(razor.Contains("<nav ", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -100,27 +133,33 @@ public sealed class ToolboxTests
     }
 
     [TestMethod]
-    public void DuplicateCompositeKeepsChildrenBindingsAndHandlersAndUndoesAsOneAction()
+    public void DuplicateSectionKeepsChildrenBindingsAndHandlersAndUndoesAsOneAction()
     {
         var page = PageTemplates.ComponentGallery();
         var commands = new DesignerCommands(page);
-        var tabs = page.Controls.Single(c => c.Name == "GallerySections");
         var originalCode = page.Code;
         var before = page.Controls.Count;
-        var copyId = commands.Duplicate(tabs.Id);
-        var copyPlan = commands.PreviewDelete(copyId);
-        Assert.HasCount(commands.PreviewDelete(tabs.Id).ControlIds.Count, copyPlan.ControlIds);
-        var copyIds = copyPlan.ControlIds.ToHashSet();
-        var grid = page.Controls.Single(c => copyIds.Contains(c.Id) && c.Kind == ControlKind.Grid);
-        Assert.AreEqual("Products", grid.Binding.CollectionSource);
-        var button = page.Controls.Single(c => copyIds.Contains(c.Id) && c.Kind == ControlKind.Button);
+        var copies = new HashSet<string>();
+        var lastCopy = 0;
+        foreach (var section in page.Controls.Where(c => c.Name.StartsWith("GallerySection", StringComparison.Ordinal) && c.Kind == ControlKind.Section).ToList())
+        {
+            var copyId = commands.Duplicate(section.Id);
+            var copyPlan = commands.PreviewDelete(copyId);
+            Assert.HasCount(commands.PreviewDelete(section.Id).ControlIds.Count, copyPlan.ControlIds);
+            copies.UnionWith(copyPlan.ControlIds);
+            lastCopy = copyPlan.ControlIds.Count;
+        }
+        var list = page.Controls.Single(c => copies.Contains(c.Id) && c.Kind == ControlKind.DataList);
+        Assert.AreEqual("Products", list.Binding.CollectionSource);
+        var button = page.Controls.Single(c => copies.Contains(c.Id) && c.Kind == ControlKind.Button);
         Assert.AreEqual("ShowExampleMessage", button.OnClick);
         Assert.AreEqual(originalCode, page.Code);
-        commands.Undo();
-        Assert.HasCount(before, page.Controls);
-        commands.Redo();
         ControlRegistry.Validate(page);
-        Assert.HasCount(before + copyPlan.ControlIds.Count, page.Controls);
+        Assert.HasCount(before + copies.Count, page.Controls);
+        commands.Undo();
+        Assert.HasCount(before + copies.Count - lastCopy, page.Controls);
+        commands.Redo();
+        Assert.HasCount(before + copies.Count, page.Controls);
     }
 
     private sealed class NoJs : IJSRuntime

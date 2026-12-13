@@ -1,0 +1,18 @@
+@namespace BlazorStudio.Core.Runtime
+@* Community keeps saved Pro controls and their children intact without running them. *@
+
+<div id="@DomId" class="fs-ctl fs-pro-placeholder @(Responsive ? "fs-page-layout" : "") @C.CssClass" style="@Css"
+     data-pro-control="@C.Kind" role="group" aria-label="@($"{ToolboxCatalog.DisplayName(C.Kind)} (Blazor Studio Pro control)")">
+    <div class="fs-pro-placeholder-label"><span class="fs-pro-badge">PRO</span>@ToolboxCatalog.DisplayName(C.Kind) · @C.Name</div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FsControl C { get; set; } = default!;
+    [Parameter] public bool Design { get; set; }
+    [Parameter] public bool Responsive { get; set; }
+    [Parameter] public string DomIdPrefix { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    string? DomId => Design ? null : DomIdPrefix + C.Name;
+    string Css => Responsive ? C.ResponsiveStyle : Design ? "width:100%;height:100%;" + C.Style : C.BoxStyle;
+}

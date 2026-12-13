@@ -31,11 +31,11 @@ public sealed class ControlPropertyTests
             if (kind is ControlKind.CheckBox or ControlKind.Toggle) StringAssert.Contains(html, "Checked");
             if (kind is ControlKind.NumberInput or ControlKind.RangeInput)
                 foreach (var label in new[] { "Minimum", "Maximum", "Step" }) StringAssert.Contains(html, label);
-            if (kind is ControlKind.Dropdown or ControlKind.RadioGroup or ControlKind.ButtonGroup or ControlKind.Breadcrumbs or ControlKind.DataList or ControlKind.BarChart)
+            if (kind is ControlKind.Dropdown or ControlKind.RadioGroup or ControlKind.ButtonGroup or ControlKind.Breadcrumbs or ControlKind.DataList)
                 StringAssert.Contains(html, "Items");
             else Assert.IsFalse(html.Contains(">Items<", StringComparison.Ordinal), kind.ToString());
-            if (kind is ControlKind.Grid or ControlKind.DataList) StringAssert.Contains(html, "Data columns");
-            if (kind == ControlKind.Carousel) StringAssert.Contains(html, "Add slide");
+            if (kind == ControlKind.DataList) StringAssert.Contains(html, "Data columns");
+            if (ToolboxCatalog.IsPro(kind)) Assert.IsFalse(html.Contains("<input", StringComparison.Ordinal) || html.Contains("<textarea", StringComparison.Ordinal), kind + " is edited in Pro");
             if (kind == ControlKind.NavLink) StringAssert.Contains(html, "Link (href)");
             if (kind is ControlKind.Spacer or ControlKind.Divider) Assert.IsFalse(html.Contains("<input", StringComparison.Ordinal));
         }

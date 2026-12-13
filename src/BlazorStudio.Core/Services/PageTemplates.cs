@@ -16,29 +16,29 @@ public static class PageTemplates
         heading.Text = "Component gallery";
         var introduction = Add(ControlKind.Paragraph, "GalleryIntroduction", content.Id);
         introduction.Text = "Explore the toolbox by section. Select a component to see its properties, then Run to try it.";
-        var tabs = Add(ControlKind.Tabs, "GallerySections", content.Id);
-        tabs.CssClass = "component-gallery";
+        // Community lists each toolbox group as its own section. Pro controls are not placed here.
         var index = 0;
         foreach (var group in ToolboxCatalog.Groups)
         {
-            var tab = Add(ControlKind.TabPage, "GallerySection" + ++index, tabs.Id);
-            tab.Text = group.Name;
-            foreach (var kind in group.Components.Where(k => k is not (ControlKind.TabPage or ControlKind.AccordionItem)))
+            var kinds = group.Components.Where(k => !ToolboxCatalog.IsPro(k)).ToList();
+            if (kinds.Count == 0) continue;
+            var tab = Add(ControlKind.Section, "GallerySection" + ++index, content.Id);
+            tab.CssClass = "component-gallery";
+            Add(ControlKind.Heading, "GallerySectionHeading" + index, tab.Id).Text = group.Name;
+            foreach (var kind in kinds)
             {
                 var caption = Add(ControlKind.Paragraph, kind + "Caption", tab.Id);
                 caption.Text = ToolboxCatalog.DisplayName(kind);
                 caption.CssClass = "gallery-caption";
                 var component = Add(kind, kind + "Example", tab.Id);
                 if (kind == ControlKind.Button) component.OnClick = "ShowExampleMessage";
-                if (kind is ControlKind.Grid or ControlKind.DataList) component.Binding.CollectionSource = "Products";
-                if (kind == ControlKind.Grid) component.Columns = ["Sku", "Name", "Quantity"];
-                if (kind == ControlKind.StatCard) component.Binding.Source = "ItemCount";
+                if (kind == ControlKind.DataList) component.Binding.CollectionSource = "Products";
                 if (kind == ControlKind.NavLink) { component.Text = "Open Inventory.razor"; component.Href = "/inventory"; }
                 if (kind == ControlKind.Image) { component.MinHeight = 100; component.Text = "Choose an image URL in Properties"; }
                 page.AddDefaultChildren(component);
                 foreach (var child in page.Controls.Where(c => c.ParentId == component.Id).ToList())
                     Add(ControlKind.Paragraph, child.Name + "Content", child.Id).Text = "This content belongs to " + child.Text + ".";
-                if (component.IsContainer && kind is not (ControlKind.Tabs or ControlKind.Accordion))
+                if (component.IsContainer)
                     Add(ControlKind.Paragraph, kind + "Content", component.Id).Text = "Drop components inside this " + ToolboxCatalog.DisplayName(kind).ToLowerInvariant() + ".";
             }
         }
@@ -62,8 +62,7 @@ public static class PageTemplates
                 }
             }
             """;
-        page.Css += "\n.gallery-caption { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 12px 0 0; }\n" +
-            ".component-gallery > .fs-tabs > .fs-tab-panel { max-height: 470px; overflow: auto; align-content: start; }\n";
+        page.Css += "\n.gallery-caption { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 12px 0 0; }\n";
         ControlRegistry.Validate(page);
         return page;
 

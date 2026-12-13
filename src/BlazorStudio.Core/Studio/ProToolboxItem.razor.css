@@ -1,0 +1,13 @@
+.pro-tool-wrap{position:relative}
+.pro-tool{display:flex;align-items:center;gap:9px;padding:7px 9px;margin-bottom:4px;border:1px solid transparent;border-radius:6px;cursor:not-allowed;opacity:.45;user-select:none}
+.pro-tool:hover{opacity:.6}
+.pro-tool:focus-visible{opacity:.75;outline:2px solid #4f8cff;outline-offset:-2px}
+.pro-tool-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pro-tool-lock{display:inline-flex;color:inherit}
+.pro-tool-badge{flex:none;padding:1px 5px;border:1px solid currentColor;border-radius:8px;font-size:9px;font-weight:700;letter-spacing:.06em;line-height:1.3}
+.pro-tool-popover{position:absolute;z-index:90;left:8px;right:8px;top:calc(100% - 2px);padding:10px 12px;border:1px solid #3a4658;border-radius:6px;background:#1f2631;color:#dce4ef;box-shadow:0 8px 24px #0006;font-size:12px;line-height:1.45}
+.pro-tool-popover strong{display:block;margin-bottom:4px}
+.pro-tool-popover p{margin:0 0 8px;color:#a1afc2}
+.pro-tool-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pro-tool-actions a{color:#70b2ff}
+.pro-tool-actions button{padding:3px 10px;border:1px solid #3a4658;border-radius:4px;background:transparent;color:inherit;cursor:pointer;font:inherit}
