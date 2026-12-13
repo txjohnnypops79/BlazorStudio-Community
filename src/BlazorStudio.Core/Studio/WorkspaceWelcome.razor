@@ -6,7 +6,7 @@
     <div class="vs-start-window">
         <header class="vs-start-titlebar">
             <div><span class="vs-mark">FS</span><strong>Blazor Studio</strong><span>Start Window</span></div>
-            <button title="Continue to the designer" @onclick="ContinueDesigner">×</button>
+            @if (CanClose) { <button title="Close the start window" @onclick="Close">×</button> }
         </header>
 
         @if (!creating)
@@ -26,10 +26,6 @@
                             <span class="vs-command-icon">▯</span><span><strong>@designer.OpenProjectLabel</strong><small>@designer.OpenProjectDescription</small></span>
                         </button>
                     }
-                    <button class="vs-start-command" @onclick="ContinueDesigner">
-                        <span class="vs-command-icon">▣</span><span><strong>Open the visual page designer</strong><small>Design a website and its Razor pages</small></span>
-                    </button>
-                    <button class="vs-continue-link" @onclick="ContinueDesigner">Continue without a solution</button>
                 </aside>
 
                 <section class="vs-recent">
@@ -129,7 +125,8 @@
 
 @code {
     [Parameter] public EventCallback<WorkspaceSolution> Opened { get; set; }
-    [Parameter] public EventCallback ContinueDesigner { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public bool CanClose { get; set; }
 
     NewProjectRequest request = new();
     bool creating;

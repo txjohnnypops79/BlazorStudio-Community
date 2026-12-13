@@ -26,8 +26,12 @@ try
 
     // The syntax API is internal in the .NET 10 SDK. Keep the version-dependent adapter in this worker.
     var treeType = compiler.GetType("Microsoft.AspNetCore.Razor.Language.RazorSyntaxTree", true)!;
-    var tree = treeType.GetMethod("Parse", Flags | BindingFlags.Static)!.Invoke(null,
-        [RazorSourceDocument.Create(request.Text, request.Path), options, CancellationToken.None])!;
+    // SDK feature bands differ: newer ones add a trailing CancellationToken parameter.
+    var parse = treeType.GetMethods(Flags | BindingFlags.Static).Where(m => m.Name == "Parse").MaxBy(m => m.GetParameters().Length)!;
+    object?[] arguments = parse.GetParameters().Length == 3
+        ? [RazorSourceDocument.Create(request.Text, request.Path), options, CancellationToken.None]
+        : [RazorSourceDocument.Create(request.Text, request.Path), options];
+    var tree = parse.Invoke(null, arguments)!;
     var root = treeType.GetProperty("Root", Flags)!.GetValue(tree)!;
     var diagnostics = (IEnumerable)treeType.GetProperty("Diagnostics", Flags)!.GetValue(tree)!;
     var errors = diagnostics.Cast<object>().Select(d => d.ToString() ?? "Razor syntax error").ToArray();

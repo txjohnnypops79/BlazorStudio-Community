@@ -15,6 +15,8 @@
          The older Razor.Language package defines the same types and conflicts with it. -->
     <Reference Include="Microsoft.CodeAnalysis.Razor.Compiler" HintPath="$(StudioRazorToolsDirectory)/Microsoft.CodeAnalysis.Razor.Compiler.dll" />
     <Reference Include="Microsoft.AspNetCore.Razor.Utilities.Shared" HintPath="$(StudioRazorToolsDirectory)/Microsoft.AspNetCore.Razor.Utilities.Shared.dll" />
+    <!-- Some SDK feature bands build the compiler against ObjectPool; others do not ship it. -->
+    <Reference Include="Microsoft.Extensions.ObjectPool" HintPath="$(StudioRazorToolsDirectory)/Microsoft.Extensions.ObjectPool.dll" Condition="Exists('$(StudioRazorToolsDirectory)/Microsoft.Extensions.ObjectPool.dll')" />
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(StudioSdkDirectory)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(StudioSdkDirectory)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
   </ItemGroup>

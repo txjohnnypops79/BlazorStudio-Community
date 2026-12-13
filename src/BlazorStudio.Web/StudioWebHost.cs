@@ -14,7 +14,6 @@ public static class StudioWebHost
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents()
             .AddHubOptions(o => o.MaximumReceiveMessageSize = 4 * 1024 * 1024); // code editors send whole files
-        builder.Services.AddScoped<IProjectFiles, DiskProjectFiles>();
         builder.Services.AddScoped<IWorkspaceExecution, UnavailableWorkspaceExecution>();
         builder.Services.AddScoped<WorkspaceCloseGuard>();
         var workspaceRoot = Path.Combine(AppContext.BaseDirectory, "projects", "workspaces");
@@ -42,39 +41,4 @@ internal sealed class NoWorkspaceDialog : IWorkspaceDialog
     public bool IsAvailable => false;
     public Task<string?> ChooseExistingAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     public Task<string?> ChooseDestinationAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
-}
-
-/// <summary>No native dialogs in a browser: projects are kept in a "projects" folder beside the app.</summary>
-internal sealed class DiskProjectFiles : IProjectFiles
-{
-    private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "projects");
-
-    public Task<OpenedProject?> OpenAsync()
-    {
-        var latest = Directory.Exists(Root)
-            ? new DirectoryInfo(Root).GetFiles("*.json").Where(f => f.Name.EndsWith(".blazorproject.json", StringComparison.OrdinalIgnoreCase) || f.Name.EndsWith(".fsform.json", StringComparison.OrdinalIgnoreCase)).OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()
-            : null;
-        return Task.FromResult(latest is null ? null : new OpenedProject(latest.FullName, File.ReadAllText(latest.FullName)));
-    }
-
-    public Task<string?> SaveAsync(string json, string? currentPath, string suggestedName)
-    {
-        Directory.CreateDirectory(Root);
-        if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(suggestedName)) throw new InvalidOperationException("Choose a valid project name.");
-        var target = Path.GetFullPath(currentPath ?? Path.Combine(Root, suggestedName + ".blazorproject.json"));
-        if (currentPath is null && File.Exists(target))
-            target = Path.Combine(Root, suggestedName + "-" + Guid.NewGuid().ToString("N")[..8] + ".blazorproject.json");
-        if (!target.StartsWith(Path.GetFullPath(Root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Save projects inside the browser workspace.");
-        ProjectFileWriter.Save(target, json);
-        return Task.FromResult<string?>(target);
-    }
-
-    public async Task<string?> ExportAsync(string pageName, IReadOnlyDictionary<string, string> files)
-    {
-        var parent = Path.Combine(Root, "export");
-        Directory.CreateDirectory(parent);
-        return await GeneratedProjectWriter.WriteBundleAsync(parent,
-            pageName + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"), files);
-    }
 }

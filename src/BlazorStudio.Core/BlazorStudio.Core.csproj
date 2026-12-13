@@ -11,12 +11,14 @@
     <SupportedPlatform Include="browser" />
     <ProjectReference Include="../BlazorStudio.Designer/BlazorStudio.Designer.csproj" />
     <ProjectReference Include="../BlazorStudio.RazorWorker/BlazorStudio.RazorWorker.csproj" ReferenceOutputAssembly="false" />
-    <Content Include="../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/Microsoft.AspNetCore.Razor.Utilities.Shared.dll" Link="RazorWorker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/BlazorStudio.RazorWorker.dll;../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/BlazorStudio.RazorWorker.deps.json;../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/BlazorStudio.RazorWorker.runtimeconfig.json;../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/Microsoft.CodeAnalysis.dll;../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/Microsoft.CodeAnalysis.CSharp.dll;../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/Microsoft.CodeAnalysis.Razor.Compiler.dll" Link="RazorWorker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The worker loads the Razor compiler from the SDK. Copy it and every compiler dependency it needs. -->
+    <StudioRazorWorkerFile Include="BlazorStudio.RazorWorker.dll;BlazorStudio.RazorWorker.deps.json;BlazorStudio.RazorWorker.runtimeconfig.json;Microsoft.CodeAnalysis.dll;Microsoft.CodeAnalysis.CSharp.dll;Microsoft.CodeAnalysis.Razor.Compiler.dll;Microsoft.AspNetCore.Razor.Utilities.Shared.dll" />
+    <StudioRazorWorkerFile Include="Microsoft.Extensions.ObjectPool.dll" Condition="Exists('$(NetCoreRoot)sdk/$(NETCoreSdkVersion)/Sdks/Microsoft.NET.Sdk.Razor/tools/Microsoft.Extensions.ObjectPool.dll')" />
+    <Content Include="@(StudioRazorWorkerFile->'../BlazorStudio.RazorWorker/bin/$(Configuration)/net10.0/%(Identity)')" Link="RazorWorker/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
   </ItemGroup>
 

@@ -65,10 +65,7 @@
         Changed?.Invoke(value);
     }
 
-    public ValueTask RevealTextAsync(string text) => JS.InvokeVoidAsync("fsEditor.revealText", Id, text);
     public ValueTask RevealLineAsync(int line, int column) => JS.InvokeVoidAsync("fsEditor.revealLine", Id, line, column);
-    public ValueTask SetMarkersAsync(IEnumerable<CompileError> errors) =>
-        JS.InvokeVoidAsync("fsEditor.setMarkers", Id, errors.Select(e => new { line = e.Line, column = e.Column, message = e.Message }).ToArray());
 
     public async ValueTask DisposeAsync()
     {

@@ -7,20 +7,20 @@ public static class NativeRazorOutline
 {
     public static IReadOnlyList<NativeOutlineEntry> Build(NativeRazorDocument document)
     {
-        var rows = new List<NativeOutlineEntry>();
-        var parents = new Stack<NativeRazorElement>();
-        foreach (var element in document.Elements.OrderBy(e => e.Syntax.Start))
+        var rows = new List<NativeOutlineEntry>(document.Elements.Count);
+        var depths = new Dictionary<string, int>(StringComparer.Ordinal);
+        // Elements are in document order, so a parent's depth is always known before its children.
+        foreach (var element in document.Elements)
         {
-            while (parents.TryPeek(out var parent) && element.Syntax.Start >= parent.Syntax.End) parents.Pop();
+            var parentId = document.ParentElement(element.Id)?.Id;
+            var depth = parentId is null ? 0 : depths[parentId] + 1;
+            depths[element.Id] = depth;
             var name = document.Attribute(element, "id");
             var text = document.InnerText(element).Trim();
             var label = element.Tag + (name.Length > 0 ? " #" + name : text.Length > 0 ? " · " + text : "");
-            rows.Add(new(element.Id, parents.TryPeek(out var container) ? container.Id : null, parents.Count,
-                label.Length > 80 ? label[..77] + "…" : label, element.HasOpaqueContent, false));
-            if (element.EndTag is not null) parents.Push(element);
+            rows.Add(new(element.Id, parentId, depth, label.Length > 80 ? label[..77] + "…" : label, element.HasOpaqueContent, document.ChildrenOf(element.Id).Count > 0));
         }
-        var containers = rows.Where(r => r.ParentId is not null).Select(r => r.ParentId!).ToHashSet();
-        return rows.Select(r => r with { HasChildren = containers.Contains(r.Id) }).ToArray();
+        return rows;
     }
 
     public static IReadOnlyList<NativeOutlineEntry> Visible(IReadOnlyList<NativeOutlineEntry> rows, string search, ISet<string> collapsed)

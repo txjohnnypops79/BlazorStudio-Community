@@ -33,7 +33,6 @@ internal sealed class MainWindow : Form
 #if DEBUG
         services.AddBlazorWebViewDeveloperTools();
 #endif
-        services.AddSingleton<IProjectFiles>(new DialogProjectFiles(this));
         services.AddScoped<IWorkspaceExecution, DotNetWorkspaceExecution>();
         var workspaceDialog = new DesktopWorkspaceDialog(this);
         services.AddSingleton<IWorkspaceDialog>(workspaceDialog);
@@ -103,43 +102,5 @@ internal sealed class DesktopWorkspaceDialog(Form owner) : IWorkspaceDialog
             UseDescriptionForTitle = true
         };
         return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.SelectedPath : null;
-    }));
-}
-
-/// <summary>Open / Save / Export through native Windows dialogs.</summary>
-internal sealed class DialogProjectFiles(Form owner) : IProjectFiles
-{
-    private const string Filter = "Blazor website project (*.blazorproject.json)|*.blazorproject.json|Existing designer JSON (*.json)|*.json";
-
-    private T OnUi<T>(Func<T> action) => owner.InvokeRequired ? owner.Invoke(action) : action();
-
-    public Task<OpenedProject?> OpenAsync() => Task.FromResult(OnUi(() =>
-    {
-        using var dialog = new OpenFileDialog { Filter = Filter, Title = "Open page" };
-        return dialog.ShowDialog(owner) == DialogResult.OK
-            ? new OpenedProject(dialog.FileName, File.ReadAllText(dialog.FileName))
-            : null;
-    }));
-
-    public Task<string?> SaveAsync(string json, string? currentPath, string suggestedName) => Task.FromResult(OnUi(() =>
-    {
-        var target = currentPath;
-        if (target is null)
-        {
-            using var dialog = new SaveFileDialog { Filter = Filter, Title = "Save website project", FileName = suggestedName + ".blazorproject.json" };
-            if (dialog.ShowDialog(owner) != DialogResult.OK) return null;
-            target = dialog.FileName;
-        }
-        ProjectFileWriter.Save(target, json);
-        return target;
-    }));
-
-    public Task<string?> ExportAsync(string pageName, IReadOnlyDictionary<string, string> files) => Task.FromResult(OnUi(() =>
-    {
-        using var dialog = new FolderBrowserDialog { Description = $"Choose a folder to export {pageName} into", UseDescriptionForTitle = true };
-        if (dialog.ShowDialog(owner) != DialogResult.OK) return null;
-        // Each export gets its own folder. The writer refuses an existing destination.
-        return GeneratedProjectWriter.WriteBundleAsync(dialog.SelectedPath,
-            pageName + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"), files).GetAwaiter().GetResult();
     }));
 }

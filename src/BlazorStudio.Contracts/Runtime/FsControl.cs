@@ -64,9 +64,11 @@ public class FsControl
         or ControlKind.Section or ControlKind.Header or ControlKind.Footer or ControlKind.Sidebar or ControlKind.Tabs or ControlKind.TabPage or ControlKind.Accordion or ControlKind.AccordionItem;
     [JsonIgnore] public string PageNodeStyle => $"grid-column:span {Math.Clamp(ColumnSpan, 1, 12)};min-width:0;{(Visible ? "" : "display:none;")}";
     [JsonIgnore] public string ResponsiveStyle => $"width:100%;min-width:0;{(MinHeight > 0 ? $"min-height:{Math.Clamp(MinHeight, 0, 4000)}px;" : "")}{Style}";
-    [JsonIgnore] public string SafeHref => Uri.TryCreate(Href, UriKind.Absolute, out var uri)
-        ? uri.Scheme is "http" or "https" ? Href : "/"
-        : Href.StartsWith('/') || Href.StartsWith('#') || Href.StartsWith('?') ? Href : "/";
+    // Check local links first: on Linux and macOS, "/page" also parses as an absolute file:// URI.
+    [JsonIgnore] public string SafeHref =>
+        (Href.StartsWith('/') && !Href.StartsWith("//")) || Href.StartsWith('#') || Href.StartsWith('?') ? Href
+        : Uri.TryCreate(Href, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? Href
+        : "/";
     [JsonIgnore] public bool IsLocalPageLink => SafeHref.StartsWith('/') && !SafeHref.StartsWith("//");
 
     /// <summary>Dropdown options.</summary>

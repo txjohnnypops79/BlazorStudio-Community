@@ -23,7 +23,13 @@ public sealed partial class NativeRazorDocument
     public string Text { get; private set; }
     public string Path { get; }
     public RazorParseResult Parse { get; private set; }
+    /// <summary>Supported elements in document order.</summary>
     public List<NativeRazorElement> Elements { get; } = [];
+    // Built once per parse so lookups by id, parent and children are O(1) instead of scanning Elements.
+    readonly Dictionary<string, NativeRazorElement> byId = new(StringComparer.Ordinal);
+    readonly Dictionary<string, NativeRazorElement> parents = new(StringComparer.Ordinal);
+    readonly Dictionary<string, List<NativeRazorElement>> children = new(StringComparer.Ordinal);
+    const string RootKey = "";
     public List<string> Notices { get; } = [];
     public bool Editable => Parse.Root is not null && Parse.Errors.Length == 0;
     private readonly Stack<(string Before, string After)> undo = [], redo = [];
@@ -42,15 +48,26 @@ public sealed partial class NativeRazorDocument
         return attr is null ? "" : WebUtility.HtmlDecode(Text.Substring(attr.ValueStart, attr.ValueLength));
     }
     public string InnerText(NativeRazorElement element) => element.TextEditable ? WebUtility.HtmlDecode(Text[element.StartTag.End..element.EndTag!.Start]) : "";
-    public NativeRazorElement Find(string id) => Elements.FirstOrDefault(e => e.Id == id) ?? throw new WorkspaceOperationException("The selected element changed. Select it again.");
+    public NativeRazorElement Find(string id) => TryFind(id) ?? throw new WorkspaceOperationException("The selected element changed. Select it again.");
+    public NativeRazorElement? TryFind(string? id) => id is not null && byId.TryGetValue(id, out var element) ? element : null;
     void Index()
     {
         var previous = regions.Values.ToArray();
-        regions.Clear(); Elements.Clear(); Notices.Clear(); Notices.AddRange(Parse.Errors);
+        regions.Clear(); Elements.Clear(); byId.Clear(); parents.Clear(); children.Clear(); Notices.Clear(); Notices.AddRange(Parse.Errors);
         foreach (var component in Components.Components.Where(c => c.IsStale)) Notices.Add(component.DisplayName + ": metadata is stale. Register its source again; existing markup is code-only until refreshed.");
         if (Parse.Root is null) return;
-        Walk(Parse.Root);
-        void Walk(RazorSyntaxNode node, int scope = -1)
+        var opaque = new Dictionary<RazorSyntaxNode, bool>(ReferenceEqualityComparer.Instance);
+        // Each node's answer is cached, so checking every element's body stays linear in the tree size.
+        bool Opaque(RazorSyntaxNode n)
+        {
+            if (opaque.TryGetValue(n, out var known)) return known;
+            var result = n.Kind == "CSharpCodeBlockSyntax"
+                || n.Kind == "MarkupElementSyntax" && !KnownTag(n.Children.FirstOrDefault(c => c.Kind == "MarkupStartTagSyntax")?.Name ?? "")
+                || n.Children.Any(Opaque);
+            return opaque[n] = result;
+        }
+        Walk(Parse.Root, -1, null);
+        void Walk(RazorSyntaxNode node, int scope, NativeRazorElement? parent)
         {
             if (node.Kind == "MarkupElementSyntax")
             {
@@ -62,10 +79,9 @@ public sealed partial class NativeRazorDocument
                 if (!Tags.Contains(name) && (component is null || component.Generic))
                 {
                     Notices.Add($"{name} at offset {node.Start}: read-only boundary.");
-                    if (char.IsUpper(name[0])) foreach (var child in body) Walk(child, node.Start);
+                    if (char.IsUpper(name[0])) foreach (var child in body) Walk(child, node.Start, parent);
                     return;
                 }
-                bool Opaque(RazorSyntaxNode n) => n.Kind == "CSharpCodeBlockSyntax" || n.Kind == "MarkupElementSyntax" && !KnownTag(n.Children.FirstOrDefault(c => c.Kind == "MarkupStartTagSyntax")?.Name ?? "") || n.Children.Any(Opaque);
                 var attributes = start.Children.Where(c => c.Kind is "MarkupAttributeBlockSyntax" or "MarkupMinimizedAttributeBlockSyntax").ToArray();
                 var unknownAttributes = start.Children.Any(c => !attributes.Contains(c) && !string.IsNullOrWhiteSpace(Slice(c)));
                 bool DynamicAttribute(RazorSyntaxNode attribute)
@@ -75,10 +91,11 @@ public sealed partial class NativeRazorDocument
                     return attribute.Descendants().Any(c => c.Kind.StartsWith("CSharp", StringComparison.Ordinal));
                 }
                 var dynamicAttributes = attributes.Any(DynamicAttribute);
-                Elements.Add(new(node.Start.ToString(System.Globalization.CultureInfo.InvariantCulture), name, node, start, end, attributes, body.Any(Opaque) || unknownAttributes || dynamicAttributes,
-                    component is null && end is not null && body.All(c => c.Kind == "MarkupTextLiteralSyntax")) { Component = component, Scope = scope });
+                var element = new NativeRazorElement(node.Start.ToString(System.Globalization.CultureInfo.InvariantCulture), name, node, start, end, attributes, body.Any(Opaque) || unknownAttributes || dynamicAttributes,
+                    component is null && end is not null && body.All(c => c.Kind == "MarkupTextLiteralSyntax")) { Component = component, Scope = scope };
+                Add(element, parent);
                 if (component is not null) { Notices.AddRange(component.Diagnostics); Notices.Add(component.DisplayName + ": safe placeholder; application code is not executed in Design."); }
-                if (component is null || component.AllowsChildren) foreach (var child in body) Walk(child, scope);
+                if (component is null || component.AllowsChildren) foreach (var child in body) Walk(child, scope, element);
                 return;
             }
             if (node.Kind == "CSharpCodeBlockSyntax")
@@ -90,15 +107,24 @@ public sealed partial class NativeRazorDocument
                         region.Selected = previous[ordinal].Selected;
                     regions[node.Start] = region;
                     foreach (var branch in region.Branches)
-                        foreach (var child in branch.Body) Walk(child, branch.Scope);
+                        foreach (var child in branch.Body) Walk(child, branch.Scope, parent);
                     return;
                 }
                 var directive = node.Descendants().FirstOrDefault(n => n.Kind == "RazorDirectiveSyntax");
                 Notices.Add(directive is not null ? $"@{directive.Name} is preserved in source." : $"Dynamic Razor at offset {node.Start} is read-only. Use application Preview for its live output.");
                 return;
             }
-            foreach (var child in node.Children) Walk(child, scope);
+            foreach (var child in node.Children) Walk(child, scope, parent);
         }
+    }
+    void Add(NativeRazorElement element, NativeRazorElement? parent)
+    {
+        Elements.Add(element);
+        byId[element.Id] = element;
+        if (parent is not null) parents[element.Id] = parent;
+        var key = parent?.Id ?? RootKey;
+        if (!children.TryGetValue(key, out var siblings)) children[key] = siblings = [];
+        siblings.Add(element);
     }
     bool KnownTag(string tag) => Tags.Contains(tag) || Components.Resolve(tag) is { Generic: false };
     public Task SetAttributeAsync(string id, string name, string value) => ChangeAsync(AttributeChange(id, name, value));
@@ -122,8 +148,7 @@ public sealed partial class NativeRazorDocument
             throw new WorkspaceOperationException("Choose a supported boolean property.");
         return SetAttributeAsync(id, name, value ? name : "");
     }
-    public IReadOnlyList<NativeRazorElement> ChildrenOf(string id) =>
-        Elements.Where(e => ParentOf(e)?.Id == id).ToArray();
+    public IReadOnlyList<NativeRazorElement> ChildrenOf(string id) => children.TryGetValue(id, out var list) ? list : [];
     public NativeRazorElement? ParentElement(string id) => ParentOf(Find(id));
     public async Task SetTextAsync(string id, string value)
     {
@@ -172,7 +197,7 @@ public sealed partial class NativeRazorDocument
         if (before is not null && ParentOf(before)?.Id != parentId) throw new WorkspaceOperationException("Choose a sibling inside the target container.");
         await ChangeAsync(new TextChange(new TextSpan(element.Syntax.Start, element.Syntax.Length), ""), InsertFragment(parent, before, Slice(element.Syntax), false));
     }
-    NativeRazorElement? ParentOf(NativeRazorElement element) => Elements.Where(e => e.StartTag.End <= element.Syntax.Start && e.EndTag is not null && e.EndTag.Start >= element.Syntax.End).OrderBy(e => e.Syntax.Length).FirstOrDefault();
+    NativeRazorElement? ParentOf(NativeRazorElement element) => parents.GetValueOrDefault(element.Id);
     TextChange InsertFragment(NativeRazorElement? parent, NativeRazorElement? before, string fragment, bool addNewLines = true)
     {
         if (before is not null && before.Scope != (parent?.Scope ?? -1))
@@ -216,7 +241,7 @@ public sealed partial class NativeRazorDocument
         {
             if (node.Kind == "MarkupElementSyntax")
             {
-                var element = Elements.FirstOrDefault(e => e.Syntax == node);
+                var element = TryFind(node.Start.ToString(System.Globalization.CultureInfo.InvariantCulture)) is { } found && found.Syntax == node ? found : null;
                 if (element is null)
                 {
                     var start = node.Children.FirstOrDefault(c => c.Kind == "MarkupStartTagSyntax");

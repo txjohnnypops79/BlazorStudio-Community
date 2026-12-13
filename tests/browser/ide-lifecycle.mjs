@@ -43,26 +43,19 @@ try {
   browser = await chromium.launch({ headless: true });
   page = await browser.newPage();
   await page.goto(url);
-  // Monaco is initialized after Blazor becomes interactive; do not click prerendered buttons before that.
-  await page.waitForFunction(() => window.monaco?.editor?.getModels && window.fsEditor);
-  // Opening Code also loads the bundled Monaco editor if the initial Design view has no editor yet.
   await page.waitForSelector('.st-root');
-  const continueButton = page.getByRole('button', { name: 'Continue without a solution', exact: true });
-  if (await continueButton.count()) {
-    await continueButton.first().click();
-    await page.locator('.ws-welcome').waitFor({ state: 'hidden' });
-  }
-  // The same lifecycle run accepts a trusted local extension test in the Pro checkout.
-  if (process.env.BLAZORSTUDIO_TEST_BROWSER_EXTENSION) {
-    const { verifyProPanel } = await import(process.env.BLAZORSTUDIO_TEST_BROWSER_EXTENSION);
-    await verifyProPanel(page);
-  }
-  const codeTab = page.getByRole('button', { name: 'Home.cs', exact: true });
-  if (await codeTab.count()) await codeTab.click();
-  await page.waitForFunction(() => window.monaco?.editor?.getModels && window.fsEditor);
-  const run = page.locator('.st-run');
-  assert.equal(await run.isDisabled(), true, 'The Web IDE must not enable arbitrary C# Run.');
+  // With nothing open, the start window is the whole IDE and cannot be dismissed.
+  await page.locator('.ws-welcome').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Close the start window' }).count(), 0, 'The start window must stay open while nothing is open.');
+  // Monaco is initialized after Blazor becomes interactive; nothing is open yet, so load it through the editor host.
+  await page.waitForFunction(() => window.fsEditor);
   const result = await page.evaluate(async () => {
+    const warm = document.createElement('div');
+    warm.id = 'lifecycle-warmup'; warm.style.cssText = 'width:400px;height:180px';
+    document.body.appendChild(warm);
+    await window.fsEditor.create(warm.id, 'csharp', '', false, { invokeMethodAsync: async () => {} });
+    window.fsEditor.dispose(warm.id);
+    warm.remove();
     const initialModels = window.monaco.editor.getModels().length;
     const element = document.createElement('div');
     element.id = 'lifecycle-probe'; element.style.cssText = 'width:400px;height:180px';
@@ -84,8 +77,14 @@ try {
     return { completedEditorCycles: 50, cancelledEditorCycles: 50, initialModels, finalModels: window.monaco.editor.getModels().length };
   });
   assert.equal(result.initialModels, result.finalModels);
-  result.webIdeRunDisabled = true;
   await checkNativeBranches(page, path.dirname(dll), output);
+  assert.equal(await page.getByRole('button', { name: 'Build & Run' }).first().isDisabled(), true, 'The Web IDE must not enable arbitrary C# Run.');
+  result.webIdeRunDisabled = true;
+  // The same lifecycle run accepts a trusted local extension test in the Pro checkout. Panels appear once a solution is open.
+  if (process.env.BLAZORSTUDIO_TEST_BROWSER_EXTENSION) {
+    const { verifyProPanel } = await import(process.env.BLAZORSTUDIO_TEST_BROWSER_EXTENSION);
+    await verifyProPanel(page);
+  }
   result.projectToolboxSavedAndReopened = true;
   result.imageSourcesAndLocalCssVerified = true;
   result.pointerMoveResizeLayersSavedAndReopened = true;
