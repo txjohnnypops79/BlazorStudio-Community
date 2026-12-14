@@ -28,6 +28,7 @@ public sealed partial class NativeRazorDocument
             if (attr is null || attr.Descendants().Any(n => n.Kind.StartsWith("CSharp", StringComparison.Ordinal))) return "";
             return WebUtility.HtmlDecode(Text.Substring(attr.ValueStart, attr.ValueLength));
         }
+        if (RenderFormComponent(node, start, html, render, Literal)) return;
         var title = Literal("Title");
         var hint = Literal("Placeholder");
         var folded = start.Children.Any(a => a.Name is "DialogClass" or "ConfirmButtonText" or "Context");
@@ -52,6 +53,46 @@ public sealed partial class NativeRazorDocument
             html.Append("</tbody></table>");
         }
         html.Append(folded ? "</details>" : "</div>");
+    }
+
+    // Blazor's built-in form components render plain HTML at run time. Draw that HTML so the
+    // canvas shows real text boxes and selects instead of component names. Only literal
+    // attributes are copied; bound values and other expressions are never evaluated.
+    static readonly string[] FormAttributes = ["id", "class", "style", "title", "placeholder", "name", "rows", "cols", "min", "max", "step", "maxlength", "aria-label", "autocomplete"];
+    static readonly HashSet<string> ValidationComponents = ["DataAnnotationsValidator", "ObjectGraphDataAnnotationsValidator", "ValidationSummary", "ValidationMessage"];
+
+    bool RenderFormComponent(RazorSyntaxNode node, RazorSyntaxNode start, StringBuilder html, Action<RazorSyntaxNode> render, Func<string, string> literal)
+    {
+        var name = start.Name!;
+        // Validation output is empty until the running form has errors, as it is at run time.
+        if (ValidationComponents.Contains(name)) return true;
+        string? tag = null, type = null;
+        switch (name)
+        {
+            case "EditForm": tag = "form"; break;
+            case "InputText": tag = "input"; type = literal("type") is { Length: > 0 } t ? t : "text"; break;
+            case "InputNumber": tag = "input"; type = "number"; break;
+            case "InputDate": tag = "input"; type = literal("Type") switch { "InputDateType.DateTimeLocal" => "datetime-local", "InputDateType.Month" => "month", "InputDateType.Time" => "time", _ => "date" }; break;
+            case "InputCheckbox": tag = "input"; type = "checkbox"; break;
+            case "InputRadio": tag = "input"; type = "radio"; break;
+            case "InputFile": tag = "input"; type = "file"; break;
+            case "InputTextArea": tag = "textarea"; break;
+            case "InputSelect": tag = "select"; break;
+            case "InputRadioGroup":
+                foreach (var child in node.Children.Where(c => c != start && c.Kind != "MarkupEndTagSyntax")) render(child);
+                return true;
+        }
+        if (tag is null) return false;
+        html.Append('<').Append(tag).Append(" data-native-boundary data-native-form-control=\"").Append(Encode(name)).Append('"');
+        if (type is not null) html.Append(" type=\"").Append(Encode(type)).Append('"');
+        foreach (var attribute in FormAttributes)
+            if (literal(attribute) is { Length: > 0 } value) html.Append(' ').Append(attribute).Append("=\"").Append(Encode(value)).Append('"');
+        if (tag is "input" or "textarea") html.Append(" readonly tabindex=\"-1\"");
+        if (tag == "input") { html.Append(" />"); return true; }
+        html.Append('>');
+        foreach (var child in node.Children.Where(c => c != start && c.Kind != "MarkupEndTagSyntax")) render(child);
+        html.Append("</").Append(tag).Append('>');
+        return true;
     }
 
     // Read literal titles from a local field initializer. Razor templates are replaced

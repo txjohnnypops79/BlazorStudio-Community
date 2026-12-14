@@ -90,6 +90,8 @@ public static class NativeRazorPresentation
         .native-resize-handles[hidden],.native-resize-handles>[hidden]{display:none!important}
         .native-resize-handles>span{position:absolute;display:block;width:9px;height:9px;transform:translate(-50%,-50%);background:white;border:1px solid #1864c0;pointer-events:auto}
         .native-resize-handles>[data-native-move]{left:50%;top:-15px;width:36px;height:16px;text-align:center;font:10px/16px system-ui;color:#174b91;cursor:move;border-radius:3px}
+        /* Form controls are drawings of the running page. A click selects the surrounding element. */
+        input[data-native-form-control],select[data-native-form-control],textarea[data-native-form-control]{pointer-events:none}
         .native-boundary{position:relative;min-width:0}
         .native-boundary>small{display:none}
         .native-boundary:empty{min-height:1.4em}

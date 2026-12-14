@@ -275,6 +275,38 @@ public sealed class NativeRazorTests : IDisposable
     }
 
     [TestMethod]
+    public async Task BuiltInFormComponentsDrawTheirHtmlControls()
+    {
+        const string source = """
+            <EditForm Model="@model" OnValidSubmit="@Save" class="login-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <label for="user">User</label>
+                <InputText id="user" @bind-Value="model.User" class="form-control" placeholder="Username" />
+                <InputText id="pass" @bind-Value="model.Password" type="password" class="form-control" />
+                <ValidationMessage For="@(() => model.User)" />
+                <InputNumber @bind-Value="model.Count" class="@countClass" />
+                <InputCheckbox @bind-Value="model.Remember" />
+                <InputTextArea @bind-Value="model.Notes" rows="3" />
+                <InputSelect @bind-Value="model.Role" class="form-select"><option value="a">Admin</option></InputSelect>
+            </EditForm>
+            """;
+        var document = await NativeRazorDocument.OpenAsync(source, "Login.razor");
+        var html = document.RenderHtml();
+        StringAssert.Contains(html, "<form data-native-boundary data-native-form-control=\"EditForm\" class=\"login-form\">");
+        StringAssert.Contains(html, "<input data-native-boundary data-native-form-control=\"InputText\" type=\"text\" id=\"user\" class=\"form-control\" placeholder=\"Username\" readonly tabindex=\"-1\" />");
+        StringAssert.Contains(html, "type=\"password\" id=\"pass\"");
+        StringAssert.Contains(html, "data-native-form-control=\"InputNumber\" type=\"number\" readonly");
+        StringAssert.Contains(html, "type=\"checkbox\"");
+        StringAssert.Contains(html, "<textarea data-native-boundary data-native-form-control=\"InputTextArea\" rows=\"3\" readonly tabindex=\"-1\"></textarea>");
+        StringAssert.Contains(html, "<select data-native-boundary data-native-form-control=\"InputSelect\" class=\"form-select\"><option");
+        StringAssert.Contains(html, ">Admin</option></select>");
+        Assert.DoesNotContain("Validation", html, "Validation output is empty until the running form has errors.");
+        Assert.DoesNotContain("model.", html, "Bound values and expressions are never rendered.");
+        Assert.AreEqual(source, document.Text);
+    }
+
+    [TestMethod]
     public async Task ExistingHandlersRejectLambdasWrongSignaturesAndMemberCollisions()
     {
         var model = await NativeRazorDocument.OpenAsync("<button @onclick=\"() => Save(1)\">Save</button>", "Page.razor");
