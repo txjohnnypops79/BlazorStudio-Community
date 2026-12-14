@@ -122,7 +122,7 @@ internal sealed class NativeDesignAssets(WorkspaceSolution solution, IWorkspaceS
         return value => images.GetValueOrDefault(value);
     }
 
-    internal async Task<string> StylesAsync(NativeRazorDocument document, NativeDesignStyles styles)
+    internal async Task<string> StylesAsync(NativeRazorDocument document, NativeDesignStyles styles, string? layoutPath = null)
     {
         styles.LoadedFiles.Clear();
         var ownFiles = NativeRazorFiles.Flatten(project.Children).Where(n => !n.IsDirectory).ToArray();
@@ -161,7 +161,8 @@ internal sealed class NativeDesignAssets(WorkspaceSolution solution, IWorkspaceS
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WorkspaceOperationException)
             { notice("Stylesheet discovery unavailable for " + host.Name + ". " + ex.Message); }
         }
-        ordered.AddRange(ownFiles.Where(f => f.Name.EndsWith("Layout.razor.css", StringComparison.OrdinalIgnoreCase)).Select(f => f.Path));
+        if (layoutPath is not null)
+            ordered.AddRange(ownFiles.Where(f => f.Path.Equals(layoutPath + ".css", StringComparison.OrdinalIgnoreCase)).Select(f => f.Path));
         ordered.AddRange(ownFiles.Where(f => f.Path.Equals(document.Path + ".css", StringComparison.OrdinalIgnoreCase)).Select(f => f.Path));
         foreach (var path in styles.AdditionalFiles)
         {

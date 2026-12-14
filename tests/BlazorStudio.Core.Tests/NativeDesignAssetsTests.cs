@@ -53,6 +53,36 @@ public sealed class NativeDesignAssetsTests
     }
 
     [TestMethod]
+    public async Task OnlyThePageLayoutScopedCssStylesTheCanvas()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "StudioAssetTests", Guid.NewGuid().ToString("N"));
+        var layouts = Path.Combine(root, "Layout");
+        Directory.CreateDirectory(layouts);
+        try
+        {
+            var project = Path.Combine(root, "Demo.csproj");
+            await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+            await File.WriteAllTextAsync(Path.Combine(layouts, "MainLayout.razor"), "@inherits LayoutComponentBase\n<div class=\"page-container\"><main><article>@Body</article></main></div>");
+            // An application shell commonly clips main/article. Another layout reusing those tags must not inherit it.
+            await File.WriteAllTextAsync(Path.Combine(layouts, "MainLayout.razor.css"), "main{overflow:hidden;height:100%}");
+            await File.WriteAllTextAsync(Path.Combine(layouts, "LoginLayout.razor"), "@inherits LayoutComponentBase\n<div class=\"page\"><main><article class=\"content\">@Body</article></main></div>");
+            await File.WriteAllTextAsync(Path.Combine(layouts, "LoginLayout.razor.css"), ".page{background:#abcdef}");
+            var page = Path.Combine(root, "Login.razor");
+            const string source = "@page \"/login\"\n@layout LoginLayout\n<div class=\"min-vh-100\"><h1>Login</h1></div>";
+            await File.WriteAllTextAsync(page, source);
+            var workspace = new DotNetWorkspaceService(root, new NoDialog(), true);
+            var solution = await workspace.OpenAsync(project);
+            var document = await NativeRazorDocument.OpenAsync(source, page);
+            var html = await NativeRazorPresentation.BuildAsync(document, solution, workspace);
+            StringAssert.Contains(html, ".page{background:#abcdef}");
+            StringAssert.Contains(html, "<article data-layout-id=");
+            StringAssert.Contains(html, ">Login</h1>");
+            Assert.IsFalse(html.Contains("main{overflow:hidden", StringComparison.Ordinal), "MainLayout scoped CSS must not style a page that uses LoginLayout.");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [TestMethod]
     public async Task RepeatedStylesKeepCascadeAndLiteralCssAndSvgFragmentsSurvive()
     {
         var root = Path.Combine(Path.GetTempPath(), "StudioAssetTests", Guid.NewGuid().ToString("N"));

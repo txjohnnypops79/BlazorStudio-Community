@@ -16,8 +16,6 @@ public static class NativeRazorPresentation
         var css = new System.Text.StringBuilder();
         css.AppendLine(".native-component{border:1px dashed #86a9d8;border-left:3px solid #e99a31;background:#fff;border-radius:4px;padding:10px;margin:8px 0;min-height:45px}.native-component-label{font:600 12px system-ui;color:#34567e;margin-bottom:5px}.native-component-value{display:inline-block;font:11px system-ui;color:#738095;margin:3px 8px 3px 0}.native-component-content{padding:8px;min-height:28px;background:#f5f7fa;border:1px dashed #d2dbe7;margin-top:6px}");
         var assets = new NativeDesignAssets(solution, workspace, project, Notice, token);
-        css.AppendLine(await assets.StylesAsync(document, styles));
-        var html = document.RenderWithAssets(null, await assets.ImagesAsync(document));
         string? layout = Directive(document, "layout");
         if (layout is null)
         {
@@ -40,13 +38,16 @@ public static class NativeRazorPresentation
                 layout = SyntaxFactory.ParseExpression(expression).DescendantNodesAndSelf().OfType<TypeOfExpressionSyntax>().FirstOrDefault()?.Type.ToString();
             }
         }
+        var layoutFiles = layout is null ? [] : files.Where(f => f.Name == layout.Split('.').Last() + ".razor").ToArray();
+        // Scoped CSS belongs to one component. Only the layout this page actually uses may style the canvas,
+        // otherwise rules such as MainLayout's `main { overflow: hidden }` collapse a page that uses another layout.
+        css.AppendLine(await assets.StylesAsync(document, styles, layoutFiles.Length == 1 ? layoutFiles[0].Path : null));
+        var html = document.RenderWithAssets(null, await assets.ImagesAsync(document));
         if (layout is not null)
         {
-            var name = layout.Split('.').Last() + ".razor";
-            var candidates = files.Where(f => f.Name == name).ToArray();
-            if (candidates.Length == 1)
+            if (layoutFiles.Length == 1)
             {
-                var parsed = await NativeRazorDocument.OpenAsync((await workspace.OpenDocumentAsync(solution, candidates[0].Path, token)).Text, candidates[0].Path, token);
+                var parsed = await NativeRazorDocument.OpenAsync((await workspace.OpenDocumentAsync(solution, layoutFiles[0].Path, token)).Text, layoutFiles[0].Path, token);
                 // Layout elements are presentation only, so their source IDs must never target the active page.
                 const string slot = "<native-page-slot></native-page-slot>";
                 var shell = parsed.RenderWithAssets(slot, await assets.ImagesAsync(parsed)).Replace("data-native-id=", "data-layout-id=", StringComparison.Ordinal);
