@@ -278,6 +278,7 @@ public sealed class NativeRazorTests : IDisposable
     public async Task BuiltInFormComponentsDrawTheirHtmlControls()
     {
         const string source = """
+            <NavigationLock ConfirmExternalNavigation="true" />
             <EditForm Model="@model" OnValidSubmit="@Save" class="login-form">
                 <DataAnnotationsValidator />
                 <ValidationSummary />
@@ -303,6 +304,7 @@ public sealed class NativeRazorTests : IDisposable
         StringAssert.Contains(html, ">Admin</option></select>");
         Assert.DoesNotContain("Validation", html, "Validation output is empty until the running form has errors.");
         Assert.DoesNotContain("model.", html, "Bound values and expressions are never rendered.");
+        Assert.DoesNotContain("NavigationLock", html, "Components without page output draw nothing.");
         Assert.AreEqual(source, document.Text);
     }
 

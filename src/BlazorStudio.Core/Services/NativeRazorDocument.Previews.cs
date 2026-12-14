@@ -59,13 +59,14 @@ public sealed partial class NativeRazorDocument
     // canvas shows real text boxes and selects instead of component names. Only literal
     // attributes are copied; bound values and other expressions are never evaluated.
     static readonly string[] FormAttributes = ["id", "class", "style", "title", "placeholder", "name", "rows", "cols", "min", "max", "step", "maxlength", "aria-label", "autocomplete"];
-    static readonly HashSet<string> ValidationComponents = ["DataAnnotationsValidator", "ObjectGraphDataAnnotationsValidator", "ValidationSummary", "ValidationMessage"];
+    // These render no page content: validation output is empty until the running form has errors,
+    // and the others only affect navigation or the document head.
+    static readonly HashSet<string> SilentComponents = ["DataAnnotationsValidator", "ObjectGraphDataAnnotationsValidator", "ValidationSummary", "ValidationMessage", "NavigationLock", "HeadContent", "FocusOnNavigate"];
 
     bool RenderFormComponent(RazorSyntaxNode node, RazorSyntaxNode start, StringBuilder html, Action<RazorSyntaxNode> render, Func<string, string> literal)
     {
         var name = start.Name!;
-        // Validation output is empty until the running form has errors, as it is at run time.
-        if (ValidationComponents.Contains(name)) return true;
+        if (SilentComponents.Contains(name)) return true;
         string? tag = null, type = null;
         switch (name)
         {
