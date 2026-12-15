@@ -131,10 +131,10 @@ public sealed partial class NativeRazorDocument
         if (!element.TextEditable) throw new WorkspaceOperationException("Only literal text can be edited here. This element contains nested or dynamic content.");
         await ChangeAsync(new TextChange(TextSpan.FromBounds(element.StartTag.End, element.EndTag!.Start), Encode(value)));
     }
-    public async Task DeleteAsync(string id)
+    public async Task DeleteAsync(string id, bool includeCode = false)
     {
         var element = Find(id);
-        if (element.HasOpaqueContent) throw new WorkspaceOperationException("This element contains code-only regions. Delete or change it in Code to preserve your intent.");
+        if (!includeCode && element.HasOpaqueContent) throw new WorkspaceOperationException("This element contains code-only regions. Delete or change it in Code to preserve your intent.");
         await ChangeAsync(new TextChange(new TextSpan(element.Syntax.Start, element.Syntax.Length), ""));
     }
     public Task AddAsync(string? parentId, string tag, string? beforeId = null)

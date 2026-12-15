@@ -55,6 +55,11 @@
 .native-designer footer details div{padding:4px 0}.native-designer footer summary{cursor:pointer}
 .native-designer:has(footer details[open]) footer{box-sizing:border-box;height:clamp(35px,var(--studio-notices,100px),40%);max-height:none}
 .native-designer:not(:has(footer details[open])) ::deep [data-split=notices]{display:none}
+.native-delete-dialog ul{margin:8px 0 12px;padding-left:18px;display:grid;gap:4px}
+.native-delete-dialog code{font:12px Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere}
+.native-delete-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.native-delete-dialog .native-danger{background:#b42335;border-color:#b42335;color:#fff}
+.native-delete-dialog .native-danger:hover{background:#c8303f;border-color:#c8303f}
 .native-focus .native-body{grid-template-columns:minmax(0,1fr)}.native-focus .native-body>aside{display:none}
 .native-focus ::deep [data-split=palette],.native-focus ::deep [data-split=inspector]{display:none}
 @media(max-width:1000px){.native-selection-tools small{display:none}.native-layout-grid{grid-template-columns:minmax(0,1fr)}.native-document-title{min-width:110px}.native-canvas{padding:8px}}

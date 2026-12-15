@@ -218,6 +218,17 @@ public sealed class NativeRazorTests : IDisposable
             """);
         await doc.UndoAsync();
 
+        // Delete names the code it would remove, and refuses until the caller includes it.
+        var removing = await NativeRazorDocument.OpenAsync(source, "Login.razor");
+        var login = removing.Elements.Single(e => e.Tag == "button").Id;
+        CollectionAssert.AreEqual(new[] { "disabled=\"@busy\"", "@if (busy) { … }" }, removing.CodeInside([login]).ToArray());
+        Assert.AreEqual(0, removing.CodeInside([removing.Elements.First(e => e.Tag == "label").Id]).Count);
+        await Assert.ThrowsAsync<WorkspaceOperationException>(() => removing.DeleteManyAsync([login]));
+        await removing.DeleteManyAsync([login], includeCode: true);
+        Assert.DoesNotContain("@if (busy)", removing.Text);
+        await removing.UndoAsync();
+        Assert.AreEqual(source, removing.Text);
+
         // Code still cannot leave its component.
         var outside = await NativeRazorDocument.OpenAsync(source, "Login.razor");
         await Assert.ThrowsAsync<WorkspaceOperationException>(() => outside.MoveAsync(outside.Elements.Single(e => e.Tag == "button").Id, outside.Elements.Single(e => outside.Attribute(e, "class") == "card").Id));

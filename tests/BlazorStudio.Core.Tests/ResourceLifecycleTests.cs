@@ -43,6 +43,43 @@ public sealed class ResourceLifecycleTests
     }
 
     [TestMethod]
+    public async Task DeletingAControlWithCodeAsksFirstAndUndoRestoresIt()
+    {
+        const string source = "<div><p>Static</p><button disabled=\"@busy\">@if (busy) { <span>Wait</span> } Login</button></div>\n@code { bool busy; }";
+        var document = await NativeRazorDocument.OpenAsync(source, "Login.razor");
+        await using var fixture = new Fixture();
+        var (designer, _) = await fixture.Renderer.Mount<HeadlessNativeDesigner>(new() { [nameof(NativeRazorDesigner.Document)] = document });
+        object? Pending() => typeof(NativeRazorDesigner).GetField("pendingDelete", Hidden)!.GetValue(designer);
+        Task Call(string name) => (Task)typeof(NativeRazorDesigner).GetMethod(name, Hidden)!.Invoke(designer, null)!;
+
+        // Static markup is deleted at once.
+        await fixture.Invoke(() => designer.SelectNative(document.Elements.Single(e => e.Tag == "p").Id));
+        await fixture.Invoke(designer.DeleteNative);
+        Assert.IsNull(Pending());
+        Assert.DoesNotContain("<p>Static</p>", document.Text);
+        await fixture.Invoke(document.UndoAsync);
+        Assert.AreEqual(source, document.Text);
+
+        // Code waits for confirmation. Cancel keeps everything.
+        await fixture.Invoke(() => designer.SelectNative(document.Elements.Single(e => e.Tag == "button").Id));
+        await fixture.Invoke(designer.DeleteNative);
+        Assert.IsNotNull(Pending());
+        Assert.AreEqual(source, document.Text);
+        await fixture.Invoke(() => Call("CancelDelete"));
+        Assert.IsNull(Pending());
+        Assert.AreEqual(source, document.Text);
+
+        // Confirm removes the control with its code, and one Undo brings both back.
+        await fixture.Invoke(() => designer.SelectNative(document.Elements.Single(e => e.Tag == "button").Id));
+        await fixture.Invoke(designer.DeleteNative);
+        await fixture.Invoke(() => Call("ConfirmDeleteAsync"));
+        Assert.DoesNotContain("<button", document.Text);
+        StringAssert.Contains(document.Text, "@code { bool busy; }");
+        await fixture.Invoke(document.UndoAsync);
+        Assert.AreEqual(source, document.Text);
+    }
+
+    [TestMethod]
     public async Task StudioReleasesShellReturnedAfterTheComponentCloses()
     {
         await using var fixture = new Fixture(); fixture.Js.DelayShell = true;

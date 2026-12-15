@@ -236,6 +236,21 @@
     <footer role="status">@error
         <details><summary>@Document.Notices.Distinct().Count() source / design notices</summary>@foreach (var notice in Document.Notices.Distinct()) { <div>@notice</div> }</details>
     </footer>
+    @if (pendingDelete is { } pending)
+    {
+        <div class="st-command-backdrop" @onkeydown="DeleteDialogKey">
+            <section class="st-command-dialog native-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="native-delete-title" aria-describedby="native-delete-body">
+                <h3 id="native-delete-title">@pending.Title</h3>
+                <div id="native-delete-body">
+                    <p>This also removes the Razor code inside it:</p>
+                    <ul>@foreach (var snippet in pending.Code.Take(8)) { <li><code>@snippet</code></li> }</ul>
+                    @if (pending.Code.Count > 8) { <p>and @(pending.Code.Count - 8) more.</p> }
+                    <p>Methods and fields in <code>@@code</code> stay. Use Undo to bring it all back.</p>
+                </div>
+                <footer><button type="button" @ref="cancelDelete" @onclick="CancelDelete">Cancel</button><button type="button" class="native-danger" data-command="confirm-delete" @onclick="ConfirmDeleteAsync">Delete</button></footer>
+            </section>
+        </div>
+    }
 </section>
 
 @code {
@@ -336,6 +351,7 @@
                 await module.InvokeVoidAsync("mount", root, frame, reference);
             }
             if (disposed) return;
+            if (focusCancel && pendingDelete is not null && cancelDelete.Context is not null) { focusCancel = false; await cancelDelete.FocusAsync(); }
             if (rendered != Html) { rendered = Html; await module.InvokeVoidAsync("render", root, Html, selected, selectedIds); }
             else await module.InvokeVoidAsync("select", root, selected, selectedIds);
             if (reveal is { } target)
@@ -383,7 +399,33 @@
             return Document.AddToolAsync(parent, kind, before);
         return Document.AddAsync(parent, key, before);
     });
-    [JSInvokable] public Task DeleteNative() => selectedIds.Count == 0 ? Task.CompletedTask : EditAsync(() => Document.DeleteManyAsync(selectedIds));
+    // Controls that hold Razor code are deleted only after the user confirms the code
+    // that goes with them. Undo restores the markup and the code in one step.
+    sealed record PendingDelete(string[] Ids, string Title, IReadOnlyList<string> Code);
+    PendingDelete? pendingDelete;
+    [JSInvokable] public Task DeleteNative()
+    {
+        if (selectedIds.Count == 0 || working) return Task.CompletedTask;
+        IReadOnlyList<string> code;
+        try { code = Document.CodeInside(selectedIds); }
+        catch (Exception ex) { error = ex.Message; return InvokeAsync(StateHasChanged); }
+        if (code.Count == 0) return EditAsync(() => Document.DeleteManyAsync(selectedIds));
+        var title = selectedIds.Count == 1 && Document.Elements.FirstOrDefault(e => e.Id == selectedIds[0]) is { } element
+            ? $"Delete this <{element.Tag}>?" : $"Delete {selectedIds.Count} controls?";
+        pendingDelete = new([.. selectedIds], title, code);
+        focusCancel = true;
+        return InvokeAsync(StateHasChanged);
+    }
+    Task ConfirmDeleteAsync()
+    {
+        if (pendingDelete is not { } pending) return Task.CompletedTask;
+        pendingDelete = null;
+        return EditAsync(() => Document.DeleteManyAsync(pending.Ids, includeCode: true));
+    }
+    Task CancelDelete() { pendingDelete = null; return InvokeAsync(StateHasChanged); }
+    ElementReference cancelDelete;
+    bool focusCancel;
+    Task DeleteDialogKey(KeyboardEventArgs e) => e.Key == "Escape" ? CancelDelete() : Task.CompletedTask;
     [JSInvokable] public Task UnsupportedDrop()
     {
         error = "This preview has no editable drop location. Choose an HTML container inside the template.";

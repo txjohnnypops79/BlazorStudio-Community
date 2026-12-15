@@ -13,10 +13,15 @@ public sealed partial class NativeRazorDocument
         return selected.Where(e => !selected.Any(parent => parent != e && parent.Syntax.Start <= e.Syntax.Start && parent.Syntax.End >= e.Syntax.End)).ToArray();
     }
 
-    public Task DeleteManyAsync(IEnumerable<string> ids)
+    /// <summary>
+    /// Deletes the selected controls as one undoable edit. Controls that hold Razor code
+    /// (a block, a binding, a handler or an unknown component) are refused unless
+    /// <paramref name="includeCode"/> is true, after the user has confirmed <see cref="CodeInside"/>.
+    /// </summary>
+    public Task DeleteManyAsync(IEnumerable<string> ids, bool includeCode = false)
     {
         var roots = SelectionRoots(ids);
-        if (roots.Any(e => e.HasOpaqueContent))
+        if (!includeCode && roots.Any(e => e.HasOpaqueContent))
             throw new WorkspaceOperationException("Selection contains protected Razor code or bindings. Nothing was deleted. Select its supported children, or edit the protected region in Code.");
         return roots.Length == 0 ? Task.CompletedTask : ChangeAsync(roots.Select(e => new TextChange(new TextSpan(e.Syntax.Start, e.Syntax.Length), "")).ToArray());
     }
@@ -51,6 +56,50 @@ public sealed partial class NativeRazorDocument
             .ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         await ChangeAsync(changes);
         return nextIds;
+    }
+
+    /// <summary>
+    /// Describes the Razor code that deleting these controls would also remove, as short
+    /// source snippets such as <c>@if (isLoading) { … }</c> or <c>disabled="@isLoading"</c>.
+    /// Empty when the controls hold only static markup.
+    /// </summary>
+    public IReadOnlyList<string> CodeInside(IEnumerable<string> ids)
+    {
+        var found = new List<string>();
+        foreach (var root in SelectionRoots(ids).Where(e => e.HasOpaqueContent))
+        {
+            var count = found.Count;
+            Walk(root.Syntax, true);
+            // Protected for a reason the walk does not name, such as a Razor comment in the tag.
+            if (found.Count == count) found.Add("Razor code in <" + root.Tag + ">");
+        }
+        return found.Distinct(StringComparer.Ordinal).ToArray();
+
+        void Walk(RazorSyntaxNode node, bool root = false)
+        {
+            switch (node.Kind)
+            {
+                case "MarkupAttributeBlockSyntax" or "MarkupMinimizedAttributeBlockSyntax":
+                    if (node.Name?.StartsWith('@') == true || node.Descendants().Any(c => c.Kind.StartsWith("CSharp", StringComparison.Ordinal)))
+                        found.Add(Snippet(node));
+                    return;
+                case "CSharpCodeBlockSyntax":
+                    found.Add(Snippet(node));
+                    return;
+                case "MarkupElementSyntax" when !root:
+                    var name = node.Children.FirstOrDefault(c => c.Kind == "MarkupStartTagSyntax")?.Name ?? "";
+                    if (!KnownTag(name)) { found.Add("<" + name + "> component"); return; }
+                    break;
+            }
+            foreach (var child in node.Children) Walk(child);
+        }
+        string Snippet(RazorSyntaxNode node)
+        {
+            var lines = Slice(node).Trim().Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var first = lines.Length == 0 ? "" : lines[0].TrimEnd('{').TrimEnd();
+            if (first.Length > 60) first = first[..57] + "…";
+            return lines.Length > 1 ? first + " { … }" : first;
+        }
     }
 
     /// <summary>
