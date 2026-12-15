@@ -71,6 +71,23 @@ test('container top edges insert before while the middle accepts children', () =
     assert.deepEqual(a.calls, [['DropNative', null, null, '10', 'button'], ['DropNative', null, '10', null, 'button']]);
     dispose(a.root);
 });
+test('the lower half of a control drops before the next control', () => {
+    const a = instance(), dataTransfer = transfer(), next = new ElementStub({ nativeId: '40' }, a.container);
+    a.child.nextElementSibling = next;
+    event(a.root, a.tool, 'dragstart', { dataTransfer });
+    event(a.doc, a.child, 'dragover', { dataTransfer, clientY: 170 });
+    assert.equal(a.child.dataset.nativeDrop, 'after');
+    event(a.doc, a.child, 'drop', { dataTransfer, clientY: 170 });
+    assert.deepEqual(a.calls, [['DropNative', null, '10', '40', 'button']]);
+    dispose(a.root);
+});
+test('pressing a built-in input component acts on the element that holds it', () => {
+    const a = instance(), input = new ElementStub({ nativeBoundary: '', nativeFormControl: 'InputText' }, a.child);
+    event(a.doc, input, 'click');
+    assert.deepEqual(a.calls, [['SelectNative', '30']]);
+    dispose(a.root);
+});
+
 test('reloading a frame aborts its old listeners and disposing leaves peers usable', () => {
     const a = instance(), b = instance(), oldDoc = a.doc;
     const nextDoc = new ElementStub(); nextDoc.querySelectorAll = () => []; a.frame.contentDocument = nextDoc;

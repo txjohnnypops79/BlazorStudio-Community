@@ -160,6 +160,70 @@ public sealed class NativeRazorTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ControlsWithCodeMoveAsWholeLinesInsideAFormComponent()
+    {
+        const string source = """
+            @page "/login"
+            <div class="card">
+                <EditForm Model="model">
+                    <div class="name">
+                        <label>Name</label>
+                    </div>
+                    <div class="pass">
+                        <label>Password</label>
+                    </div>
+                    <button type="submit" disabled="@busy">
+                        @if (busy)
+                        {
+                            <span>Wait</span>
+                        }
+                        Login
+                    </button>
+                </EditForm>
+            </div>
+            @code { bool busy; object model = new(); }
+            """;
+        var doc = await NativeRazorDocument.OpenAsync(source, "Login.razor");
+        var button = doc.Elements.Single(e => e.Tag == "button");
+        var pass = doc.Elements.Single(e => doc.Attribute(e, "class") == "pass");
+        var card = doc.ParentElement(pass.Id)!;
+        Assert.IsTrue(button.HasOpaqueContent);
+
+        // Drop before a sibling. The nearest HTML parent sits outside EditForm.
+        var moved = await doc.MoveAsync(button.Id, card.Id, pass.Id);
+        Assert.AreEqual("button", doc.Find(moved).Tag);
+        StringAssert.Contains(doc.Text, """
+                    </div>
+                    <button type="submit" disabled="@busy">
+                        @if (busy)
+                        {
+                            <span>Wait</span>
+                        }
+                        Login
+                    </button>
+                    <div class="pass">
+            """);
+        StringAssert.Contains(doc.Text, "    </div>" + doc.NewLine + "    </EditForm>");
+        await doc.UndoAsync();
+        Assert.AreEqual(source, doc.Text);
+
+        // Drop inside a container takes one more level of indentation.
+        button = doc.Elements.Single(e => e.Tag == "button");
+        pass = doc.Elements.Single(e => doc.Attribute(e, "class") == "pass");
+        await doc.MoveAsync(button.Id, pass.Id);
+        StringAssert.Contains(doc.Text, """
+                        <label>Password</label>
+                        <button type="submit" disabled="@busy">
+                            @if (busy)
+            """);
+        await doc.UndoAsync();
+
+        // Code still cannot leave its component.
+        var outside = await NativeRazorDocument.OpenAsync(source, "Login.razor");
+        await Assert.ThrowsAsync<WorkspaceOperationException>(() => outside.MoveAsync(outside.Elements.Single(e => e.Tag == "button").Id, outside.Elements.Single(e => outside.Attribute(e, "class") == "card").Id));
+    }
+
+    [TestMethod]
     public async Task AddNestReorderAndTwoIndependentDocumentsUseSourceSpans()
     {
         const string text = "@page \"/\"\n<div><p>First</p><section></section></div>\n@code { void Keep() {} }";

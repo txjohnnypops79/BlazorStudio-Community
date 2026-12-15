@@ -52,7 +52,18 @@ function attach(state) {
         listen(name, () => { pan = null; });
     // A preview label or a skeleton cell has no source span. Do not redirect a
     // click or drop there to an editable ancestor outside its component.
-    const targetOf = target => target.closest('[data-native-id], [data-native-boundary], .native-readonly');
+    const owner = node => node?.closest('[data-native-id], [data-native-boundary], .native-readonly') ?? null;
+    // A built-in input component (InputText and similar) is drawn as a read-only
+    // control. Pressing it acts on the HTML element that holds it, so the whole
+    // field can be selected and dragged. EditForm and other boundaries stay put.
+    const targetOf = target => {
+        const hit = owner(target);
+        if (hit?.dataset.nativeFormControl && hit.dataset.nativeFormControl !== 'EditForm') {
+            const holder = owner(hit.parentElement);
+            if (holder?.dataset.nativeId) return holder;
+        }
+        return hit;
+    };
     let dropTarget;
     let moving, suppressClick = false, pointerSelected = false;
     const notifySelection = () => {
@@ -74,23 +85,81 @@ function attach(state) {
         if (dropTarget) delete dropTarget.dataset.nativeDrop;
         dropTarget = null;
     };
+    // The next editable sibling in the same component scope, if there is one.
+    const nextSibling = item => {
+        for (let node = item.nextElementSibling; node; node = node.nextElementSibling)
+            if (node.dataset?.nativeId) return node;
+        return null;
+    };
     const dropLocation = event => {
         const item = targetOf(event.target);
         if (!item?.dataset.nativeId) return { item, parent: null, before: null };
         const bounds = item.getBoundingClientRect();
-        // Text and inputs cannot contain another control. Dropping on them
-        // reorders before them. A container's top edge offers the same action;
-        // its middle still accepts children. Shift keeps the original shortcut.
-        const topEdge = event.clientY >= bounds.top && event.clientY < bounds.top + Math.min(14, bounds.height / 4);
-        const before = event.shiftKey || item.dataset.nativeContainer !== 'true' || topEdge;
-        return { item, parent: before ? item.parentElement?.closest('[data-native-id]') : item, before: before ? item : null };
+        const parent = item.parentElement?.closest('[data-native-id]') ?? null;
+        // Text and inputs cannot contain another control. The top half of one
+        // drops before it and the bottom half drops after it. A container uses
+        // thin top and bottom edges for the same actions; its middle accepts
+        // children. Shift always drops before.
+        const container = item.dataset.nativeContainer === 'true';
+        const edge = container ? Math.min(14, bounds.height / 4) : bounds.height / 2;
+        const topEdge = event.clientY >= bounds.top && event.clientY < bounds.top + edge;
+        const bottomEdge = !topEdge && event.clientY > bounds.top + bounds.height - edge;
+        if (!event.shiftKey && bottomEdge) {
+            const next = nextSibling(item);
+            if (next) return { item, parent, before: next, after: true };
+        }
+        if (event.shiftKey || !container || topEdge || bottomEdge) return { item, parent, before: item };
+        return { item, parent: item, before: null };
     };
     const showDrop = location => {
         clearDrop();
         if (location.item?.dataset.nativeId) {
             dropTarget = location.item;
-            dropTarget.dataset.nativeDrop = location.before ? 'before' : 'inside';
+            dropTarget.dataset.nativeDrop = location.after ? 'after' : location.before ? 'before' : 'inside';
         }
+    };
+    // While a control is dragged, a see-through copy follows the pointer and the
+    // original fades. The copy has no designer ids, ignores the pointer and is
+    // removed when the drag ends.
+    const showGhost = gesture => {
+        const bounds = gesture.item.getBoundingClientRect();
+        const copy = gesture.item.cloneNode(true);
+        for (const node of [copy, ...copy.querySelectorAll('*')])
+            for (const name of [...node.getAttributeNames()])
+                if (name.startsWith('data-native') || name === 'id' || name === 'name' || name === 'for') node.removeAttribute(name);
+        copy.style.margin = '0';
+        copy.style.width = `${bounds.width}px`;
+        copy.style.maxWidth = 'none';
+        copy.style.boxSizing = 'border-box';
+        const ghost = doc.createElement('div');
+        ghost.className = 'native-drag-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.inert = true;
+        ghost.style.cssText = `left:${bounds.left}px;top:${bounds.top}px;width:${bounds.width}px;min-height:${bounds.height}px`;
+        ghost.appendChild(copy);
+        doc.body.appendChild(ghost);
+        gesture.ghost = ghost;
+        gesture.originalOpacity = gesture.item.style.opacity;
+        gesture.item.style.opacity = '0.35';
+        doc.documentElement.dataset.nativeDragging = 'true';
+        state.updateHandles?.();
+    };
+    const moveGhost = (gesture, event) => {
+        if (gesture.ghost) gesture.ghost.style.transform = `translate(${event.clientX - gesture.x}px, ${event.clientY - gesture.y}px)`;
+    };
+    const hideGhost = gesture => {
+        if (!gesture?.ghost) return;
+        gesture.ghost.remove();
+        gesture.ghost = null;
+        gesture.item.style.opacity = gesture.originalOpacity;
+        delete doc.documentElement.dataset.nativeDragging;
+        state.updateHandles?.();
+    };
+    // A drop on the dragged control itself, or inside it, changes nothing.
+    const insideDragged = (gesture, location) => {
+        const dragged = gesture.group ? gesture.group.map(box => box.item) : state.ids.length > 1
+            ? state.ids.map(id => doc.querySelector(`[data-native-id="${id}"]`)).filter(Boolean) : [gesture.item];
+        return !!location.item && dragged.some(item => item === location.item || item.contains?.(location.item));
     };
     const moveTo = (id, location) => {
         if (location.item && !location.item.dataset.nativeId) state.call('UnsupportedDrop');
@@ -117,7 +186,7 @@ function attach(state) {
         state.updateHandles = () => {
             if (!doc.defaultView || doc !== state.frame.contentDocument) return;
             const selected = doc.querySelector(`[data-native-id="${state.selected}"]`);
-            handles.hidden = !selected || panning() || selected.classList.contains('native-component') || selected.hasAttribute('data-native-layout-locked');
+            handles.hidden = !selected || panning() || doc.documentElement.dataset.nativeDragging === 'true' || selected.classList.contains('native-component') || selected.hasAttribute('data-native-layout-locked');
             if (handles.hidden) return;
             const box = selected.getBoundingClientRect();
             handles.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
@@ -198,8 +267,11 @@ function attach(state) {
             moving.item.style.transform = `translate(${dx}px, ${dy}px) ${moving.originalTransform}`;
             state.updateHandles?.();
         } else {
+            if (!moving.ghost) showGhost(moving);
+            moveGhost(moving, event);
             const target = doc.elementFromPoint(event.clientX, event.clientY);
-            if (target) showDrop(dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }));
+            const location = target ? dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }) : null;
+            if (location && !insideDragged(moving, location)) showDrop(location); else clearDrop();
         }
     });
     const stopMoving = (event, commit) => {
@@ -208,6 +280,7 @@ function attach(state) {
         const gesture = moving;
         moving = null;
         clearDrop();
+        hideGhost(gesture);
         if (!gesture.dragging) {
             // Keep the group while a drag is possible; a plain click selects
             // just this control once we know the pointer did not move.
@@ -233,7 +306,8 @@ function attach(state) {
             gesture.right === null ? null : gesture.right - dx, gesture.bottom === null ? null : gesture.bottom - dy);
         else {
             const target = doc.elementFromPoint(event.clientX, event.clientY);
-            if (target) moveTo(gesture.id, dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }));
+            const location = target ? dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }) : null;
+            if (location && !insideDragged(gesture, location)) moveTo(gesture.id, location);
         }
     };
     listen('pointerup', event => stopMoving(event, true));

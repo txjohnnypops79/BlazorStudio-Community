@@ -160,23 +160,31 @@ public sealed partial class NativeRazorDocument
         if (before is not null && ParentOf(before)?.Id != parentId) throw new WorkspaceOperationException("Choose a sibling inside the target container.");
         return ChangeAsync(InsertFragment(parent, before, fragment));
     }
-    public async Task MoveAsync(string id, string? parentId, string? beforeId = null)
+    /// <summary>Moves an element before a sibling or to the end of a container. Returns the moved element's new id.</summary>
+    public async Task<string> MoveAsync(string id, string? parentId, string? beforeId = null)
     {
         var element = Find(id); var parent = parentId is null ? null : Find(parentId); var before = beforeId is null ? null : Find(beforeId);
         if (element.Scope != (before?.Scope ?? parent?.Scope ?? -1))
             throw new WorkspaceOperationException("A move cannot cross a component, template, loop or conditional branch.");
-        if (element.HasOpaqueContent || parent is not null && !parent.CanNest) throw new WorkspaceOperationException("Only supported static elements can be moved into containers.");
+        // Code inside the element moves with it as written. The scope check above
+        // keeps that code in the same component, template, loop or branch.
+        if (parent is not null && !parent.CanNest) throw new WorkspaceOperationException("Drop into a supported container.");
         ValidateNesting(parent?.Component is null ? parent?.Tag : null, element.Tag);
         var position = before?.Syntax.Start ?? parent?.EndTag?.Start ?? (parent is { Component: not null } ? parent.StartTag.End - 2 : RootInsertion());
         if (position >= element.Syntax.Start && position <= element.Syntax.End) throw new WorkspaceOperationException("An element cannot be moved into itself.");
         if (before is not null && ParentOf(before)?.Id != parentId) throw new WorkspaceOperationException("Choose a sibling inside the target container.");
-        await ChangeAsync(new TextChange(new TextSpan(element.Syntax.Start, element.Syntax.Length), ""), InsertFragment(parent, before, Slice(element.Syntax), false));
+        var (deletion, insertion, length) = MoveChanges(element, parent, before);
+        await ChangeAsync(deletion, insertion);
+        var shift = insertion.Span.Start > deletion.Span.Start ? deletion.Span.Length : 0;
+        return FindInserted(element.Tag, insertion, length, shift)?.Id ?? id;
     }
     NativeRazorElement? ParentOf(NativeRazorElement element) => Elements.Where(e => e.StartTag.End <= element.Syntax.Start && e.EndTag is not null && e.EndTag.Start >= element.Syntax.End).OrderBy(e => e.Syntax.Length).FirstOrDefault();
     TextChange InsertFragment(NativeRazorElement? parent, NativeRazorElement? before, string fragment, bool addNewLines = true)
     {
-        if (before is not null && before.Scope != (parent?.Scope ?? -1))
-            throw new WorkspaceOperationException("Select a container inside the same component, template or branch.");
+        // No parent scope check when inserting before a sibling. A control inside a
+        // component's child content (for example EditForm) has that component's scope,
+        // while its nearest HTML parent sits outside the component. Inserting before the
+        // sibling keeps the markup in the sibling's scope. Moves check that scope.
         if (parent is { Component: not null, EndTag: null } && Slice(parent.StartTag).EndsWith("/>", StringComparison.Ordinal))
             return new(new TextSpan(parent.StartTag.End - 2, 2), ">" + NewLine + fragment + NewLine + "</" + parent.Tag + ">");
         return new(new TextSpan(before?.Syntax.Start ?? parent?.EndTag?.Start ?? RootInsertion(), 0), (addNewLines ? NewLine : "") + fragment + (addNewLines ? NewLine : ""));

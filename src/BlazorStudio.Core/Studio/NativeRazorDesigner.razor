@@ -369,7 +369,12 @@
         await PlaceSelectionAsync(placements);
     }, true);
     [JSInvokable] public Task DropNative(string? id, string? parent, string? before, string? tag) =>
-        tag is null ? EditAsync(() => Document.MoveAsync(id!, parent, before)) : InsertToolAsync(tag, parent, before);
+        tag is null ? EditAsync(async () =>
+        {
+            // Keep the moved control selected so it can be moved again right away.
+            var moved = await Document.MoveAsync(id!, parent, before);
+            selectedIds = [moved]; selected = moved;
+        }, true) : InsertToolAsync(tag, parent, before);
 
     Task InsertToolAsync(string key, string? parent, string? before = null) => EditAsync(() =>
     {
