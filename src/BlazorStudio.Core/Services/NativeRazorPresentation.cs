@@ -90,8 +90,10 @@ public static class NativeRazorPresentation
         [data-native-drop="before"]{box-shadow:inset 0 4px #ed9b47!important;outline:2px solid #ed9b47!important}
         [data-native-drop="after"]{box-shadow:inset 0 -4px #ed9b47!important;outline:2px solid #ed9b47!important}
         [data-native-drop="inside"]{outline:3px dashed #2463d9!important;outline-offset:-3px}
-        .native-drag-ghost{position:fixed;z-index:2147483646;pointer-events:none;opacity:.75;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(24,100,192,.55),0 10px 24px rgba(23,43,77,.28)}
+        .native-drag-ghost{will-change:transform;position:fixed;z-index:2147483646;pointer-events:none;opacity:.75;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(24,100,192,.55),0 10px 24px rgba(23,43,77,.28)}
         .native-drag-ghost>*{pointer-events:none}
+        /* Page transitions would make the copy trail behind the pointer. */
+        .native-drag-ghost,.native-drag-ghost *{transition:none!important;animation:none!important}
         html[data-native-dragging],html[data-native-dragging] *{cursor:grabbing!important;user-select:none!important}
         .native-resize-handles{position:fixed;pointer-events:none;z-index:2147483647}
         .native-resize-handles[hidden],.native-resize-handles>[hidden]{display:none!important}

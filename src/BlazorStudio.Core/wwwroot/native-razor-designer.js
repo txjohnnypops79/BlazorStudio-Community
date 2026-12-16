@@ -1,4 +1,6 @@
 const instances = new WeakMap();
+const ghostStyles = ['display', 'flex-direction', 'align-items', 'justify-content', 'gap', 'padding', 'color', 'background-color', 'border', 'border-radius',
+    'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-align', 'text-transform', 'white-space'];
 export function mount(root, frame, dotnet) {
     dispose(root);
     const state = { root, frame, dotnet, stopped: false, abort: new AbortController(), inner: null, token: crypto.randomUUID(), selected: null, ids: [] };
@@ -66,16 +68,22 @@ function attach(state) {
     };
     let dropTarget;
     let moving, suppressClick = false, pointerSelected = false;
-    const notifySelection = () => {
-        applySelection(state);
+    // Selecting a control redraws the property panel, which holds up the canvas.
+    // A press marks the control at once and reports it when the pointer is
+    // released, so a drag never waits for that redraw.
+    let unreported = false;
+    const reportSelection = () => {
+        unreported = false;
         if (state.ids.length > 1) state.call('SelectManyNative', state.ids);
         else state.call('SelectNative', state.selected);
     };
-    const choose = (id, toggle = false, keepGroup = false) => {
+    const reportPressed = () => { if (unreported) reportSelection(); };
+    const choose = (id, toggle = false, keepGroup = false, pressed = false) => {
         if (toggle && id) state.ids = state.ids.includes(id) ? state.ids.filter(value => value !== id) : [...state.ids, id].slice(0, 200);
         else if (!keepGroup || !state.ids.includes(id)) state.ids = id ? [id] : [];
         state.selected = state.ids.at(-1) ?? null;
-        notifySelection();
+        applySelection(state);
+        if (pressed) unreported = true; else reportSelection();
     };
     const focusCanvas = () => {
         state.frame.focus?.();
@@ -112,10 +120,14 @@ function attach(state) {
         return { item, parent: item, before: null };
     };
     const showDrop = location => {
+        const item = location.item?.dataset.nativeId ? location.item : null;
+        const side = location.after ? 'after' : location.before ? 'before' : 'inside';
+        // Most moves stay over the same target. Leave the page alone for those.
+        if (item && item === dropTarget && item.dataset.nativeDrop === side) return;
         clearDrop();
-        if (location.item?.dataset.nativeId) {
-            dropTarget = location.item;
-            dropTarget.dataset.nativeDrop = location.after ? 'after' : location.before ? 'before' : 'inside';
+        if (item) {
+            dropTarget = item;
+            item.dataset.nativeDrop = side;
         }
     };
     // While a control is dragged, a see-through copy follows the pointer and the
@@ -124,7 +136,16 @@ function attach(state) {
     const showGhost = gesture => {
         const bounds = gesture.item.getBoundingClientRect();
         const copy = gesture.item.cloneNode(true);
-        for (const node of [copy, ...copy.querySelectorAll('*')])
+        // Rules such as ".header h1" stop matching once the copy leaves its
+        // parent. Carry the look over so the copy matches what was picked up.
+        const originals = [gesture.item, ...gesture.item.querySelectorAll('*')].slice(0, 200);
+        const copies = [copy, ...copy.querySelectorAll('*')];
+        const looks = originals.map(node => {
+            const style = doc.defaultView.getComputedStyle(node);
+            return ghostStyles.map(name => [name, style.getPropertyValue(name)]);
+        });
+        looks.forEach((look, index) => { for (const [name, value] of look) copies[index].style?.setProperty(name, value); });
+        for (const node of copies)
             for (const name of [...node.getAttributeNames()])
                 if (name.startsWith('data-native') || name === 'id' || name === 'name' || name === 'for') node.removeAttribute(name);
         copy.style.margin = '0';
@@ -214,7 +235,7 @@ function attach(state) {
         focusCanvas();
         pointerSelected = true;
         if (event.ctrlKey || event.metaKey || event.shiftKey) { choose(item.dataset.nativeId, true); moving = null; return; }
-        choose(item.dataset.nativeId, false, true);
+        choose(item.dataset.nativeId, false, true, true);
         const style = doc.defaultView.getComputedStyle(item);
         const positioned = ['absolute', 'fixed'].includes(style.position);
         const px = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
@@ -227,7 +248,7 @@ function attach(state) {
             top: px(style.top, item.offsetTop - (Number.parseFloat(style.marginTop) || 0)) };
         if (state.ids.length > 1 && positioned) {
             try { moving.group = positionedBoxes(state, state.ids); }
-            catch (error) { moving = null; state.call('DesignerNotice', error.message); }
+            catch (error) { moving = null; reportPressed(); state.call('DesignerNotice', error.message); }
         }
     });
     const delta = event => {
@@ -245,7 +266,9 @@ function attach(state) {
     };
     listen('pointermove', event => {
         if (moving?.pointer !== event.pointerId || panning()) return;
-        if (!moving.dragging && Math.hypot(event.clientX - moving.x, event.clientY - moving.y) < 5) return;
+        // The button was released outside the canvas before a drag began.
+        if (!moving.dragging && event.buttons === 0) { moving = null; reportPressed(); return; }
+        if (!moving.dragging && Math.hypot(event.clientX - moving.x, event.clientY - moving.y) < 3) return;
         const { dx, dy } = delta(event);
         if (!moving.dragging) {
             moving.dragging = true;
@@ -284,9 +307,11 @@ function attach(state) {
         if (!gesture.dragging) {
             // Keep the group while a drag is possible; a plain click selects
             // just this control once we know the pointer did not move.
-            if (state.ids.length > 1) choose(gesture.id);
+            if (state.ids.length > 1) choose(gesture.id); else reportPressed();
             return;
         }
+        // Report the selection before the move, which acts on it.
+        reportPressed();
         suppressClick = true;
         gesture.item.style.transform = gesture.originalTransform;
         gesture.item.style.width = gesture.originalWidth;
@@ -358,6 +383,7 @@ function attach(state) {
         state.call('DropNative', payload.id ?? null, parent?.dataset.nativeId ?? null, before?.dataset.nativeId ?? null, payload.tag ?? null);
     });
     listen('keydown', event => {
+        reportPressed();
         if (panning() || busy()) return;
         if (event.key === 'Escape') { choose(null); event.preventDefault(); return; }
         if (event.key === 'Delete' && state.selected) { event.preventDefault(); state.call('DeleteNative'); }
