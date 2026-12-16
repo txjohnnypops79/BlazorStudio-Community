@@ -88,6 +88,17 @@ test('pressing a built-in input component acts on the element that holds it', ()
     dispose(a.root);
 });
 
+test('a press reports its selection on release so a drag never waits for the property panel', () => {
+    const a = instance(), pointer = { button: 0, isPrimary: true, pointerId: 1, clientX: 5, clientY: 5 };
+    a.child.style = {}; a.doc.defaultView = { getComputedStyle: () => ({ position: 'static' }) };
+    event(a.doc, a.child, 'pointerdown', pointer);
+    assert.equal(a.child.attributes.has('data-native-selected'), true);
+    assert.equal(a.calls.length, 0);
+    event(a.doc, a.child, 'pointerup', pointer);
+    assert.deepEqual(a.calls, [['SelectNative', '30']]);
+    dispose(a.root);
+});
+
 test('reloading a frame aborts its old listeners and disposing leaves peers usable', () => {
     const a = instance(), b = instance(), oldDoc = a.doc;
     const nextDoc = new ElementStub(); nextDoc.querySelectorAll = () => []; a.frame.contentDocument = nextDoc;
