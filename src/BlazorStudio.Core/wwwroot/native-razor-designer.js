@@ -363,6 +363,8 @@ function attach(state) {
         if (event.key === 'Delete' && state.selected) { event.preventDefault(); state.call('DeleteNative'); }
     });
     for (const item of doc.querySelectorAll('[data-native-id]')) item.draggable = false;
+    // CSS cannot stop <animate> and <animateTransform> inside an SVG.
+    for (const svg of doc.querySelectorAll('svg')) svg.pauseAnimations?.();
     applySelection(state);
 }
 export function render(root, html, selected, ids) {

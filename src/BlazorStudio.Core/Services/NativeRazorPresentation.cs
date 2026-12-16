@@ -75,6 +75,9 @@ public static class NativeRazorPresentation
     // Local page CSS often assumes a fixed-height application shell. Give the
     // empty grid its own intrinsic height so a flex parent cannot clip all rows.
     const string DesignCss = """
+        /* The canvas is a still drawing. Animations jump to their end state rather than
+           being removed, so content that fades in stays visible. Spinners stop turning. */
+        html:root,html:root *,html:root *::before,html:root *::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
         /* The application can lock its own window. The editor still needs access to
            overflowing page content. An open modal keeps its normal scroll ownership. */
         html:root:not(:has(.modal.show)){overflow:auto!important}

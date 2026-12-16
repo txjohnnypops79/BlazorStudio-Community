@@ -176,5 +176,7 @@ textarea.fs-web-input { resize: vertical; min-height: 100px; }
 .fs-bar-track { height: 16px; background: #f1f5f9; border-radius: 3px; overflow: hidden; } .fs-bar-track i { display: block; height: 100%; background: #3b82f6; }
 .fs-dialog { width: min(440px, 85vw); padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px; color: #1f2937; background: #fff; box-shadow: 0 15px 60px #0003; }
 .fs-dialog h2 { margin-top: 0; font-size: 19px; } .fs-dialog p { color: #64748b; }
+/* Controls hold still on the design surface. The running page keeps its motion. */
+.st-design *, .st-design *::before, .st-design *::after { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .fs-spinner { animation: none; } .fs-toggle input::after { transition: none; } }
 .fs-dialog::backdrop { background: #0f172a66; }

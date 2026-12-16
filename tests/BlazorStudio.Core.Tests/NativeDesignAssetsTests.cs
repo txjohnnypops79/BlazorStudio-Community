@@ -39,6 +39,7 @@ public sealed class NativeDesignAssetsTests
             Assert.IsFalse(html.Contains("file:///private", StringComparison.Ordinal));
             StringAssert.Contains(html, "url(\"data:image/png;base64,");
             StringAssert.Contains(html, ".heading{font-size:20px}");
+            StringAssert.Contains(html, "animation-iteration-count:1!important", "The canvas should hold page animations still.");
             Assert.IsLessThan(html.IndexOf(".heading{color:green}", StringComparison.Ordinal), html.IndexOf(".heading{color:red}", StringComparison.Ordinal));
             Assert.IsLessThan(html.IndexOf(".heading{color:blue}", StringComparison.Ordinal), html.IndexOf(".heading{color:green}", StringComparison.Ordinal));
             Assert.HasCount(4, styles.LoadedFiles);
