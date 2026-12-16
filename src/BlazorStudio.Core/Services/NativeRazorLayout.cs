@@ -42,17 +42,22 @@ public static class NativeRazorLayout
         return style;
     }
 
-    public sealed record Placement(string Id, double Left, double Top, double? Right = null, double? Bottom = null);
+    public sealed record Placement(string Id, double Left, double Top, double? Right = null, double? Bottom = null, string? Position = null);
 
     public static Task<string[]> PlaceManyAsync(NativeRazorDocument document, IReadOnlyList<Placement> placements)
     {
         if (placements.Count is 0 or > 200 || placements.Select(p => p.Id).Distinct().Count() != placements.Count)
             throw new WorkspaceOperationException("Choose between 1 and 200 distinct controls.");
-        var styles = placements.ToDictionary(p => p.Id, p => BuildStyle(document, p.Id, new Dictionary<string, string>
+        var styles = placements.ToDictionary(p => p.Id, p =>
         {
-            ["left"] = Pixels(p.Left), ["top"] = Pixels(p.Top),
-            ["right"] = p.Right.HasValue ? Pixels(p.Right.Value) : "auto", ["bottom"] = p.Bottom.HasValue ? Pixels(p.Bottom.Value) : "auto"
-        }));
+            var values = new Dictionary<string, string>
+            {
+                ["left"] = Pixels(p.Left), ["top"] = Pixels(p.Top),
+                ["right"] = p.Right.HasValue ? Pixels(p.Right.Value) : "auto", ["bottom"] = p.Bottom.HasValue ? Pixels(p.Bottom.Value) : "auto"
+            };
+            if (p.Position is not null) values["position"] = p.Position;
+            return BuildStyle(document, p.Id, values);
+        });
         return document.SetStylesAsync(styles);
     }
 

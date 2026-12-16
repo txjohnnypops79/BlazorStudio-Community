@@ -31,7 +31,7 @@
             <option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option>
         </select>
         <button disabled="@(working || selectedIds.Count < 2)" @onclick="ArrangeAsync">Arrange</button>
-        <small title="Ctrl/Shift-click to select more. Align to first selected. Hold Alt to bypass snap.">Ctrl/Shift for multiselect · Alt for free move</small>
+        <small title="Ctrl/Shift-click to select more. Align to first selected. Drag a control to move it freely. Hold Shift while dragging to reorder it or put it in another container. Hold Alt to bypass snap. Delete removes the selection.">Drag to move · Shift while dragging to reorder · Ctrl/Shift-click for multiselect</small>
     </div>
     <div class="native-body">
         <aside aria-label="Project toolbox">
@@ -202,7 +202,7 @@
                 </div>
                 <button disabled="@(working || NativeElementProperties.IsReadOnly(element, "style"))" @onclick="() => ChangeLayerAsync(element.Id, true)">Bring to front</button>
                 <button disabled="@(working || NativeElementProperties.IsReadOnly(element, "style"))" @onclick="() => ChangeLayerAsync(element.Id, false)">Send to back</button>
-                <p>Drag resize handles to change size. Absolute and Fixed items move by coordinates. Absolute coordinates use the nearest positioned parent. Layers apply within the browser's stacking context.</p>
+                <p>Drag resize handles to change size. Drag a control to move it freely. Hold Shift while dragging to reorder or nest it. Delete removes the selection. Absolute coordinates use the nearest positioned parent. Layers apply within the browser's stacking context.</p>
                 </details>
                 @if (Document.ChildrenOf(element.Id) is { Count: > 0 } children)
                 {

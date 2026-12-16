@@ -99,6 +99,37 @@ test('a press reports its selection on release so a drag never waits for the pro
     dispose(a.root);
 });
 
+test('dragging a control in page flow moves it freely and Shift reorders it instead', () => {
+    const a = instance(), pointer = { button: 0, buttons: 1, isPrimary: true, pointerId: 1, clientX: 5, clientY: 5 };
+    a.child.style = { cssText: 'color:red' };
+    a.child.hasAttribute = () => false;
+    a.doc.documentElement = Object.assign(new ElementStub(), { setPointerCapture() {}, hasPointerCapture: () => false });
+    a.doc.elementFromPoint = () => a.container;
+    // A static control can carry a left value that has no effect yet.
+    a.doc.defaultView = { getComputedStyle: () => ({ position: 'static', left: '10px' }) };
+    event(a.doc, a.child, 'pointerdown', pointer);
+    event(a.doc, a.child, 'pointermove', { ...pointer, clientX: 25, clientY: -35 });
+    assert.deepEqual([a.child.style.position, a.child.style.left, a.child.style.top], ['relative', '20px', '-40px']);
+    assert.equal(a.container.dataset.nativeDrop, undefined);
+    event(a.doc, a.child, 'pointerup', { ...pointer, clientX: 25, clientY: -35 });
+    assert.deepEqual(a.calls, [['SelectNative', '30'],
+        ['LayoutSelectionNative', [{ id: '30', left: 20, top: -40, right: null, bottom: null, position: 'relative' }]]]);
+    a.calls.length = 0;
+    event(a.doc, a.child, 'pointerdown', pointer);
+    // Skip the drawn copy; only the drop is under test.
+    a.child.getBoundingClientRect = () => ({ left: 0, top: 0, width: 10, height: 10 });
+    a.child.cloneNode = () => Object.assign(new ElementStub(), { style: { setProperty() {} }, querySelectorAll: () => [], getAttributeNames: () => [] });
+    a.child.querySelectorAll = () => [];
+    a.doc.defaultView.getComputedStyle = () => ({ position: 'static', getPropertyValue: () => '' });
+    a.doc.createElement = () => ({ style: {}, setAttribute() {}, appendChild() {}, remove() {} });
+    a.doc.body = { appendChild() {} };
+    event(a.doc, a.child, 'pointermove', { ...pointer, clientX: 25, clientY: 140, shiftKey: true });
+    assert.equal(a.container.dataset.nativeDrop, 'inside');
+    event(a.doc, a.child, 'pointerup', { ...pointer, clientX: 25, clientY: 140, shiftKey: true });
+    assert.deepEqual(a.calls.at(-1), ['DropNative', '30', '10', null, null]);
+    dispose(a.root);
+});
+
 test('reloading a frame aborts its old listeners and disposing leaves peers usable', () => {
     const a = instance(), b = instance(), oldDoc = a.doc;
     const nextDoc = new ElementStub(); nextDoc.querySelectorAll = () => []; a.frame.contentDocument = nextDoc;

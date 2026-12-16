@@ -59,6 +59,21 @@ public sealed class NativeLayoutTests
     }
 
     [TestMethod]
+    public async Task FreeMoveKeepsTheControlInItsParentAndUndoes()
+    {
+        const string source = "<div class=\"d-flex\"><div><h1 class=\"title\">Login</h1><p>Text</p></div></div>";
+        var document = await NativeRazorDocument.OpenAsync(source, "Page.razor");
+        var id = document.Elements.Single(e => e.Tag == "h1").Id;
+        var moved = await NativeRazorLayout.PlaceManyAsync(document, [new(id, 12, -80, Position: "relative")]);
+        Assert.AreEqual("h1", document.Find(moved[0]).Tag);
+        foreach (var (name, value) in new[] { ("position", "relative"), ("left", "12px"), ("top", "-80px") })
+            Assert.AreEqual(value, NativeRazorLayout.Get(document, document.Find(moved[0]), name));
+        StringAssert.StartsWith(document.Text, "<div class=\"d-flex\"><div><h1 ");
+        await document.UndoAsync();
+        Assert.AreEqual(source, document.Text);
+    }
+
+    [TestMethod]
     public async Task PositionedMovesRetainOppositeOffsetsAndInlineResizingUsesABox()
     {
         var document = await NativeRazorDocument.OpenAsync("<span style=\"position:absolute;left:10px;right:20px\">Item</span>", "Page.razor");

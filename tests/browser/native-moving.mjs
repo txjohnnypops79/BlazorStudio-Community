@@ -12,8 +12,11 @@ export async function checkNativeMoving(page, folder, evidenceDirectory) {
     const source = await from.boundingBox(), target = await to.boundingBox();
     await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
     await page.mouse.down();
+    // Shift reorders or nests. A plain drag moves the control freely.
+    await page.keyboard.down('Shift');
     await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
     await page.mouse.up();
+    await page.keyboard.up('Shift');
   }
   await drag(image, paragraph);
   await frame.locator('#outside>img:first-child').waitFor();

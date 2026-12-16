@@ -3,7 +3,7 @@ const ghostStyles = ['display', 'flex-direction', 'align-items', 'justify-conten
     'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-align', 'text-transform', 'white-space'];
 export function mount(root, frame, dotnet) {
     dispose(root);
-    const state = { root, frame, dotnet, stopped: false, abort: new AbortController(), inner: null, token: crypto.randomUUID(), selected: null, ids: [] };
+    const state = { root, frame, dotnet, scroll: null, stopped: false, abort: new AbortController(), inner: null, token: crypto.randomUUID(), selected: null, ids: [] };
     state.call = (method, ...args) => { if (!state.stopped) state.dotnet.invokeMethodAsync(method, ...args).catch(error => { if (!state.stopped) console.error('Source designer action failed:', error); }); };
     instances.set(root, state);
     root.addEventListener('dragstart', event => {
@@ -187,6 +187,50 @@ function attach(state) {
         else if (state.ids.length > 1) state.call('MoveSelectionNative', state.ids, location.parent?.dataset.nativeId ?? null, location.before?.dataset.nativeId ?? null);
         else state.call('DropNative', id, location.parent?.dataset.nativeId ?? null, location.before?.dataset.nativeId ?? null, null);
     };
+    // Controls in normal page flow move freely too. An offset from their place in
+    // the flow (position: relative) leaves the controls around them where they are.
+    // Controls that Razor code positions, and registered components, only reorder.
+    const freeBoxes = item => {
+        const picked = state.ids.length > 1 ? state.ids.map(id => doc.querySelector(`[data-native-id="${id}"]`)) : [item];
+        // A control inside another dragged control already moves with it.
+        const items = picked.filter(node => node && !picked.some(other => other && other !== node && other.contains?.(node)));
+        const boxes = [];
+        for (const node of items) {
+            const style = doc.defaultView.getComputedStyle(node);
+            if (!['static', 'relative'].includes(style.position) || node.hasAttribute?.('data-native-layout-locked') || node.classList?.contains('native-component')) return null;
+            // left and top have no effect on a static control, whatever its CSS says.
+            const offset = value => style.position === 'relative' ? Number.parseFloat(value) || 0 : 0;
+            boxes.push({ id: node.dataset.nativeId, item: node, css: node.style.cssText, left: offset(style.left), top: offset(style.top) });
+        }
+        return boxes.length ? boxes : null;
+    };
+    const showFree = (gesture, dx, dy) => {
+        for (const box of gesture.free) {
+            const style = box.item.style;
+            style.position = 'relative';
+            style.left = `${box.left + dx}px`;
+            style.top = `${box.top + dy}px`;
+            style.right = style.bottom = 'auto';
+        }
+        gesture.freeShown = true;
+        doc.documentElement.dataset.nativeMoving = 'true';
+        state.updateHandles?.();
+    };
+    const hideFree = gesture => {
+        if (!gesture?.freeShown) return;
+        for (const box of gesture.free) box.item.style.cssText = box.css;
+        gesture.freeShown = false;
+        delete doc.documentElement.dataset.nativeMoving;
+        state.updateHandles?.();
+    };
+    const commitFree = (gesture, dx, dy) => {
+        const placements = gesture.free.map(box => ({ id: box.id, left: box.left + dx, top: box.top + dy, right: null, bottom: null, position: 'relative' }));
+        // Keep the control where it was dropped until the edited page replaces this
+        // one. If the edit was refused, this page stays and the control goes back.
+        state.dotnet.invokeMethodAsync('LayoutSelectionNative', placements)
+            .catch(error => { if (!state.stopped) console.error('Source designer action failed:', error); })
+            .finally(() => setTimeout(() => { if (!state.stopped && doc === state.frame.contentDocument) hideFree(gesture); }, 500));
+    };
     const directions = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
     if (doc.createElement) {
         const handles = doc.createElement('div');
@@ -246,6 +290,7 @@ function attach(state) {
             right: px(style.right, null), bottom: px(style.bottom, null),
             left: px(style.left, item.offsetLeft - (Number.parseFloat(style.marginLeft) || 0)),
             top: px(style.top, item.offsetTop - (Number.parseFloat(style.marginTop) || 0)) };
+        if (!resize && !positioned) moving.free = freeBoxes(item);
         if (state.ids.length > 1 && positioned) {
             try { moving.group = positionedBoxes(state, state.ids); }
             catch (error) { moving = null; reportPressed(); state.call('DesignerNotice', error.message); }
@@ -258,9 +303,10 @@ function attach(state) {
             const [x, y] = directions[moving.resize];
             if (x) dx = (Math.max(1, snapValue(moving.width + x * dx, grid)) - moving.width) / x;
             if (y) dy = (Math.max(1, snapValue(moving.height + y * dy, grid)) - moving.height) / y;
-        } else if (moving.positioned) {
-            dx = snapValue(moving.left + dx, grid) - moving.left;
-            dy = snapValue(moving.top + dy, grid) - moving.top;
+        } else if (moving.positioned || moving.free) {
+            const { left, top } = moving.free?.[0] ?? moving;
+            dx = snapValue(left + dx, grid) - left;
+            dy = snapValue(top + dy, grid) - top;
         }
         return { dx, dy };
     };
@@ -289,11 +335,17 @@ function attach(state) {
         } else if (moving.positioned) {
             moving.item.style.transform = `translate(${dx}px, ${dy}px) ${moving.originalTransform}`;
             state.updateHandles?.();
+        } else if (moving.free && !event.shiftKey) {
+            hideGhost(moving);
+            clearDrop();
+            showFree(moving, dx, dy);
         } else {
+            hideFree(moving);
             if (!moving.ghost) showGhost(moving);
             moveGhost(moving, event);
             const target = doc.elementFromPoint(event.clientX, event.clientY);
-            const location = target ? dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }) : null;
+            // Shift chose this mode, so it does not also force "insert before".
+            const location = target ? dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey && !moving.free }) : null;
             if (location && !insideDragged(moving, location)) showDrop(location); else clearDrop();
         }
     });
@@ -301,9 +353,11 @@ function attach(state) {
         if (moving?.pointer !== event.pointerId) return;
         const { dx, dy } = delta(event);
         const gesture = moving;
+        const free = gesture.free && !event.shiftKey;
         moving = null;
         clearDrop();
         hideGhost(gesture);
+        if (!free || !commit || panning()) hideFree(gesture);
         if (!gesture.dragging) {
             // Keep the group while a drag is possible; a plain click selects
             // just this control once we know the pointer did not move.
@@ -329,9 +383,12 @@ function attach(state) {
         } else if (gesture.group) state.call('LayoutSelectionNative', gesture.group.map(box => placement(box, dx, dy)));
         else if (gesture.positioned) state.call('PositionNative', gesture.id, gesture.left + dx, gesture.top + dy,
             gesture.right === null ? null : gesture.right - dx, gesture.bottom === null ? null : gesture.bottom - dy);
-        else {
+        else if (free) {
+            showFree(gesture, dx, dy);
+            commitFree(gesture, dx, dy);
+        } else {
             const target = doc.elementFromPoint(event.clientX, event.clientY);
-            const location = target ? dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey }) : null;
+            const location = target ? dropLocation({ target, clientY: event.clientY, shiftKey: event.shiftKey && !gesture.free }) : null;
             if (location && !insideDragged(gesture, location)) moveTo(gesture.id, location);
         }
     };
@@ -391,6 +448,9 @@ function attach(state) {
     for (const item of doc.querySelectorAll('[data-native-id]')) item.draggable = false;
     // CSS cannot stop <animate> and <animateTransform> inside an SVG.
     for (const svg of doc.querySelectorAll('svg')) svg.pauseAnimations?.();
+    // An edit reloads the page. Stay at the same scroll position, so a control
+    // that was just dropped is still under the pointer.
+    if (state.scroll) doc.scrollingElement?.scrollTo({ left: state.scroll[0], top: state.scroll[1], behavior: 'instant' });
     applySelection(state);
 }
 export function render(root, html, selected, ids) {
@@ -398,6 +458,8 @@ export function render(root, html, selected, ids) {
     if (!state) return;
     // srcdoc navigation replaces the document asynchronously. Stop using the
     // old document now, rather than waiting for the next frame load event.
+    const view = state.inner && !state.inner.signal.aborted ? state.frame.contentDocument?.scrollingElement : null;
+    if (view) state.scroll = [view.scrollLeft, view.scrollTop];
     state.inner?.abort();
     state.updateHandles = null;
     state.selected = selected;
