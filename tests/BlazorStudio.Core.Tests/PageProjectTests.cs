@@ -19,7 +19,11 @@ public sealed class PageProjectTests
         Assert.DoesNotContain("InventoryLink_Click", home.Code);
         StringAssert.Contains(CodeGenerator.Razor(inventory), "@page \"/inventory\"");
         Assert.AreSame(inventory, website.OpenRoute("/inventory?sort=name"));
-        Assert.HasCount(3, website.Pages);
+        Assert.HasCount(4, website.Pages);
+        var login = website.Pages.Single(p => p.Name == "Login");
+        Assert.AreEqual("/login", login.Route);
+        Assert.AreEqual(4, login.Controls.Single(c => c.Name == "UserName").ColumnSpan);
+        Assert.AreEqual(3, login.Controls.Single(c => c.Name == "CheckButton").ColumnSpan);
         foreach (var page in website.Pages)
         {
             var result = PageCompiler.Compile(page);

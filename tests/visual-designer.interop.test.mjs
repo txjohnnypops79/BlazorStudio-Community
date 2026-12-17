@@ -5,7 +5,24 @@ import { readFile } from 'node:fs/promises';
 // No browser dependency is installed: these tests exercise event ownership and teardown.
 // Actual native drag/drop is additionally checked against /designer-sample in the browser.
 class ElementStub extends EventTarget {
-    constructor(kind, parent = null, dataset = {}) { super(); this.kind = kind; this.parent = parent; this.dataset = dataset; this.style = {}; }
+    constructor(kind, parent = null, dataset = {}) {
+        super(); this.kind = kind; this.parent = parent; this.parentElement = parent; this.dataset = dataset; this.style = {};
+        this.children = []; this.classList = { add() {}, remove() {} };
+        this.box = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+        if (parent?.children) parent.children.push(this);
+    }
+    getBoundingClientRect() { return this.box; }
+    querySelectorAll(selector) {
+        const found = [];
+        const walk = node => {
+            for (const child of node.children || []) {
+                if (selector === '.dc-responsive' && child.kind === 'control') found.push(child);
+                walk(child);
+            }
+        };
+        walk(this);
+        return found;
+    }
     contains(other) { for (let node = other; node; node = node.parent) if (node === this) return true; return false; }
     closest(selector) {
         const atom = selector.split(' ').at(-1);
@@ -53,11 +70,16 @@ test('selection and disposal belong to the owning root', () => {
     const a = designer('a'), b = designer('b');
     event(a.root, a.control, 'pointerdown', { button: 0 });
     event(b.root, b.control, 'pointerdown', { button: 0 });
+    assert.deepEqual(a.calls, []);
+    event(a.root, a.control, 'pointerup', { button: 0 });
+    event(b.root, b.control, 'pointerup', { button: 0 });
     assert.deepEqual(a.calls, [['Select', 'a-button']]);
     assert.deepEqual(b.calls, [['Select', 'b-button']]);
     dispose(a.root);
     event(a.root, a.control, 'pointerdown', { button: 0 });
+    event(a.root, a.control, 'pointerup', { button: 0 });
     event(b.root, b.control, 'pointerdown', { button: 0 });
+    event(b.root, b.control, 'pointerup', { button: 0 });
     assert.equal(a.calls.length, 1);
     assert.equal(b.calls.length, 2);
     dispose(b.root);
@@ -80,6 +102,7 @@ test('readonly updates reject creation/deletion but keep inspection selection', 
     event(a.root, a.root.surface, 'drop', { dataTransfer });
     event(a.root, a.root, 'keydown', { key: 'Delete' });
     event(a.root, a.control, 'pointerdown', { button: 0 });
+    event(a.root, a.control, 'pointerup', { button: 0 });
     assert.deepEqual(a.calls, [['Select', 'a-button']]);
     dispose(a.root);
 });
@@ -107,5 +130,46 @@ test('embedded hosts capture only supported shortcuts and leave outside inputs a
     assert.equal(a.calls.length, 0);
     assert.equal(event(a.root, a.root, 'keydown', { key: 'z', ctrlKey: true }).defaultPrevented, true);
     assert.deepEqual(a.calls, [['KeyAction', 'undo', undefined]]);
+    dispose(a.root);
+});
+
+test('dragover does not hit-test with elementsFromPoint and a drag does not select', () => {
+    const a = designer('a');
+    let hits = 0;
+    globalThis.document = { elementsFromPoint() { hits++; return []; } };
+    const dataTransfer = transfer();
+    event(a.root, a.control, 'pointerdown', { button: 0 });
+    event(a.root, a.control, 'dragstart', { dataTransfer });
+    event(a.root, a.control, 'dragover', { dataTransfer, clientX: 10, clientY: 10 });
+    event(a.root, a.control, 'pointerup', { button: 0 });
+    assert.equal(hits, 0);
+    assert.deepEqual(a.calls, []);
+    dispose(a.root);
+    delete globalThis.document;
+});
+
+test('a downward drop inside a card lands after the control under the pointer', () => {
+    const a = designer('card');
+    const card = new ElementStub('control', a.root.surface, { id: 'card', dropParent: 'card', parentId: '' });
+    card.box = { top: 0, bottom: 200, left: 0, right: 400, width: 400, height: 200 };
+    const upper = new ElementStub('control', card, { id: 'upper', parentId: 'card' });
+    upper.box = { top: 10, bottom: 40, left: 8, right: 200, width: 192, height: 30 };
+    const lower = new ElementStub('control', card, { id: 'lower', parentId: 'card' });
+    lower.box = { top: 50, bottom: 80, left: 8, right: 200, width: 192, height: 30 };
+    const dataTransfer = transfer();
+    event(a.root, upper, 'dragstart', { dataTransfer });
+    event(a.root, lower, 'drop', { dataTransfer, clientX: 40, clientY: 70 });
+    assert.deepEqual(a.calls, [['PlacePageControl', null, 'upper', 'card', null]]);
+    dispose(a.root);
+});
+
+test('dropping onto a card nests the control inside that card', () => {
+    const a = designer('nest');
+    const card = new ElementStub('control', a.root.surface, { id: 'card', dropParent: 'card', parentId: '' });
+    card.box = { top: 0, bottom: 180, left: 0, right: 300, width: 300, height: 180 };
+    const dataTransfer = transfer();
+    event(a.root, a.tool, 'dragstart', { dataTransfer });
+    event(a.root, card, 'drop', { dataTransfer, clientX: 40, clientY: 90 });
+    assert.deepEqual(a.calls, [['PlacePageControl', 'Button', null, 'card', null]]);
     dispose(a.root);
 });

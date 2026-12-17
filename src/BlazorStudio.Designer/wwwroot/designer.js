@@ -7,6 +7,11 @@ export function mount(root, reference, options) {
     let drag = null;
     let draggingId = null;
     let dropMarker = null;
+    let press = null;
+    let sawDrag = false;
+    let placing = false;
+    let sourceEl = null;
+    let sourceTimer = 0;
     let stopped = false;
     const abort = new AbortController();
     const surface = () => root.querySelector('[data-designer-surface]');
@@ -43,17 +48,35 @@ export function mount(root, reference, options) {
         dropMarker = node;
         node.dataset.pageDrop = place.where;
     }
-    // Skip the control being dragged so the item under the pointer decides the landing spot.
-    // Node tests have no document, so they fall back to the event target.
+    // The dragover target is already the element under the pointer. elementsFromPoint
+    // during dragover asks the browser to hit-test again, and Chromium can re-enter
+    // dragover from that hit-test until the page stops painting. Walk from the event
+    // target instead, skipping the control that is being dragged.
     function controlUnder(event) {
-        const doc = event.view?.document || root.ownerDocument || (typeof document === 'undefined' ? null : document);
-        const points = doc?.elementsFromPoint?.(event.clientX ?? 0, event.clientY ?? 0);
-        const nodes = points || [event.target];
-        for (const node of nodes) {
+        let node = event.target instanceof Element ? event.target : null;
+        while (node && root.contains(node)) {
             const control = inside(node, '.dc-responsive');
-            if (control && control.dataset.id !== draggingId) return control;
+            if (!control) return null;
+            if (control.dataset.id !== draggingId) return control;
+            node = control.parentElement;
         }
         return null;
+    }
+    function armSource(el) {
+        sourceEl = el;
+        const id = draggingId;
+        clearTimeout(sourceTimer);
+        // Apply after dragstart returns so the browser keeps the drag session.
+        sourceTimer = setTimeout(() => {
+            sourceTimer = 0;
+            if (draggingId === id && sourceEl === el) el.classList?.add('dc-drag-source');
+        }, 0);
+    }
+    function clearSource() {
+        clearTimeout(sourceTimer);
+        sourceTimer = 0;
+        sourceEl?.classList?.remove('dc-drag-source');
+        sourceEl = null;
     }
     function boxOf(node) {
         return node.getBoundingClientRect?.() || { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
@@ -118,7 +141,9 @@ export function mount(root, reference, options) {
             event.dataTransfer.setData('text/plain', tool.dataset.tool);
             event.dataTransfer.effectAllowed = 'copy';
         } else {
+            sawDrag = true;
             draggingId = component.dataset.id;
+            armSource(component);
             event.dataTransfer.setData('application/x-blazorstudio-control', component.dataset.id);
             event.dataTransfer.effectAllowed = 'move';
         }
@@ -128,10 +153,15 @@ export function mount(root, reference, options) {
         if (settings.readOnly || !inside(event.target, '[data-designer-surface]')) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = event.dataTransfer.types.includes('application/x-blazorstudio-control') ? 'move' : 'copy';
-        if (surface()?.dataset.layout !== 'responsive') return;
-        const place = placeFromPointer(event);
-        if (dropAccepted(place)) showDropMarker(place);
-        else clearDropMarker();
+        if (surface()?.dataset.layout !== 'responsive' || placing) return;
+        placing = true;
+        try {
+            const place = placeFromPointer(event);
+            if (dropAccepted(place)) showDropMarker(place);
+            else clearDropMarker();
+        } finally {
+            placing = false;
+        }
     }
     function drop(event) {
         const targetSurface = inside(event.target, '[data-designer-surface]');
@@ -156,8 +186,17 @@ export function mount(root, reference, options) {
         }
     }
     function dragEnd() {
+        sawDrag = false;
+        press = null;
+        clearSource();
         draggingId = null;
         clearDropMarker();
+    }
+    function finishPress() {
+        // A responsive drag used to select on pointerdown. That redraws the surface
+        // while the browser is still dragging and is what locked the page.
+        if (press && !sawDrag) call('Select', press.id);
+        press = null;
     }
     function pointerDown(event) {
         if (event.button !== 0 || !inside(event.target, '[data-designer-surface]')) return;
@@ -165,8 +204,13 @@ export function mount(root, reference, options) {
         const tab = inside(event.target, '[data-select-id]');
         if (tab) { call('Select', tab.dataset.selectId); return; }
         const control = inside(event.target, '.dc');
+        if (surface()?.dataset.layout === 'responsive') {
+            press = { id: control?.dataset.id || null };
+            sawDrag = false;
+            return;
+        }
         call('Select', control?.dataset.id || null);
-        if (!control || settings.readOnly || surface()?.dataset.layout === 'responsive') return;
+        if (!control || settings.readOnly) return;
         const handle = inside(event.target, '.fs-handle');
         drag = {
             el: control, id: control.dataset.id, dir: handle?.dataset.dir || 'move', pointerId: event.pointerId,
@@ -227,11 +271,11 @@ export function mount(root, reference, options) {
     const listen = (name, handler, capture = false) => root.addEventListener(name, handler, { signal: abort.signal, capture });
     listen('dragstart', dragStart); listen('dragover', dragOver); listen('drop', drop); listen('dragend', dragEnd);
     listen('pointerdown', pointerDown); listen('pointermove', pointerMove);
-    listen('pointerup', () => cancelDrag(true)); listen('pointercancel', () => cancelDrag(false));
+    listen('pointerup', () => { finishPress(); cancelDrag(true); }); listen('pointercancel', () => { press = null; cancelDrag(false); });
     listen('dblclick', doubleClick); listen('click', click, true); listen('keydown', keyDown, true);
     instances.set(root, {
         update(next) { if (next.readOnly) cancelDrag(false); settings = next; },
-        dispose() { stopped = true; cancelDrag(false); abort.abort(); reference = null; }
+        dispose() { stopped = true; clearSource(); cancelDrag(false); abort.abort(); reference = null; }
     });
 }
 

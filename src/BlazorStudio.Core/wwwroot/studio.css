@@ -230,6 +230,8 @@
 .st-root .st-page-preview { flex: 1; min-height: 0; max-width: 100%; overflow: auto; margin: 0 auto; background: #fff; box-shadow: 0 0 0 1px #d0d8e2; container-type: inline-size; }
 .st-root .st-page-design { min-height: 100%; background-image: none; }
 .st-root .dc-responsive { position: relative; cursor: grab; touch-action: auto; }
+/* The dragged control stays in the layout, but hits pass through it to the card or sibling underneath. */
+.st-root .dc-drag-source, .st-root .dc-drag-source * { pointer-events: none !important; }
 .st-root .dc-responsive > .fs-ctl { pointer-events: auto; }
 .st-root .dc-responsive > :is(.fs-button, .fs-textbox, .fs-dropdown, .fs-checkbox, .fs-navlink) { pointer-events: none; }
 .st-root .dc-responsive.sel { z-index: auto; outline: 2px solid #2563eb; outline-offset: -2px; }

@@ -497,11 +497,20 @@ function attach(state) {
         if (location?.item && !location.item.dataset.nativeId) { state.call('UnsupportedDrop'); return; }
         state.call('DropNative', payload.id ?? null, idOf(location?.parent), idOf(location?.before), payload.tag ?? null);
     };
+    // elementFromPoint during dragover can re-enter this handler. A second entry
+    // must return without asking for another hit-test, or the page stops responding.
+    let locating = false;
     const frameLocation = event => {
-        const rect = state.frame.getBoundingClientRect();
-        const y = event.clientY - rect.top;
-        const target = doc.elementFromPoint(event.clientX - rect.left, y);
-        return target ? dropLocation({ target, clientY: y, shiftKey: event.shiftKey }) : { item: null, parent: null, before: null };
+        if (locating) return { item: null, parent: null, before: null };
+        locating = true;
+        try {
+            const rect = state.frame.getBoundingClientRect();
+            const y = event.clientY - rect.top;
+            const target = doc.elementFromPoint(event.clientX - rect.left, y);
+            return target ? dropLocation({ target, clientY: y, shiftKey: event.shiftKey }) : { item: null, parent: null, before: null };
+        } finally {
+            locating = false;
+        }
     };
     const nativeDrag = event => [...event.dataTransfer.types].includes('application/x-native-razor');
     // The page lives in a frame. The parent must accept the drag or the browser cancels the drop before the frame sees it.

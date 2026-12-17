@@ -1,0 +1,59 @@
+@page "/"
+@page "/login"
+@inject IHttpClientFactory HttpFactory
+@inject NavigationManager Nav
+
+<h1>Login</h1>
+<div class="login-grid">
+    <label class="user">
+        Username
+        <input @bind="username" @bind:event="oninput" autocomplete="username" aria-label="Username" />
+    </label>
+    <button class="check" type="button" @onclick="Check" disabled="@busy">Check</button>
+    <p class="result" role="@(failed ? "alert" : "status")">@message</p>
+</div>
+<p class="hint">Sample names: ada, jordan.</p>
+
+@code {
+    string username = "";
+    string message = "";
+    bool busy, failed;
+
+    async Task Check()
+    {
+        failed = false;
+        var name = username.Trim();
+        if (name.Length == 0)
+        {
+            message = "Enter a username.";
+            return;
+        }
+        busy = true;
+        try
+        {
+            var client = HttpFactory.CreateClient();
+            client.BaseAddress = new Uri(Nav.BaseUri);
+            client.Timeout = TimeSpan.FromSeconds(5);
+            using var response = await client.GetAsync("api/users/" + Uri.EscapeDataString(name));
+            if (!response.IsSuccessStatusCode)
+            {
+                failed = true;
+                message = "Could not check the user.";
+                return;
+            }
+            var body = await response.Content.ReadFromJsonAsync<UserLookup>();
+            message = body?.Exists == true ? "User exists." : "User not found.";
+        }
+        catch (Exception)
+        {
+            failed = true;
+            message = "Could not check the user.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    sealed record UserLookup(bool Exists);
+}

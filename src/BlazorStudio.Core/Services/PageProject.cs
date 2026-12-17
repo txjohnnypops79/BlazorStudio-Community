@@ -16,7 +16,7 @@ public sealed class PageProject
     public static PageProject CreateStarter()
     {
         var home = PageDocument.CreateHomePage();
-        return new() { Pages = [home, PageDocument.CreateRoutedPage("Inventory", "/inventory"), PageDocument.CreateRoutedPage("Reports", "/reports")], ActivePageId = home.DocumentId };
+        return new() { Pages = [home, PageDocument.CreateRoutedPage("Inventory", "/inventory"), PageDocument.CreateRoutedPage("Reports", "/reports"), PageDocument.CreateLoginPage()], ActivePageId = home.DocumentId };
     }
 
     public static PageProject FromPage(PageDocument page) => new() { Pages = [page], ActivePageId = page.DocumentId };

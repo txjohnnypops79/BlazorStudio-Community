@@ -208,6 +208,52 @@ public class PageDocument
         return page;
     }
 
+    /// <summary>A small login page. Check asks an in-memory directory; there is no password.</summary>
+    public static PageDocument CreateLoginPage()
+    {
+        var page = CreateEmpty();
+        page.Name = "Login";
+        page.Title = "Login";
+        page.Route = "/login";
+        page.Code = """
+            public partial class Login : PageBase
+            {
+                public async Task CheckUser()
+                {
+                    try
+                    {
+                        Result.Text = await SampleUserDirectory.CheckAsync(UserName.Value);
+                    }
+                    catch (Exception)
+                    {
+                        Result.Text = "Could not check the user.";
+                    }
+                }
+            }
+            """;
+        var heading = Add(ControlKind.Heading, "LoginHeading", null, 12, "Login");
+        heading.Text = "Login";
+        var user = Add(ControlKind.TextBox, "UserName", null, 4);
+        user.Placeholder = "Username";
+        var button = Add(ControlKind.Button, "CheckButton", null, 3, "Check");
+        button.OnClick = "CheckUser";
+        var result = Add(ControlKind.Paragraph, "Result", null, 12, "");
+        result.Text = "";
+        result.MinHeight = 28;
+        Add(ControlKind.Paragraph, "SampleNames", null, 12, "Sample names: ada, jordan.");
+        return page;
+
+        FsControl Add(ControlKind kind, string name, string? parent, int span, string text = "")
+        {
+            var control = NewControl(kind, name, 0, 0);
+            control.ParentId = parent;
+            control.ColumnSpan = span;
+            if (text.Length > 0) control.Text = text;
+            page.Controls.Add(control);
+            return control;
+        }
+    }
+
     private const string DefaultJsHeader = """
         // Functions declared here can be called from C#:
         //     await JS.InvokeVoidAsync("myFunction", "arg");

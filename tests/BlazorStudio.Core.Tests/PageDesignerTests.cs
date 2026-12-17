@@ -80,6 +80,30 @@ public sealed class PageDesignerTests
     }
 
     [TestMethod]
+    public async Task LoginCheckShowsKnownAndUnknownUsers()
+    {
+        var page = PageDocument.CreateLoginPage();
+        Assert.AreEqual("Login", page.Controls.Single(c => c.Kind == ControlKind.Heading).Text);
+        var result = PageCompiler.Compile(page);
+        Assert.IsNotNull(result.PageType, string.Join("\n", result.Errors.Select(e => e.Message)));
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IJSRuntime, NoJs>();
+        await using var provider = services.BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+        Assert.AreEqual("User exists.", await SampleUserDirectory.CheckAsync("ada"));
+        Assert.AreEqual("User exists.", await SampleUserDirectory.CheckAsync("Jordan"));
+        Assert.AreEqual("User not found.", await SampleUserDirectory.CheckAsync("sam"));
+        StringAssert.Contains(page.Code, "SampleUserDirectory.CheckAsync");
+        StringAssert.Contains(page.Code, "Could not check the user.");
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync(result.PageType, ParameterView.Empty)).ToHtmlString());
+        StringAssert.Contains(html, "grid-column:span 4");
+        StringAssert.Contains(html, "grid-column:span 3");
+        StringAssert.Contains(html, ">Login<");
+    }
+
+    [TestMethod]
     public void NavigationRejectsExecutableUrls()
     {
         var link = new FsControl { Kind = ControlKind.NavLink, Href = "javascript:alert(1)" };
