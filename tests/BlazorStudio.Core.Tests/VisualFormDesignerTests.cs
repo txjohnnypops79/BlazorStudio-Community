@@ -234,6 +234,29 @@ public sealed class VisualFormDesignerTests
     }
 
     [TestMethod]
+    public async Task ButtonMovesDownInsideACardAndColumnSpanStaysBetweenOneAndTwelve()
+    {
+        await using var fixture = new Fixture();
+        var page = PageDocument.CreateEmpty();
+        var mounted = await fixture.Mount(page);
+        await fixture.Invoke(() => mounted.Component.PlacePageControl("Card", null, null, null));
+        var card = page.Controls.Single(c => c.Kind == ControlKind.Card);
+        await fixture.Invoke(() => mounted.Component.PlacePageControl("Button", null, card.Id, null));
+        await fixture.Invoke(() => mounted.Component.PlacePageControl("TextBox", null, card.Id, null));
+        var button = page.Controls.Single(c => c.Kind == ControlKind.Button);
+        var input = page.Controls.Single(c => c.Kind == ControlKind.TextBox);
+        Assert.AreEqual(card.Id, button.ParentId);
+        Assert.AreEqual(card.Id, input.ParentId);
+        Assert.IsTrue(button.ColumnSpan is >= 2 and <= 4);
+        Assert.IsTrue(input.ColumnSpan is >= 4 and <= 6);
+        await fixture.Invoke(() => mounted.Component.PlacePageControl(null, button.Id, card.Id, null));
+        CollectionAssert.AreEqual(new[] { input.Id, button.Id }, page.Controls.Where(c => c.ParentId == card.Id).Select(c => c.Id).ToArray());
+        await fixture.Invoke(() => mounted.Component.PlacePageControl(null, button.Id, card.Id, input.Id));
+        CollectionAssert.AreEqual(new[] { button.Id, input.Id }, page.Controls.Where(c => c.ParentId == card.Id).Select(c => c.Id).ToArray());
+        Assert.IsTrue(page.Controls.Where(c => c.ParentId == card.Id).All(c => c.ColumnSpan is >= 1 and <= 12));
+    }
+
+    [TestMethod]
     public async Task InvalidInputRendersAnErrorAndDoesNotRecurseOrMutate()
     {
         await using var fixture = new Fixture();

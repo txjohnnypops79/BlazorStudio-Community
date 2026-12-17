@@ -89,6 +89,7 @@
         </main>
         @if (Options.ShowProperties && validDocument)
         {
+        <PaneSplitter Pane="properties" Label="Resize properties" Next="true" />
         <aside class="st-props">
             <h3>Properties</h3>
             <fieldset class="vfd-fields" data-designer-fields="properties" disabled="@ReadOnly" @oninput="CommitDraft" @onchange="CommitDraft" @onclick="CommitDraft">

@@ -5,6 +5,8 @@ export function mount(root, reference, options) {
     dispose(root);
     let settings = options;
     let drag = null;
+    let draggingId = null;
+    let dropMarker = null;
     let stopped = false;
     const abort = new AbortController();
     const surface = () => root.querySelector('[data-designer-surface]');
@@ -27,6 +29,75 @@ export function mount(root, reference, options) {
             call('SetBounds', current.id, current.current.x, current.current.y, current.current.w, current.current.h);
         else Object.assign(current.el.style, { left: current.x + 'px', top: current.y + 'px', width: current.w + 'px', height: current.h + 'px' });
     }
+    const pageControls = () => [...(surface()?.querySelectorAll('.dc-responsive') || [])];
+    const controlById = id => id ? pageControls().find(node => node.dataset.id === id) || null : null;
+    function clearDropMarker() {
+        if (dropMarker) delete dropMarker.dataset.pageDrop;
+        dropMarker = null;
+    }
+    function showDropMarker(place) {
+        const node = place?.node && root.contains(place.node) ? place.node : null;
+        if (node === dropMarker && node?.dataset.pageDrop === place.where) return;
+        clearDropMarker();
+        if (!node || !place.where) return;
+        dropMarker = node;
+        node.dataset.pageDrop = place.where;
+    }
+    // Skip the control being dragged so the item under the pointer decides the landing spot.
+    function controlUnder(event) {
+        for (const node of document.elementsFromPoint(event.clientX, event.clientY)) {
+            const control = inside(node, '.dc-responsive');
+            if (control && control.dataset.id !== draggingId) return control;
+        }
+        return null;
+    }
+    function siblingsOf(parentId, exceptId) {
+        const parent = parentId || '';
+        return pageControls().filter(node => (node.dataset.parentId || '') === parent && node.dataset.id !== exceptId);
+    }
+    function nextSiblingId(node) {
+        const siblings = siblingsOf(node.dataset.parentId, draggingId);
+        const index = siblings.findIndex(item => item.dataset.id === node.dataset.id);
+        return index < 0 ? null : siblings[index + 1]?.dataset.id || null;
+    }
+    function placeInside(parent, node, clientX, clientY) {
+        let before = null;
+        for (const child of siblingsOf(parent, draggingId)) {
+            const box = child.getBoundingClientRect();
+            const sameRow = clientY >= box.top - 2 && clientY <= box.bottom + 2;
+            // On one row, the pointer's side picks the order. Below a row, the control follows that row.
+            if (sameRow ? clientX < box.left + box.width / 2 : clientY < box.top + box.height / 2) { before = child.dataset.id; break; }
+        }
+        return { parent, before, node, where: 'inside' };
+    }
+    // Downward drag lands below the control under the pointer. An upward drag lands above it.
+    // The whole card, including its edges, accepts the control inside that card.
+    function placeFromPointer(event) {
+        const point = event.target instanceof Element ? event.target : null;
+        const hit = controlUnder(event);
+        if (hit?.dataset.dropParent === hit.dataset.id) {
+            const inner = point ? inside(point, '[data-drop-parent]') : null;
+            if (inner && inner !== hit && hit.contains(inner)) return placeInside(inner.dataset.dropParent, inner, event.clientX, event.clientY);
+            return placeInside(hit.dataset.id, hit, event.clientX, event.clientY);
+        } else if (!hit) {
+            const host = point ? inside(point, '[data-drop-parent]') : null;
+            if (host?.dataset.dropParent) return placeInside(host.dataset.dropParent, host, event.clientX, event.clientY);
+            return { parent: null, before: null, node: null, where: null };
+        }
+        const target = hit;
+        const parent = target.dataset.parentId || null;
+        const dragged = controlById(draggingId);
+        const sameParent = !!dragged && (dragged.dataset.parentId || null) === parent;
+        const after = sameParent ? event.clientY > dragged.getBoundingClientRect().top + 4 : event.clientY >= target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
+        return { parent, before: after ? nextSiblingId(target) : target.dataset.id, node: target, where: after ? 'after' : 'before' };
+    }
+    function dropAccepted(place) {
+        if (!place || !draggingId || !place.parent) return !!place;
+        if (place.parent === draggingId) return false;
+        const dragged = controlById(draggingId);
+        const parent = controlById(place.parent);
+        return !dragged || !parent || !dragged.contains(parent);
+    }
     function dragStart(event) {
         if (settings.readOnly) { event.preventDefault(); return; }
         const tool = inside(event.target, '[data-tool]');
@@ -34,40 +105,50 @@ export function mount(root, reference, options) {
         if (!tool && !component) return;
         event.dataTransfer.setData('application/x-blazorstudio-designer', root.dataset.designerScope);
         if (tool) {
+            draggingId = null;
             event.dataTransfer.setData('text/plain', tool.dataset.tool);
             event.dataTransfer.effectAllowed = 'copy';
         } else {
+            draggingId = component.dataset.id;
             event.dataTransfer.setData('application/x-blazorstudio-control', component.dataset.id);
             event.dataTransfer.effectAllowed = 'move';
         }
         event.stopPropagation();
     }
     function dragOver(event) {
-        if (!settings.readOnly && inside(event.target, '[data-designer-surface]')) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = event.dataTransfer.types.includes('application/x-blazorstudio-control') ? 'move' : 'copy';
-        }
+        if (settings.readOnly || !inside(event.target, '[data-designer-surface]')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = event.dataTransfer.types.includes('application/x-blazorstudio-control') ? 'move' : 'copy';
+        if (surface()?.dataset.layout !== 'responsive') return;
+        const place = placeFromPointer(event);
+        if (dropAccepted(place)) showDropMarker(place);
+        else clearDropMarker();
     }
     function drop(event) {
         const targetSurface = inside(event.target, '[data-designer-surface]');
         if (!targetSurface) return;
         event.preventDefault();
         event.stopPropagation();
+        const place = targetSurface.dataset.layout === 'responsive' ? placeFromPointer(event) : null;
+        const accepted = place == null || dropAccepted(place);
+        const moved = event.dataTransfer.getData('application/x-blazorstudio-control') || draggingId;
+        clearDropMarker();
+        draggingId = null;
         if (settings.readOnly) return;
         const owner = event.dataTransfer.getData('application/x-blazorstudio-designer');
         if (owner && owner !== root.dataset.designerScope) return; // Never move IDs between documents.
         const kind = event.dataTransfer.getData('text/plain');
         if (targetSurface.dataset.layout === 'responsive') {
-            const moved = event.dataTransfer.getData('application/x-blazorstudio-control');
-            const target = inside(event.target, '.dc-responsive');
-            const container = inside(event.target, '[data-drop-parent]');
-            const parent = container?.dataset.dropParent || null;
-            const before = target && (target.dataset.parentId || null) === parent && target.dataset.id !== parent ? target.dataset.id : null;
-            call('PlacePageControl', kind || null, moved || null, parent, before);
+            if (!accepted) return;
+            call('PlacePageControl', kind || null, moved || null, place.parent, place.before);
         } else if (kind) {
             const bounds = targetSurface.getBoundingClientRect();
             call('AddControl', kind, snap(event.clientX - bounds.left, event.altKey), snap(event.clientY - bounds.top, event.altKey));
         }
+    }
+    function dragEnd() {
+        draggingId = null;
+        clearDropMarker();
     }
     function pointerDown(event) {
         if (event.button !== 0 || !inside(event.target, '[data-designer-surface]')) return;
@@ -135,7 +216,7 @@ export function mount(root, reference, options) {
         if (action && (!settings.actions || settings.actions.includes(action))) { event.preventDefault(); event.stopPropagation(); call('KeyAction', action, event.shiftKey); }
     }
     const listen = (name, handler, capture = false) => root.addEventListener(name, handler, { signal: abort.signal, capture });
-    listen('dragstart', dragStart); listen('dragover', dragOver); listen('drop', drop);
+    listen('dragstart', dragStart); listen('dragover', dragOver); listen('drop', drop); listen('dragend', dragEnd);
     listen('pointerdown', pointerDown); listen('pointermove', pointerMove);
     listen('pointerup', () => cancelDrag(true)); listen('pointercancel', () => cancelDrag(false));
     listen('dblclick', doubleClick); listen('click', click, true); listen('keydown', keyDown, true);

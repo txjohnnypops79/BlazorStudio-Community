@@ -32,9 +32,21 @@ public class PageDocument
     }
     public PageDocument Clone() => FromJson(ToJson());
 
+    /// <summary>Starting width on the 12-column page grid. Buttons and inputs begin narrower than a full row.</summary>
+    public static int DefaultColumnSpan(ControlKind kind) => kind switch
+    {
+        ControlKind.Button or ControlKind.Dialog => 3,
+        ControlKind.ButtonGroup or ControlKind.CheckBox or ControlKind.Toggle or ControlKind.ColorPicker => 4,
+        ControlKind.TextBox or ControlKind.TextArea or ControlKind.NumberInput or ControlKind.DatePicker
+            or ControlKind.EmailInput or ControlKind.PasswordInput or ControlKind.SearchBox
+            or ControlKind.Dropdown or ControlKind.RadioGroup or ControlKind.RangeInput
+            or ControlKind.FilePicker => 6,
+        _ => 12
+    };
+
     public static FsControl NewControl(ControlKind kind, string name, int x, int y)
     {
-        var c = new FsControl { Kind = kind, Name = name, X = x, Y = y };
+        var c = new FsControl { Kind = kind, Name = name, X = x, Y = y, ColumnSpan = DefaultColumnSpan(kind) };
         switch (kind)
         {
             case ControlKind.Button: c.Width = 112; c.Height = 36; c.Text = "Button"; break;

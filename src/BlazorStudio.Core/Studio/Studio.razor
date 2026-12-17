@@ -74,6 +74,7 @@
         </ToolboxHeaderContent>
         <ToolboxDivider>
             @if (tab == Tab.WorkspaceFile) { <PaneSplitter Pane="explorer" Label="Resize Solution Explorer" /> }
+            else if (tab != Tab.Extension) { <PaneSplitter Pane="toolbox" Label="Resize toolbox" /> }
         </ToolboxDivider>
         <ToolbarLeadingContent>
             @if (solution is not null) { <button class="@Active(Tab.WorkspaceFile)" @onclick="() => Show(Tab.WorkspaceFile)">Solution workspace</button> }

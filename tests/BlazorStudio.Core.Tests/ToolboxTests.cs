@@ -26,6 +26,20 @@ public sealed class ToolboxTests
     }
 
     [TestMethod]
+    public void NewButtonsAndInputsStartNarrowerThanAFullRow()
+    {
+        var button = PageDocument.NewControl(ControlKind.Button, "SaveButton", 0, 0);
+        Assert.IsTrue(button.ColumnSpan is >= 2 and <= 4, button.ColumnSpan.ToString());
+        foreach (var kind in new[] { ControlKind.TextBox, ControlKind.EmailInput, ControlKind.NumberInput, ControlKind.TextArea, ControlKind.PasswordInput, ControlKind.SearchBox, ControlKind.DatePicker, ControlKind.Dropdown })
+        {
+            var input = PageDocument.NewControl(kind, kind + "Field", 0, 0);
+            Assert.IsTrue(input.ColumnSpan is >= 4 and <= 6, kind + " " + input.ColumnSpan);
+        }
+        Assert.AreEqual(12, PageDocument.NewControl(ControlKind.Card, "LoginCard", 0, 0).ColumnSpan);
+        Assert.AreEqual(12, PageDocument.NewControl(ControlKind.Heading, "Title", 0, 0).ColumnSpan);
+    }
+
+    [TestMethod]
     public void CatalogContainsEveryComponentExactlyOnce()
     {
         var catalog = ToolboxCatalog.Groups.SelectMany(g => g.Components).ToArray();
