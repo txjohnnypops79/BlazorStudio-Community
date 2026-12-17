@@ -29,7 +29,7 @@ export function mount(root, reference, options) {
             call('SetBounds', current.id, current.current.x, current.current.y, current.current.w, current.current.h);
         else Object.assign(current.el.style, { left: current.x + 'px', top: current.y + 'px', width: current.w + 'px', height: current.h + 'px' });
     }
-    const pageControls = () => [...(surface()?.querySelectorAll('.dc-responsive') || [])];
+    const pageControls = () => [...(surface()?.querySelectorAll?.('.dc-responsive') || [])];
     const controlById = id => id ? pageControls().find(node => node.dataset.id === id) || null : null;
     function clearDropMarker() {
         if (dropMarker) delete dropMarker.dataset.pageDrop;
@@ -44,12 +44,19 @@ export function mount(root, reference, options) {
         node.dataset.pageDrop = place.where;
     }
     // Skip the control being dragged so the item under the pointer decides the landing spot.
+    // Node tests have no document, so they fall back to the event target.
     function controlUnder(event) {
-        for (const node of document.elementsFromPoint(event.clientX, event.clientY)) {
+        const doc = event.view?.document || root.ownerDocument || (typeof document === 'undefined' ? null : document);
+        const points = doc?.elementsFromPoint?.(event.clientX ?? 0, event.clientY ?? 0);
+        const nodes = points || [event.target];
+        for (const node of nodes) {
             const control = inside(node, '.dc-responsive');
             if (control && control.dataset.id !== draggingId) return control;
         }
         return null;
+    }
+    function boxOf(node) {
+        return node.getBoundingClientRect?.() || { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
     }
     function siblingsOf(parentId, exceptId) {
         const parent = parentId || '';
@@ -63,7 +70,7 @@ export function mount(root, reference, options) {
     function placeInside(parent, node, clientX, clientY) {
         let before = null;
         for (const child of siblingsOf(parent, draggingId)) {
-            const box = child.getBoundingClientRect();
+            const box = boxOf(child);
             const sameRow = clientY >= box.top - 2 && clientY <= box.bottom + 2;
             // On one row, the pointer's side picks the order. Below a row, the control follows that row.
             if (sameRow ? clientX < box.left + box.width / 2 : clientY < box.top + box.height / 2) { before = child.dataset.id; break; }
@@ -75,7 +82,7 @@ export function mount(root, reference, options) {
     function placeFromPointer(event) {
         const point = event.target instanceof Element ? event.target : null;
         const hit = controlUnder(event);
-        if (hit?.dataset.dropParent === hit.dataset.id) {
+        if (hit && hit.dataset.dropParent === hit.dataset.id) {
             const inner = point ? inside(point, '[data-drop-parent]') : null;
             if (inner && inner !== hit && hit.contains(inner)) return placeInside(inner.dataset.dropParent, inner, event.clientX, event.clientY);
             return placeInside(hit.dataset.id, hit, event.clientX, event.clientY);
@@ -88,7 +95,9 @@ export function mount(root, reference, options) {
         const parent = target.dataset.parentId || null;
         const dragged = controlById(draggingId);
         const sameParent = !!dragged && (dragged.dataset.parentId || null) === parent;
-        const after = sameParent ? event.clientY > dragged.getBoundingClientRect().top + 4 : event.clientY >= target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
+        const draggedBox = dragged ? boxOf(dragged) : null;
+        const targetBox = boxOf(target);
+        const after = sameParent ? event.clientY > draggedBox.top + 4 : event.clientY >= targetBox.top + targetBox.height / 2;
         return { parent, before: after ? nextSiblingId(target) : target.dataset.id, node: target, where: after ? 'after' : 'before' };
     }
     function dropAccepted(place) {
