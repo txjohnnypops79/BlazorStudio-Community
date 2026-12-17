@@ -95,6 +95,10 @@ public static class NativeRazorPresentation
         /* Page transitions would make the copy trail behind the pointer. */
         .native-drag-ghost,.native-drag-ghost *{transition:none!important;animation:none!important}
         html[data-native-dragging],html[data-native-dragging] *,html[data-native-moving],html[data-native-moving] *{cursor:grabbing!important;user-select:none!important}
+        .native-snap-guide{position:fixed;z-index:2147483646;pointer-events:none;background:#e5177b}
+        .native-snap-guide[hidden]{display:none!important}
+        .native-snap-x{width:1px}
+        .native-snap-y{height:1px}
         .native-resize-handles{position:fixed;pointer-events:none;z-index:2147483647}
         .native-resize-handles[hidden],.native-resize-handles>[hidden]{display:none!important}
         .native-resize-handles>span{position:absolute;display:block;width:9px;height:9px;transform:translate(-50%,-50%);background:white;border:1px solid #1864c0;pointer-events:auto}

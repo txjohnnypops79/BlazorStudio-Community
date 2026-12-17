@@ -28,12 +28,12 @@ export async function checkNativeSelection(page, folder, evidenceDirectory) {
   await image.waitFor();
   await frame.locator('#outside>p').waitFor();
 
-  // A protected parent must reject the whole selection, including safe siblings.
+  // A selection that holds Razor code asks first. Cancel keeps everything.
   await frame.locator('#protected').dispatchEvent('click');
   await image.click({ modifiers: ['Control'] });
   await selectedCount(2);
   await page.keyboard.press('Delete');
-  await page.locator('.native-designer footer').getByText(/Nothing was deleted/).waitFor();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await image.waitFor();
   await frame.getByText('Reload items', { exact: true }).waitFor();
 
@@ -56,12 +56,13 @@ export async function checkNativeSelection(page, folder, evidenceDirectory) {
     await page.mouse.up();
     if (alt) await page.keyboard.up('Alt');
   }
-  await dragBy(positioned, 11, 11);
-  await waitStyle('positioned', 'left', '64px');
-  await waitStyle('positioned', 'top', '64px');
-  await dragBy(positioned, 11, 11, true);
+  await dragBy(positioned, -14, 11);
+  await waitStyle('positioned', 'left', '40px');
+  // Its center is 1px from the stage's center, so it lines up with that and not the grid.
+  await waitStyle('positioned', 'top', '60px');
+  await dragBy(positioned, 35, 11, true);
   await waitStyle('positioned', 'left', '75px');
-  await waitStyle('positioned', 'top', '75px');
+  await waitStyle('positioned', 'top', '71px');
   await page.getByLabel('Snap grid', { exact: true }).selectOption('0');
 
   await positioned.click();

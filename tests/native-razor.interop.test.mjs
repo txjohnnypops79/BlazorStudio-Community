@@ -5,7 +5,7 @@ import { webcrypto } from 'node:crypto';
 
 globalThis.crypto ??= webcrypto;
 const source = await readFile(new URL('../src/BlazorStudio.Core/wwwroot/native-razor-designer.js', import.meta.url), 'utf8');
-const { mount, render, select, dispose, snapValue, arrange } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+const { mount, render, select, dispose, snapValue, alignBox, arrange } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 class ElementStub extends EventTarget {
     constructor(dataset = {}, parent = null) { super(); this.dataset = dataset; this.parentElement = parent; this.disabled = false; this.attributes = new Set(); }
     closest(selector) {
@@ -177,6 +177,14 @@ test('snap keeps free movement when disabled and rounds coordinates when enabled
     assert.equal(snapValue(19, 8), 16);
     assert.equal(snapValue(-19, 8), -16);
     assert.equal(snapValue(25, 8), 24);
+});
+
+test('a dragged control lines up with nearby edges and centers', () => {
+    const box = { left: 0, top: 0, right: 40, bottom: 20 }, other = { left: 100, top: 200, right: 200, bottom: 300 };
+    assert.equal(alignBox(box, [other], 97, 50).x.delta, 100);
+    assert.equal(alignBox(box, [other], 97, 50).y, null);
+    assert.deepEqual([alignBox(box, [other], 128, 242).x.delta, alignBox(box, [other], 128, 242).y.delta], [130, 240]);
+    assert.equal(alignBox(box, [other], 157, 0).x.delta, 160);
 });
 
 test('alignment anchors the first selection and distribution equalizes gaps', () => {

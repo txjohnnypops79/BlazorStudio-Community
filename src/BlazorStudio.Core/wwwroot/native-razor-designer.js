@@ -56,8 +56,7 @@ function attach(state) {
     // click or drop there to an editable ancestor outside its component.
     const owner = node => node?.closest('[data-native-id], [data-native-boundary], .native-readonly') ?? null;
     // A built-in input component (InputText and similar) is drawn as a read-only
-    // control. Pressing it acts on the HTML element that holds it, so the whole
-    // field can be selected and dragged. EditForm and other boundaries stay put.
+    // control. Pressing it selects the HTML element that holds it.
     const targetOf = target => {
         const hit = owner(target);
         if (hit?.dataset.nativeFormControl && hit.dataset.nativeFormControl !== 'EditForm') {
@@ -320,6 +319,32 @@ function attach(state) {
             catch (error) { moving = null; reportPressed(); state.call('DesignerNotice', error.message); }
         }
     });
+    // Snapping lines a dragged control up with the edges and centers of the others,
+    // and falls back to the grid where none is close.
+    const snapBoxes = gesture => {
+        const items = (gesture.free ?? gesture.group ?? [gesture]).map(box => box.item);
+        const rects = items.map(item => item.getBoundingClientRect());
+        const box = { left: Math.min(...rects.map(r => r.left)), top: Math.min(...rects.map(r => r.top)),
+            right: Math.max(...rects.map(r => r.right)), bottom: Math.max(...rects.map(r => r.bottom)) };
+        const view = doc.documentElement;
+        const others = [...doc.querySelectorAll('[data-native-id], [data-native-source]')]
+            .filter(node => !items.some(item => item.contains(node))).map(node => node.getBoundingClientRect())
+            .filter(r => r.width && r.height && r.right > 0 && r.bottom > 0 && r.left < view.clientWidth && r.top < view.clientHeight);
+        return { box, others };
+    };
+    const guides = ['x', 'y'].map(axis => {
+        const line = doc.createElement?.('div');
+        if (line) { line.className = `native-snap-guide native-snap-${axis}`; line.hidden = true; doc.body.appendChild(line); }
+        return line;
+    });
+    const showGuides = found => guides.forEach((line, index) => {
+        if (!line) return;
+        const guide = found?.[index];
+        line.hidden = !guide;
+        if (!guide) return;
+        const [at, from, size] = index ? ['top', 'left', 'width'] : ['left', 'top', 'height'];
+        Object.assign(line.style, { [at]: `${guide.at}px`, [from]: `${guide.from}px`, [size]: `${guide.to - guide.from}px` });
+    });
     const delta = event => {
         let dx = event.clientX - moving.x, dy = event.clientY - moving.y;
         const grid = event.altKey ? 0 : Number(state.root.dataset?.snap) || 0;
@@ -329,8 +354,13 @@ function attach(state) {
             if (y) dy = (Math.max(1, snapValue(moving.height + y * dy, grid)) - moving.height) / y;
         } else if (moving.positioned || moving.free) {
             const { left, top } = moving.free?.[0] ?? moving;
-            dx = snapValue(left + dx, grid) - left;
-            dy = snapValue(top + dy, grid) - top;
+            if (grid) {
+                const { box, others } = moving.snap ??= snapBoxes(moving);
+                const aligned = alignBox(box, others, dx, dy);
+                dx = aligned.x?.delta ?? snapValue(left + dx, grid) - left;
+                dy = aligned.y?.delta ?? snapValue(top + dy, grid) - top;
+                return { dx, dy, found: guideLines(box, others, dx, dy, aligned) };
+            }
         }
         return { dx, dy };
     };
@@ -339,7 +369,8 @@ function attach(state) {
         // The button was released outside the canvas before a drag began.
         if (!moving.dragging && event.buttons === 0) { moving = null; reportPressed(); return; }
         if (!moving.dragging && Math.hypot(event.clientX - moving.x, event.clientY - moving.y) < 3) return;
-        const { dx, dy } = delta(event);
+        const { dx, dy, found } = delta(event);
+        showGuides(moving.free && event.shiftKey && moving.id ? null : found);
         if (!moving.dragging) {
             moving.dragging = true;
             doc.documentElement.setPointerCapture(event.pointerId);
@@ -375,8 +406,9 @@ function attach(state) {
     });
     const stopMoving = (event, commit) => {
         if (moving?.pointer !== event.pointerId) return;
-        const { dx, dy } = delta(event);
+        const { dx, dy } = moving.dragging ? delta(event) : { dx: 0, dy: 0 };
         const gesture = moving;
+        showGuides(null);
         const free = gesture.free && (!event.shiftKey || !gesture.id);
         moving = null;
         clearDrop();
@@ -498,6 +530,34 @@ function applySelection(state) {
     doc?.documentElement?.toggleAttribute('data-studio-pan', state.frame.parentElement?.dataset.pan === 'true');
     for (const item of doc?.querySelectorAll('[data-native-id]') ?? []) item.toggleAttribute('data-native-selected', state.ids.includes(item.dataset.nativeId));
     state.updateHandles?.();
+}
+const snapDistance = 5;
+const axes = { x: ['left', 'right', 'top', 'bottom'], y: ['top', 'bottom', 'left', 'right'] };
+/** The smallest shift that lines an edge with an edge, or a center with a center, on each axis. */
+export function alignBox(box, others, dx, dy) {
+    const nearest = ([start, end], moved) => {
+        let best = null;
+        const consider = (from, at) => {
+            const delta = at - from, distance = Math.abs(delta - moved);
+            if (distance <= snapDistance && (!best || distance < best.distance)) best = { at, delta, distance };
+        };
+        for (const other of others) {
+            for (const edge of [box[start], box[end]]) { consider(edge, other[start]); consider(edge, other[end]); }
+            consider((box[start] + box[end]) / 2, (other[start] + other[end]) / 2);
+        }
+        return best;
+    };
+    return { x: nearest(axes.x, dx), y: nearest(axes.y, dy) };
+}
+/** A line for each aligned axis, long enough to reach every control on it. */
+function guideLines(box, others, dx, dy, aligned) {
+    return ['x', 'y'].map(axis => {
+        const at = aligned[axis]?.at;
+        if (at === undefined) return null;
+        const [start, end, from, to] = axes[axis], across = axis === 'x' ? dy : dx;
+        const on = others.filter(r => [r[start], r[end], (r[start] + r[end]) / 2].some(value => Math.abs(value - at) < 0.5));
+        return { at, from: Math.min(box[from] + across, ...on.map(r => r[from])), to: Math.max(box[to] + across, ...on.map(r => r[to])) };
+    });
 }
 export function snapValue(value, grid) { return grid > 0 ? Math.round(value / grid) * grid : value; }
 export function reveal(root, id) {

@@ -33,6 +33,24 @@ export async function checkNativeMoving(page, folder, evidenceDirectory) {
   await page.locator('.ws-explorer').getByRole('button', { name: 'Products.razor', exact: true }).click();
   await frame.locator('#outside>img:first-child').waitFor();
   const positioned = frame.locator('#positioned');
+  const snap = page.getByLabel('Snap grid', { exact: true });
+  await expect(snap).toHaveValue('8');
+  // A control in page flow stays where it is dropped and shows a guide while it lines up.
+  await image.scrollIntoViewIfNeeded();
+  const start = await image.boundingBox(), stage = await frame.locator('#move-target').boundingBox();
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x + start.width / 2 + 60, start.y + start.height / 2 + stage.y - start.y + 2, { steps: 10 });
+  await expect(frame.locator('.native-snap-y')).toBeVisible();
+  const held = await image.boundingBox();
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('.native-canvas iframe')?.contentDocument?.querySelector('#asset-image')?.getAttribute('style')?.includes('position:relative'));
+  await frame.locator('#outside>#asset-image').waitFor();
+  const dropped = await image.boundingBox();
+  assert.ok(Math.abs(dropped.x - held.x) < 1 && Math.abs(dropped.y - held.y) < 1, 'The control stays where it was dropped.');
+  await page.locator('.native-designer>header').getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.waitForFunction(() => !document.querySelector('.native-canvas iframe')?.contentDocument?.querySelector('#asset-image')?.hasAttribute('style'));
+  await snap.selectOption('0');
   async function dragBy(element, dx, dy) {
     const box = await element.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
