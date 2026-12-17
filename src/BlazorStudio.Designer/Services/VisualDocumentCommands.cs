@@ -9,7 +9,7 @@ public sealed record ControlDeletionPlan(string DocumentId, string RootId, IRead
 public class VisualDocumentCommands(PageDocument project, IDesignerCodeInspector? inspector = null)
 {
     private IDesignerCodeInspector CodeInspector => inspector ?? DataOnlyDesignerCodeInspector.Instance;
-    private sealed record Edit(string Description, Action Undo, Action Redo);
+    private sealed record Edit(string Description, Action Undo, Action Redo, object? MergeKey = null, string? Before = null, string? After = null);
     private readonly Stack<Edit> undo = new();
     private readonly Stack<Edit> redo = new();
     public bool CanUndo => undo.Count > 0;
@@ -213,6 +213,48 @@ public class VisualDocumentCommands(PageDocument project, IDesignerCodeInspector
         }
         Set(before, after);
         Record(new("Edit " + current.Name, () => Set(after, before), () => Set(before, after)));
+    }
+
+    /// <summary>
+    /// Replaces the controls, route and namespace in one step, as when the page markup is edited as Razor.
+    /// Calls that pass the same <paramref name="mergeKey"/> extend the previous step, so a whole typing session undoes at once.
+    /// </summary>
+    public void ReplaceLayout(PageDocument proposed, string description, object? mergeKey = null)
+    {
+        var before = LayoutJson(project);
+        var after = LayoutJson(proposed);
+        if (before == after) return;
+        var candidate = project.Clone();
+        ApplyLayout(candidate, after);
+        ControlRegistry.Validate(candidate);
+        if (candidate.Namespace.Split('.').Any(part => !CodeInspector.IsIdentifier(part)))
+            throw new InvalidOperationException("Enter a valid C# namespace.");
+        void Set(string expected, string replacement)
+        {
+            if (LayoutJson(project) != expected)
+                throw new InvalidOperationException("The page changed outside this edit. History was not applied.");
+            ApplyLayout(project, replacement);
+        }
+        var original = before;
+        if (mergeKey is not null && undo.TryPeek(out var top) && ReferenceEquals(top.MergeKey, mergeKey) && top.After == before && top.Before is not null)
+        {
+            undo.Pop();
+            original = top.Before;
+        }
+        Set(before, after);
+        if (original == after) return;
+        Record(new(description, () => Set(after, original), () => Set(original, after), mergeKey, original, after));
+    }
+
+    private sealed record Layout(string Namespace, string Route, List<FsControl> Controls);
+    private static string LayoutJson(PageDocument p) => JsonSerializer.Serialize(new Layout(p.Namespace, p.Route, p.Controls));
+    private static void ApplyLayout(PageDocument p, string json)
+    {
+        var layout = JsonSerializer.Deserialize<Layout>(json)!;
+        p.Namespace = layout.Namespace;
+        p.Route = layout.Route;
+        p.Controls.Clear();
+        p.Controls.AddRange(layout.Controls);
     }
 
     public void UpdatePageSettings(PageDocument proposed)

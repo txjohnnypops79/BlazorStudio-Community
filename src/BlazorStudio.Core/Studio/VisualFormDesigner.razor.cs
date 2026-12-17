@@ -291,6 +291,9 @@ public partial class VisualFormDesigner : ComponentBase, IAsyncDisposable
     }
 
     public Task RequestSaveAsync() => disposed || !validDocument ? Task.CompletedTask : SaveRequested.InvokeAsync(P);
+    /// <summary>Applies page markup edited in the Razor tab. Edits from one Razor session share a single undo step.</summary>
+    public Task ApplyRazorLayout(PageDocument proposed, object session, string message) =>
+        Change(() => Commands.ReplaceLayout(proposed, "Edit Razor", session), message);
     public Task UndoDesigner() => Change(() => Commands.Undo(), "Undid visual edit");
     public Task RedoDesigner() => Change(() => Commands.Redo(), "Redid visual edit");
     public bool IsToolboxOpen => toolboxOpen;

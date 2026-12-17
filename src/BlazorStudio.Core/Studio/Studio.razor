@@ -87,7 +87,7 @@
                 <button class="@Active(Tab.Css)" @onclick="() => Show(Tab.Css)">Styles.css</button>
                 <button class="@Active(Tab.Js)" @onclick="() => Show(Tab.Js)">Script.js</button>
                 <span class="st-tabsep"></span>
-                <button class="gen @Active(Tab.Razor)" @onclick="() => Show(Tab.Razor)" title="Generated, read-only">@(P.Name).razor</button>
+                <button class="gen @Active(Tab.Razor)" @onclick="() => Show(Tab.Razor)" title="Page markup. Edits apply to the designer as you type">@(P.Name).razor</button>
                 <button class="gen @Active(Tab.Designer)" @onclick="() => Show(Tab.Designer)" title="Generated, read-only">@(P.Name).Designer.cs</button>
                 }
                 else { <button @onclick="() => Show(Tab.Design)">Toolbox designer</button> }
@@ -108,7 +108,7 @@
                     <CodeEditor Id="ed-js" Language="javascript" Value="@P.Js" Changed="v => P.Js = v" />
                 </div>
                 <div class="st-pane" style="@Pane(Tab.Razor)">
-                    <CodeEditor Id="ed-razor" Language="razor" Value="@genRazor" ReadOnly="true" />
+                    <CodeEditor @ref="razorEd" Id="ed-razor" Language="razor" Value="@genRazor" ReadOnly="@(running || compiling)" Changed="RazorChanged" />
                 </div>
                 <div class="st-pane" style="@Pane(Tab.Designer)">
                     <CodeEditor Id="ed-designer" Language="csharp" Value="@genDesigner" ReadOnly="true" />
@@ -234,9 +234,74 @@
 
     void Show(Tab t)
     {
+        if (tab == Tab.Razor && t != Tab.Razor) FlushRazorEdit();
         tab = t;
-        if (t == Tab.Razor) genRazor = CodeGenerator.Razor(P);
+        if (t == Tab.Razor) StartRazorSession();
         if (t == Tab.Designer) genDesigner = CodeGenerator.Designer(P, forExport: true);
+    }
+
+    // ---- Two-way Razor editing ------------------------------------------------------------------------------
+    // Each visit to the Razor tab is one session. Edits are read against the page as it was when the session began,
+    // so cutting a control and pasting it back keeps its properties, and the whole session is one undo step.
+    CodeEditor? razorEd;
+    PageDocument? razorBase;
+    IReadOnlySet<string> razorMembers = new HashSet<string>();
+    object razorSession = new();
+    string? razorDraft;
+    CancellationTokenSource? razorDebounce;
+    bool razorMarkers;
+
+    void StartRazorSession()
+    {
+        razorDebounce?.Cancel();
+        razorDraft = null;
+        razorBase = P.Clone();
+        razorMembers = HandlerCatalog.MemberNames(razorBase);
+        razorSession = new();
+        genRazor = CodeGenerator.Razor(P);
+        if (razorMarkers && razorEd is not null) { razorMarkers = false; _ = razorEd.SetMarkersAsync([]); }
+    }
+
+    void RazorChanged(string text)
+    {
+        razorDraft = text;
+        razorDebounce?.Cancel();
+        var cts = razorDebounce = new CancellationTokenSource();
+        _ = InvokeAsync(async () =>
+        {
+            try { await Task.Delay(250, cts.Token); }
+            catch (TaskCanceledException) { return; }
+            await ApplyRazorEditAsync();
+        });
+    }
+
+    void FlushRazorEdit() => _ = FlushRazorEditAsync();
+
+    Task FlushRazorEditAsync()
+    {
+        if (razorDraft is null) return Task.CompletedTask;
+        razorDebounce?.Cancel();
+        return ApplyRazorEditAsync();
+    }
+
+    async Task ApplyRazorEditAsync()
+    {
+        if (razorDraft is not { } text || razorBase is null || designer is null || disposed) return;
+        razorDraft = null;
+        var result = GeneratedRazorImporter.Apply(razorBase, text, razorMembers);
+        if (razorEd is not null && (razorMarkers || result.Errors.Count > 0))
+        {
+            razorMarkers = result.Errors.Count > 0;
+            await razorEd.SetMarkersAsync(result.Errors);
+        }
+        if (!result.Succeeded)
+        {
+            var first = result.Errors[0];
+            status = $"Razor not applied (line {first.Line}): {first.Message}";
+            StateHasChanged();
+            return;
+        }
+        await designer.ApplyRazorLayout(result.Page!, razorSession, "Razor applied to the designer: " + result.Summary);
     }
 
     void CssChanged(string css)
@@ -287,6 +352,7 @@
 
     async Task Run()
     {
+        if (tab == Tab.Razor) await FlushRazorEditAsync();
         // This preview runs user C# inside the host process. The browser host must never reach the compiler.
         // Check here as well as disabling the button, because keyboard shortcuts also call this method.
         if (disposed) return;
@@ -446,6 +512,7 @@
 
     async Task Save()
     {
+        if (tab == Tab.Razor) await FlushRazorEditAsync();
         if (tab == Tab.WorkspaceFile && workspacePane is not null) { await workspacePane.SaveActiveAsync(); return; }
         try
         {
@@ -461,6 +528,7 @@
 
     async Task Export()
     {
+        if (tab == Tab.Razor) await FlushRazorEditAsync();
         try
         {
             var bindingErrors = BindingCatalog.Validate(P);
@@ -494,7 +562,8 @@
         </ErrorContent>
     </ErrorBoundary> : null;
 
-    Task DesignerDocumentChanged(PageDocument document) { Show(tab); return Task.CompletedTask; }
+    // While the Razor tab is open, the document changes because of its own edits. Regenerating would reset the editor.
+    Task DesignerDocumentChanged(PageDocument document) { if (tab != Tab.Razor) Show(tab); return Task.CompletedTask; }
 
     async Task EditHandler(string name)
     {
@@ -528,6 +597,7 @@
     {
         if (disposed) return;
         disposed = true;
+        razorDebounce?.Cancel();
         var hadPreview = running;
         running = false; pageType = null; runParams.Clear();
         previewCompilation?.Dispose();
