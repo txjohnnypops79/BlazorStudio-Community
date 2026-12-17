@@ -82,7 +82,7 @@
     case ControlKind.Row:
     case ControlKind.Column:
     case ControlKind.Card:
-        <div id="@DomId" class="fs-ctl fs-@C.Kind.ToString().ToLowerInvariant() @(Responsive ? "fs-page-layout" : "") @C.CssClass" style="@Css" @onclick="Click" @onclick:stopPropagation>
+        <div id="@DomId" class="fs-ctl fs-@C.Kind.ToString().ToLowerInvariant() @(Responsive ? "fs-page-layout" : "") @(Responsive ? C.LayoutClass : "") @C.CssClass" style="@Css" @onclick="Click" @onclick:stopPropagation>
             @if (!string.IsNullOrEmpty(C.Text))
             {
                 <span class="fs-panel-caption">@C.Text</span>

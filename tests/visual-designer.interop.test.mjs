@@ -30,6 +30,7 @@ class ElementStub extends EventTarget {
             if (atom === '[data-tool]' && node.dataset.tool) return node;
             if (atom === '[data-designer-surface]' && node.kind === 'surface') return node;
             if (atom === '[data-drop-parent]' && node.dataset.dropParent) return node;
+            if (atom === '[data-move-tag]' && node.dataset.moveTag) return node;
             if (atom === '[data-select-id]' && node.dataset.selectId) return node;
             if ((atom === '.dc' || atom === '.dc-responsive') && node.kind === 'control') return node;
             if (selector.includes(',') && selector.split(',').includes(node.kind)) return node;
@@ -171,5 +172,39 @@ test('dropping onto a card nests the control inside that card', () => {
     event(a.root, a.tool, 'dragstart', { dataTransfer });
     event(a.root, card, 'drop', { dataTransfer, clientX: 40, clientY: 90 });
     assert.deepEqual(a.calls, [['PlacePageControl', 'Button', null, 'card', null]]);
+    dispose(a.root);
+});
+
+test('a layout box moves only by its name tag', () => {
+    const a = designer('a');
+    const box = new ElementStub('control', a.root.surface, { id: 'row', layoutBox: 'true' });
+    const tag = new ElementStub('tag', box, { moveTag: 'true' });
+    const body = transfer(), grip = transfer();
+    assert.equal(event(a.root, box, 'dragstart', { dataTransfer: body }).defaultPrevented, true);
+    assert.deepEqual(body.types, []);
+    assert.equal(event(a.root, tag, 'dragstart', { dataTransfer: grip }).defaultPrevented, false);
+    assert.equal(grip.getData('application/x-blazorstudio-control'), 'row');
+    dispose(a.root);
+});
+
+test('a drop in a Row goes before or after a child by pointer position', () => {
+    const a = designer('a');
+    const row = new ElementStub('control', a.root.surface, { id: 'row', dropParent: 'row', flow: 'row' });
+    const child = (id, left) => Object.assign(new ElementStub('control', row, { id, parentId: 'row' }),
+        { parentElement: row, getBoundingClientRect: () => ({ left, width: 100, top: 0, height: 40 }) });
+    const children = [child('one', 0), child('two', 100)];
+    row.querySelectorAll = () => children;
+    globalThis.getComputedStyle = () => ({ flexDirection: 'row' });
+    const dataTransfer = transfer();
+    event(a.root, a.tool, 'dragstart', { dataTransfer });
+    event(a.root, children[0], 'drop', { dataTransfer, clientX: 80, clientY: 10 });
+    event(a.root, children[1], 'drop', { dataTransfer, clientX: 180, clientY: 10 });
+    assert.deepEqual(a.calls, [['PlacePageControl', 'Button', null, 'row', 'two'], ['PlacePageControl', 'Button', null, 'row', null]]);
+    // Dropping a child back into its own place is not an edit.
+    const own = transfer();
+    event(a.root, children[0], 'dragstart', { dataTransfer: own });
+    event(a.root, children[0], 'drop', { dataTransfer: own, clientX: 20, clientY: 10 });
+    assert.equal(a.calls.length, 2);
+    delete globalThis.getComputedStyle;
     dispose(a.root);
 });

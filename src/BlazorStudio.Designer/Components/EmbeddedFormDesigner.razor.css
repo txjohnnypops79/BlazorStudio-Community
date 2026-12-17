@@ -27,7 +27,7 @@
 .emb-properties ::deep .st-row input { box-sizing:border-box; width:100%; padding:5px 6px; border:1px solid #dbe1e9; border-radius:4px; font:inherit; }
 .emb-properties ::deep .emb-parameter small { display:block; color:#9a5130; }
 .emb-designer ::deep .st-design { min-height:100%; padding:12px; box-sizing:border-box; background:white; }
-.emb-designer ::deep .fs-web-page,.emb-designer ::deep .fs-page-layout { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px; align-content:start; }
+.emb-designer ::deep .fs-web-page,.emb-designer ::deep .fs-page-layout:not(.fs-flow) { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px; align-content:start; }
 .emb-designer ::deep .dc-responsive { border:1px dashed #d5deeb; min-height:30px; position:relative; cursor:grab; }
 .emb-designer ::deep .dc-responsive.sel { outline:2px solid #307bd8; outline-offset:1px; }
 .emb-designer ::deep .dim { opacity:.45; }

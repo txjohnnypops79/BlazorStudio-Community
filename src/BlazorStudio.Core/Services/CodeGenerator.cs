@@ -53,6 +53,7 @@ public static class CodeGenerator
                 $"Minimum = {c.Minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)}m", $"Maximum = {c.Maximum.ToString(System.Globalization.CultureInfo.InvariantCulture)}m", $"Step = {c.Step.ToString(System.Globalization.CultureInfo.InvariantCulture)}m",
                 $"X = {c.X}", $"Y = {c.Y}", $"Width = {c.Width}", $"Height = {c.Height}"
             };
+            if (c.HasDirection) props.Add($"Direction = BlazorStudio.Core.Runtime.LayoutDirection.{c.Direction}, Gap = {c.Gap}");
             if (c.ParentId is not null) props.Add($"ParentId = {Lit(c.ParentId)}");
             if (c.Slides.Count > 0) props.Add($"Slides = new() {{ {string.Join(", ", c.Slides.Select(s => $"new() {{ Title = {Lit(s.Title)}, Description = {Lit(s.Description)}, ImageUrl = {Lit(s.ImageUrl)} }}"))} }}");
             if (c.Text != "") props.Add($"Text = {Lit(c.Text)}");
@@ -168,7 +169,7 @@ public static class CodeGenerator
         var n = c.Name;
         var kindClass = "fs-" + c.Kind.ToString().ToLowerInvariant();
         var directLayout = c.Kind is ControlKind.Panel or ControlKind.Container or ControlKind.Row or ControlKind.Column or ControlKind.Card or ControlKind.Navbar;
-        var common = $"id=\"{n}\" class=\"fs-ctl {kindClass} {(responsive && directLayout ? "fs-page-layout" : "")} @{n}.CssClass\" style=\"@{n}.{(responsive ? "ResponsiveStyle" : "BoxStyle")}\"";
+        var common = $"id=\"{n}\" class=\"fs-ctl {kindClass} {(responsive && directLayout ? "fs-page-layout" : "")} {(responsive && c.IsLayoutBox ? $"@{n}.LayoutClass " : "")}@{n}.CssClass\" style=\"@{n}.{(responsive ? "ResponsiveStyle" : "BoxStyle")}\"";
         var disabled = $"disabled=\"@(!{n}.Enabled)\"";
         var click = Has(c.OnClick) ? $" @onclick=\"@(() => Fire({c.OnClick}))\"" : "";
         const string I = "    ";

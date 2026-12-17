@@ -36,7 +36,7 @@ public static class ControlRegistry
                 throw new InvalidDataException("Controls must have unique, nonempty IDs. Inspect the project JSON before editing.");
             if (string.IsNullOrWhiteSpace(control.Name) || !names.Add(control.Name) || control.Binding is null ||
                 control.Binding.Source is null || control.Binding.CollectionSource is null || control.Items is null || control.Columns is null ||
-                control.Slides is null || control.Slides.Any(s => s is null) || !Enum.IsDefined(control.Kind))
+                control.Slides is null || control.Slides.Any(s => s is null) || !Enum.IsDefined(control.Kind) || !Enum.IsDefined(control.Direction))
                 throw new InvalidDataException("Control names must be unique and binding metadata must be valid.");
             if (control.Kind is ControlKind.NumberInput or ControlKind.RangeInput && (control.Step <= 0 || control.Maximum < control.Minimum))
                 throw new InvalidDataException($"{control.Name}: step must be positive and maximum must not be below minimum.");

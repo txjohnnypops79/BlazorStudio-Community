@@ -1,0 +1,20 @@
+@namespace BlazorStudio.Designer
+
+@if (Control.IsLayoutBox)
+{
+    <label class="st-row"><span>Direction</span><select data-layout-direction @bind="Control.Direction" @bind:after="Changed.InvokeAsync">
+        <option value="@LayoutDirection.Row">Row (side by side)</option>
+        <option value="@LayoutDirection.Column">Column (stacked)</option>
+        <option value="@LayoutDirection.Grid">12-column grid</option>
+    </select></label>
+    @if (Control.HasDirection)
+    {
+        <label class="st-row"><span>Gap</span><input type="number" min="0" max="200" data-layout-gap @bind="Control.Gap" @bind:after="Changed.InvokeAsync" /></label>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public FsControl Control { get; set; } = default!;
+    /// <summary>Blazor does not bubble change events, so a parent element cannot see these edits.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+}

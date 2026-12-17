@@ -13,6 +13,7 @@ export function mount(root, reference, options) {
     let sourceEl = null;
     let sourceTimer = 0;
     let stopped = false;
+    let lineMarker = null; // The drop line in a layout box with a direction.
     const abort = new AbortController();
     const surface = () => root.querySelector('[data-designer-surface]');
     const inside = (element, selector) => {
@@ -104,6 +105,8 @@ export function mount(root, reference, options) {
     // The whole card, including its edges, accepts the control inside that card.
     function placeFromPointer(event) {
         const point = event.target instanceof Element ? event.target : null;
+        const host = point ? inside(point, '[data-drop-parent]') : null;
+        if (host?.dataset.flow && host.dataset.dropParent !== draggingId) return flowDrop(host, event);
         const hit = controlUnder(event);
         if (hit && hit.dataset.dropParent === hit.dataset.id) {
             const inner = point ? inside(point, '[data-drop-parent]') : null;
@@ -123,6 +126,41 @@ export function mount(root, reference, options) {
         const after = sameParent ? event.clientY > draggedBox.top + 4 : event.clientY >= targetBox.top + targetBox.height / 2;
         return { parent, before: after ? nextSiblingId(target) : target.dataset.id, node: target, where: after ? 'after' : 'before' };
     }
+    // A layout box with a direction places a drop by pointer position along that direction.
+    function flowDrop(container, event) {
+        const parent = container.dataset.dropParent;
+        const all = [...container.querySelectorAll('.dc-responsive')].filter(item => item.dataset.parentId === parent);
+        const items = all.filter(item => item.dataset.id !== draggingId);
+        // Rows stack on a phone-sized page, so ask the browser which way the children run.
+        const row = all.length ? getComputedStyle(all[0].parentElement).flexDirection === 'row' : container.dataset.flow === 'row';
+        const found = items.findIndex(item => {
+            const box = boxOf(item);
+            return row ? event.clientX < box.left + box.width / 2 : event.clientY < box.top + box.height / 2;
+        });
+        const index = found < 0 ? items.length : found;
+        const unchanged = !!draggingId && index === all.findIndex(item => item.dataset.id === draggingId);
+        return { parent, before: items[index]?.dataset.id ?? null, node: null, where: null, flow: { container, items, row, index }, unchanged };
+    }
+    function hideLineMarker() { lineMarker?.remove(); lineMarker = null; }
+    function showLineMarker({ container, items, row, index }) {
+        const outer = boxOf(container);
+        let box = { left: outer.left, top: outer.top, width: outer.width, height: outer.height };
+        if (items.length) {
+            const before = items[index - 1] && boxOf(items[index - 1]), after = items[index] && boxOf(items[index]);
+            const near = before ?? after;
+            if (row) box = { left: (before && after ? (before.right + after.left) / 2 : before ? before.right + 3 : after.left - 3) - 1.5, top: near.top, width: 3, height: near.height };
+            else box = { left: near.left, top: (before && after ? (before.bottom + after.top) / 2 : before ? before.bottom + 3 : after.top - 3) - 1.5, width: near.width, height: 3 };
+        }
+        // Keep the marker outside the page tree that Blazor owns.
+        if (!lineMarker) {
+            lineMarker = document.createElement('div');
+            lineMarker.dataset.designerDropMarker = 'true';
+            document.body.append(lineMarker);
+        }
+        lineMarker.style.cssText = 'position:fixed;z-index:2000;pointer-events:none;box-sizing:border-box;' +
+            (items.length ? 'background:#2563eb;' : 'border:2px solid #2563eb;') +
+            `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+    }
     function dropAccepted(place) {
         if (!place || !draggingId || !place.parent) return !!place;
         if (place.parent === draggingId) return false;
@@ -135,6 +173,10 @@ export function mount(root, reference, options) {
         const tool = inside(event.target, '[data-tool]');
         const component = inside(event.target, '[data-designer-surface] .dc-responsive');
         if (!tool && !component) return;
+        // A layout box moves only by its name tag. Stop here so its parent does not move instead.
+        if (!tool && component.dataset.layoutBox && !inside(event.target, '[data-move-tag]')) {
+            event.preventDefault(); event.stopPropagation(); return;
+        }
         event.dataTransfer.setData('application/x-blazorstudio-designer', root.dataset.designerScope);
         if (tool) {
             draggingId = null;
@@ -146,6 +188,7 @@ export function mount(root, reference, options) {
             armSource(component);
             event.dataTransfer.setData('application/x-blazorstudio-control', component.dataset.id);
             event.dataTransfer.effectAllowed = 'move';
+            if (component.dataset.layoutBox) event.dataTransfer.setDragImage?.(component, 8, 8);
         }
         event.stopPropagation();
     }
@@ -157,8 +200,14 @@ export function mount(root, reference, options) {
         placing = true;
         try {
             const place = placeFromPointer(event);
-            if (dropAccepted(place)) showDropMarker(place);
-            else clearDropMarker();
+            if (place.flow) {
+                clearDropMarker();
+                if (!place.unchanged && dropAccepted(place)) showLineMarker(place.flow); else hideLineMarker();
+            } else {
+                hideLineMarker();
+                if (dropAccepted(place)) showDropMarker(place);
+                else clearDropMarker();
+            }
         } finally {
             placing = false;
         }
@@ -169,9 +218,10 @@ export function mount(root, reference, options) {
         event.preventDefault();
         event.stopPropagation();
         const place = targetSurface.dataset.layout === 'responsive' ? placeFromPointer(event) : null;
-        const accepted = place == null || dropAccepted(place);
+        const accepted = place == null || (!place.unchanged && dropAccepted(place)); // Dropped back where it was is not an edit.
         const moved = event.dataTransfer.getData('application/x-blazorstudio-control') || draggingId;
         clearDropMarker();
+        hideLineMarker();
         draggingId = null;
         if (settings.readOnly) return;
         const owner = event.dataTransfer.getData('application/x-blazorstudio-designer');
@@ -191,7 +241,9 @@ export function mount(root, reference, options) {
         clearSource();
         draggingId = null;
         clearDropMarker();
+        hideLineMarker();
     }
+    function dragLeave(event) { if (!event.relatedTarget || !root.contains(event.relatedTarget)) hideLineMarker(); }
     function finishPress() {
         // A responsive drag used to select on pointerdown. That redraws the surface
         // while the browser is still dragging and is what locked the page.
@@ -269,13 +321,13 @@ export function mount(root, reference, options) {
         if (action && (!settings.actions || settings.actions.includes(action))) { event.preventDefault(); event.stopPropagation(); call('KeyAction', action, event.shiftKey); }
     }
     const listen = (name, handler, capture = false) => root.addEventListener(name, handler, { signal: abort.signal, capture });
-    listen('dragstart', dragStart); listen('dragover', dragOver); listen('drop', drop); listen('dragend', dragEnd);
+    listen('dragstart', dragStart); listen('dragover', dragOver); listen('drop', drop); listen('dragend', dragEnd); listen('dragleave', dragLeave);
     listen('pointerdown', pointerDown); listen('pointermove', pointerMove);
     listen('pointerup', () => { finishPress(); cancelDrag(true); }); listen('pointercancel', () => { press = null; cancelDrag(false); });
     listen('dblclick', doubleClick); listen('click', click, true); listen('keydown', keyDown, true);
     instances.set(root, {
         update(next) { if (next.readOnly) cancelDrag(false); settings = next; },
-        dispose() { stopped = true; clearSource(); cancelDrag(false); abort.abort(); reference = null; }
+        dispose() { stopped = true; clearSource(); cancelDrag(false); hideLineMarker(); abort.abort(); reference = null; }
     });
 }
 

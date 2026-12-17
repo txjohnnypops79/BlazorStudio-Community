@@ -98,6 +98,13 @@
 .fs-web-page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; gap: 0; width: 100%; min-height: 100%; overflow: visible; background: #f4f6f8; container-type: inline-size; }
 .fs-page-node { min-width: 0; }
 .fs-page-layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-content: start; }
+/* A layout box with a Direction. Children of a Row share its width; children of a Column fill it. */
+.fs-flow { display: flex; }
+.fs-flow-row { flex-direction: row; align-items: stretch; }
+.fs-flow-column { flex-direction: column; }
+.fs-flow-row > .fs-page-node { flex: 1 1 0; }
+.fs-flow-row:has(> .fs-panel-caption) { flex-wrap: wrap; }
+.fs-flow-row > .fs-panel-caption { flex: 1 0 100%; }
 .fs-container { max-width: 1200px; margin: 0 auto; padding: 28px; }
 .fs-row, .fs-column { padding: 8px; }
 .fs-card, .fs-page-layout.fs-panel { padding: 20px; border: 1px solid #e0e5eb; border-radius: 8px; background: #fff; box-shadow: 0 2px 5px #172b4d05; }
@@ -115,6 +122,8 @@
 @container (max-width: 600px) {
     .fs-page-node { grid-column: 1 / -1 !important; }
     .fs-navbar > .fs-page-node:has(.fs-navlink) { grid-column: span 4 !important; }
+    .fs-flow-row { flex-direction: column; }
+    .fs-flow-row > .fs-page-node { flex: none; }
     .fs-container { padding: 18px; }
     .fs-navbar { padding: 12px 18px; }
 }
@@ -176,6 +185,13 @@ textarea.fs-web-input { resize: vertical; min-height: 100px; }
 .fs-bar-track { height: 16px; background: #f1f5f9; border-radius: 3px; overflow: hidden; } .fs-bar-track i { display: block; height: 100%; background: #3b82f6; }
 .fs-dialog { width: min(440px, 85vw); padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px; color: #1f2937; background: #fff; box-shadow: 0 15px 60px #0003; }
 .fs-dialog h2 { margin-top: 0; font-size: 19px; } .fs-dialog p { color: #64748b; }
+/* Design-only cues for layout boxes. Run and exported pages never contain these elements. */
+.st-design .dc-responsive[data-layout-box] { cursor: default; }
+.st-design .st-layout-tag { display: none; position: absolute; top: 0; left: 0; z-index: 5; padding: 1px 7px; border-radius: 0 0 4px 0; background: #2563eb; color: #fff; font-size: 10px; line-height: 14px; white-space: nowrap; cursor: grab; user-select: none; }
+.st-design .sel > .st-layout-tag, .st-design .dc-responsive:hover:not(:has(.dc-responsive:hover)) > .st-layout-tag, .st-design .dc-responsive:has(> .fs-flow > .st-layout-slots) > .st-layout-tag { display: block; }
+.st-design .st-layout-slots { display: flex; flex: 1 1 100%; gap: inherit; min-width: 0; }
+.st-design .st-slots-column { flex-direction: column; }
+.st-design .st-layout-slots > span { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; color: #64748b; font-size: 12px; text-align: center; }
 /* Controls hold still on the design surface. The running page keeps its motion. */
 .st-design *, .st-design *::before, .st-design *::after { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .fs-spinner { animation: none; } .fs-toggle input::after { transition: none; } }

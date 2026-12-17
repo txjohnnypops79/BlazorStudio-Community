@@ -23,6 +23,10 @@ public sealed class CarouselSlide
 
 public enum PageLayout { LegacyAbsolute, Responsive }
 
+/// <summary>How a layout box arranges its children. Grid is the 12-column layout that pages saved before this setting use.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<LayoutDirection>))]
+public enum LayoutDirection { Grid, Row, Column }
+
 /// <summary>
 /// One control on a page. The same class is the design-time model (saved in the project file)
 /// and the run-time state your code-behind reads and writes (Button1.Text, Grid1.DataSource, ...).
@@ -52,6 +56,10 @@ public class FsControl
     public string Href { get; set; } = "/";
     public int ColumnSpan { get; set; } = 12;
     public int MinHeight { get; set; }
+    /// <summary>Container, Row and Column are the same box. This setting decides which way its children run.</summary>
+    public LayoutDirection Direction { get; set; }
+    /// <summary>Space between children in pixels. It applies when Direction is Row or Column.</summary>
+    public int Gap { get; set; } = 16;
     public decimal Minimum { get; set; }
     public decimal Maximum { get; set; } = 100;
     public decimal Step { get; set; } = 1;
@@ -62,8 +70,11 @@ public class FsControl
 
     [JsonIgnore] public bool IsContainer => Kind is ControlKind.Panel or ControlKind.Container or ControlKind.Row or ControlKind.Column or ControlKind.Card or ControlKind.Navbar
         or ControlKind.Section or ControlKind.Header or ControlKind.Footer or ControlKind.Sidebar or ControlKind.Tabs or ControlKind.TabPage or ControlKind.Accordion or ControlKind.AccordionItem;
+    [JsonIgnore] public bool IsLayoutBox => Kind is ControlKind.Container or ControlKind.Row or ControlKind.Column;
+    [JsonIgnore] public bool HasDirection => IsLayoutBox && Direction != LayoutDirection.Grid;
+    [JsonIgnore] public string LayoutClass => !HasDirection ? "" : Direction == LayoutDirection.Row ? "fs-flow fs-flow-row" : "fs-flow fs-flow-column";
     [JsonIgnore] public string PageNodeStyle => $"grid-column:span {Math.Clamp(ColumnSpan, 1, 12)};min-width:0;{(Visible ? "" : "display:none;")}";
-    [JsonIgnore] public string ResponsiveStyle => $"width:100%;min-width:0;{(MinHeight > 0 ? $"min-height:{Math.Clamp(MinHeight, 0, 4000)}px;" : "")}{Style}";
+    [JsonIgnore] public string ResponsiveStyle => $"width:100%;min-width:0;{(MinHeight > 0 ? $"min-height:{Math.Clamp(MinHeight, 0, 4000)}px;" : "")}{(HasDirection ? $"gap:{Math.Clamp(Gap, 0, 200)}px;" : "")}{Style}";
     // Check a site path before Uri.TryCreate. On Linux a leading slash is an absolute file path,
     // so TryCreate would treat "/inventory" as a file URI and the link would be dropped.
     [JsonIgnore] public string SafeHref =>

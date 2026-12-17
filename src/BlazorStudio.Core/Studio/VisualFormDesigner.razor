@@ -125,9 +125,13 @@
                 <div class="st-group">Layout</div>
                 @if (P.Layout == PageLayout.Responsive)
                 {
+                    <BlazorStudio.Designer.ControlLayoutFields Control="c" Changed="CommitDraft" />
+                    @if (P.Controls.FirstOrDefault(p => p.Id == c.ParentId)?.HasDirection != true)
+                    {
                     <label class="st-row"><span>Columns</span><select @bind="c.ColumnSpan">
                         @for (var span = 1; span <= 12; span++) { <option value="@span">@span of 12</option> }
                     </select></label>
+                    }
                     <label class="st-row"><span>Min height</span><input type="number" min="0" max="4000" @bind="c.MinHeight" /></label>
                 }
                 else

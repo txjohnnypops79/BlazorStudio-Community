@@ -62,7 +62,9 @@ public class PageDocument
             case ControlKind.Panel: c.Width = 264; c.Height = 160; c.Text = "Panel"; break;
             case ControlKind.Image: c.Width = 160; c.Height = 120; break;
             case ControlKind.Container: case ControlKind.Row: case ControlKind.Column: case ControlKind.Card: case ControlKind.Navbar:
-                c.Width = 600; c.Height = 120; c.Text = ""; break;
+                c.Width = 600; c.Height = 120; c.Text = "";
+                if (c.IsLayoutBox) c.Direction = kind == ControlKind.Row ? LayoutDirection.Row : LayoutDirection.Column;
+                break;
             case ControlKind.Heading: c.Text = "Page heading"; c.Height = 48; break;
             case ControlKind.Paragraph: c.Text = "Add your page content here."; c.Height = 40; break;
             case ControlKind.NavLink: c.Text = "Navigation link"; c.Height = 36; c.ColumnSpan = 2; break;
@@ -188,6 +190,7 @@ public class PageDocument
             var control = NewControl(kind, name, 0, 0);
             control.ParentId = parent;
             control.ColumnSpan = span;
+            control.Direction = LayoutDirection.Grid; // The starter shell styles its own grid in CSS.
             control.Text = text;
             page.Controls.Add(control);
             return control;

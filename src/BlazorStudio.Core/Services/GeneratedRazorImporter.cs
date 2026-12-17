@@ -737,6 +737,8 @@ public static partial class GeneratedRazorImporter
             var tokens = e.ClassTokens().ToList();
             var generated = new HashSet<string>(StringComparer.Ordinal) { "fs-ctl", "fs-" + c.Kind.ToString().ToLowerInvariant(), "fs-page-layout" };
             var keepsProperty = tokens.Remove("@" + r + ".CssClass");
+            tokens.Remove("@" + r + ".LayoutClass"); // Row/Column flow classes come from the Direction property.
+            generated.UnionWith(["fs-flow", "fs-flow-row", "fs-flow-column"]);
             var extras = tokens.Where(t => !generated.Contains(t)).ToList();
             if (extras.FirstOrDefault(t => t.Contains('@')) is { } bad)
             {

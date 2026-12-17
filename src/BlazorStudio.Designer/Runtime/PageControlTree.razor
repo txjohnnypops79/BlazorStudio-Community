@@ -7,7 +7,12 @@
          style="@(Design ? $"grid-column:span {Math.Clamp(control.ColumnSpan, 1, 12)};min-width:0;" : control.PageNodeStyle)"
          data-id="@(Design ? control.Id : null)" data-drop-parent="@(Design && control.IsContainer ? control.Id : null)"
          data-parent-id="@(Design ? control.ParentId ?? "" : null)"
+         data-layout-box="@(Design && control.IsLayoutBox ? "true" : null)" data-flow="@(Design && control.HasDirection ? control.Direction.ToString().ToLowerInvariant() : null)"
          draggable="@Design.ToString().ToLowerInvariant()" @oncontextmenu="() => ContextMenu.InvokeAsync(control)" @oncontextmenu:preventDefault="Design">
+        @if (Design && control.IsLayoutBox)
+        {
+            <span class="st-layout-tag" data-move-tag="true" draggable="true" title="Drag to move @control.Name">@BoxLabel(control)</span>
+        }
         @if (HasTemplate?.Invoke(control) == true && ControlTemplate is not null)
         { @ControlTemplate(new DesignerControlContext(control, Children(control))) }
         else
@@ -16,7 +21,17 @@
             @Children(control)
             @if (Design && control.IsContainer && !Controls.Any(c => c.ParentId == control.Id))
             {
-                <div class="st-page-drop-hint">Drop components here</div>
+                if (control.HasDirection)
+                {
+                    <div class="st-layout-slots st-slots-@control.Direction.ToString().ToLowerInvariant()">
+                        <span>@(control.Direction == LayoutDirection.Row ? "Drop side by side" : "Drop to stack")</span><span></span>
+                        @if (control.Direction == LayoutDirection.Row) { <span></span> }
+                    </div>
+                }
+                else
+                {
+                    <div class="st-page-drop-hint">Drop components here</div>
+                }
             }
         </ControlView>
         }
@@ -35,5 +50,7 @@
     [Parameter] public EventCallback<FsControl> ContextMenu { get; set; }
     [Parameter] public Func<FsControl, bool>? HasTemplate { get; set; }
     [Parameter] public RenderFragment<DesignerControlContext>? ControlTemplate { get; set; }
+    static string BoxLabel(FsControl control) => !control.HasDirection ? control.Kind.ToString()
+        : control.Kind == ControlKind.Container ? $"Container · {control.Direction}" : control.Direction.ToString();
     RenderFragment Children(FsControl control) => @<PageControlTree Controls="Controls" ParentId="@control.Id" Design="Design" SelectedId="@SelectedId" OnEvent="OnEvent" OnInput="OnInput" OnNavigate="OnNavigate" ContextMenu="ContextMenu" DomIdPrefix="@DomIdPrefix" ControlTemplate="ControlTemplate" HasTemplate="HasTemplate" />;
 }

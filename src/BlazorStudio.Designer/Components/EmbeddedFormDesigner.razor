@@ -56,7 +56,11 @@
                             @if (ComponentCapabilities.HasClick(control.Kind)) { <label>Click action<select @bind="control.OnClick"><option value="">No action</option>@foreach (var action in catalog.Actions) { <option value="@action.Id">@action.DisplayName</option> }</select></label> }
                             @if (ComponentCapabilities.HasChange(control.Kind)) { <label>Change action<select @bind="control.OnChange"><option value="">No action</option>@foreach (var action in catalog.Actions) { <option value="@action.Id">@action.DisplayName</option> }</select></label> }
                         }
-                        <label>Columns<input type="number" min="1" max="12" @bind="control.ColumnSpan" /></label>
+                        <ControlLayoutFields Control="control" Changed="CommitDraftAsync" />
+                        @if (page.Controls.FirstOrDefault(c => c.Id == control.ParentId)?.HasDirection != true)
+                        {
+                            <label>Columns<input type="number" min="1" max="12" @bind="control.ColumnSpan" /></label>
+                        }
                         <label>Minimum height<input type="number" min="0" max="4000" @bind="control.MinHeight" /></label>
                         <label>Style<input @bind="control.Style" placeholder="color:#334155; padding:8px" /></label>
                         <label><input type="checkbox" @bind="control.Visible" /> Visible</label><label><input type="checkbox" @bind="control.Enabled" /> Enabled</label>
