@@ -116,6 +116,10 @@ test('dragging a control in page flow moves it freely and Shift reorders it inst
         ['MoveFreeNative', [{ id: '30', left: 20, top: -40, translate: false, inline: false }]]]);
     a.calls.length = 0;
     event(a.doc, a.child, 'pointerdown', pointer);
+    event(a.doc, a.child, 'pointermove', { ...pointer, clientX: 25 });
+    event(a.doc, a.child, 'pointerup', pointer);
+    assert.equal(a.calls.some(call => call[0] === 'MoveFreeNative'), false, 'A control dropped where it started changes nothing.');
+    event(a.doc, a.child, 'pointerdown', pointer);
     // Skip the drawn copy; only the drop is under test.
     a.child.getBoundingClientRect = () => ({ left: 0, top: 0, width: 10, height: 10 });
     a.child.cloneNode = () => Object.assign(new ElementStub(), { style: { setProperty() {} }, querySelectorAll: () => [], getAttributeNames: () => [] });

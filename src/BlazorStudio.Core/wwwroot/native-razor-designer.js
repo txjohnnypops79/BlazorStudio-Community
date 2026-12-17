@@ -441,6 +441,8 @@ function attach(state) {
         else if (gesture.positioned) state.call('PositionNative', gesture.id, gesture.left + dx, gesture.top + dy,
             gesture.right === null ? null : gesture.right - dx, gesture.bottom === null ? null : gesture.bottom - dy);
         else if (free) {
+            // Snapping can bring the control back to where it started. Leave the source alone then.
+            if (!dx && !dy) { hideFree(gesture); return; }
             showFree(gesture, dx, dy);
             commitFree(gesture, dx, dy);
         } else {

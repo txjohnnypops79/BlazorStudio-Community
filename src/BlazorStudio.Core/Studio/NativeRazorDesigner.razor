@@ -24,7 +24,7 @@
     </header>
     <div class="native-selection-tools" role="group" aria-label="Selection and alignment">
         <span class="native-selection-count">@selectedIds.Count selected</span>
-        <label title="Line up with other controls and the grid while dragging. Hold Alt to bypass.">Snap <select aria-label="Snap grid" @bind="snapGrid"><option value="0">Off</option><option value="4">4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></label>
+        <label title="Line up with other controls and the grid while dragging. Hold Alt to bypass.">Snap <select aria-label="Snap grid" @bind="snapGrid"><option value="0">Off</option><option value="1">1 px</option><option value="4">4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></label>
         <select aria-label="Arrange selection" @bind="arrangement">
             <option value="left">Align left</option><option value="center-x">Center horizontally</option><option value="right">Align right</option>
             <option value="top">Align top</option><option value="center-y">Center vertically</option><option value="bottom">Align bottom</option>
