@@ -64,12 +64,13 @@ test('ordinary drops on content reorder before it and clear their indicator', ()
 });
 
 test('container top edges insert before while the middle accepts children', () => {
-    const a = instance(), dataTransfer = transfer();
-    event(a.root, a.tool, 'dragstart', { dataTransfer });
-    event(a.doc, a.container, 'drop', { dataTransfer, clientY: 102 });
-    event(a.doc, a.container, 'drop', { dataTransfer, clientY: 140 });
-    assert.deepEqual(a.calls, [['DropNative', null, null, '10', 'button'], ['DropNative', null, '10', null, 'button']]);
-    dispose(a.root);
+    for (const [clientY, target] of [[102, [null, '10']], [140, ['10', null]]]) {
+        const a = instance(), dataTransfer = transfer();
+        event(a.root, a.tool, 'dragstart', { dataTransfer });
+        event(a.doc, a.container, 'drop', { dataTransfer, clientY });
+        assert.deepEqual(a.calls, [['DropNative', null, ...target, 'button']]);
+        dispose(a.root);
+    }
 });
 test('the lower half of a control drops before the next control', () => {
     const a = instance(), dataTransfer = transfer(), next = new ElementStub({ nativeId: '40' }, a.container);
