@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { expect } from '@playwright/test';
 
 export async function checkNativeSelection(page, folder, evidenceDirectory) {
   const frame = page.frameLocator('iframe[title="Editable static Razor source"]');
@@ -83,6 +84,9 @@ export async function checkNativeSelection(page, folder, evidenceDirectory) {
   await waitStyle('layer-peer', 'left', '176px');
   await selectedCount(2);
   await page.screenshot({ path: path.join(evidenceDirectory, 'native-multiselect.png') });
+  // The canvas shows a drop at once. Selecting one control waits until it is saved.
+  await positioned.click();
+  await expect(page.getByLabel('Source element properties').getByLabel('X · left', { exact: true })).toHaveValue('91px');
   await page.getByRole('button', { name: 'Save all', exact: true }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Save all' && b.disabled));
   assert.ok((await readFile(path.join(folder, 'Products.razor'), 'utf8')).includes('void Refresh() {}'));

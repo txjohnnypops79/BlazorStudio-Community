@@ -34,7 +34,7 @@ export async function checkNativeMoving(page, folder, evidenceDirectory) {
   await frame.locator('#outside>img:first-child').waitFor();
   const positioned = frame.locator('#positioned');
   const snap = page.getByLabel('Snap grid', { exact: true });
-  await expect(snap).toHaveValue('8');
+  await expect(snap).toHaveValue('1');
   // A control in page flow stays where it is dropped and shows a guide while it lines up.
   await image.scrollIntoViewIfNeeded();
   const start = await image.boundingBox(), stage = await frame.locator('#move-target').boundingBox();
@@ -44,7 +44,7 @@ export async function checkNativeMoving(page, folder, evidenceDirectory) {
   await expect(frame.locator('.native-snap-y')).toBeVisible();
   const held = await image.boundingBox();
   await page.mouse.up();
-  await page.waitForFunction(() => document.querySelector('.native-canvas iframe')?.contentDocument?.querySelector('#asset-image')?.getAttribute('style')?.includes('position:relative'));
+  await page.waitForFunction(() => document.querySelector('.native-canvas iframe')?.contentDocument?.querySelector('#asset-image')?.style.position === 'relative');
   await frame.locator('#outside>#asset-image').waitFor();
   const dropped = await image.boundingBox();
   assert.ok(Math.abs(dropped.x - held.x) < 1 && Math.abs(dropped.y - held.y) < 1, 'The control stays where it was dropped.');
@@ -75,6 +75,8 @@ export async function checkNativeMoving(page, folder, evidenceDirectory) {
   await waitStyle('width', '125px');
   await waitStyle('height', '60px');
   const props = page.getByLabel('Source element properties');
+  // The canvas shows a drop at once. The properties follow when it is saved.
+  await expect(props.getByLabel('CSS width', { exact: true })).toHaveValue('125px');
   await props.getByRole('button', { name: 'Bring to front', exact: true }).click();
   await waitStyle('z-index', '5');
   await props.getByRole('button', { name: 'Send to back', exact: true }).click();

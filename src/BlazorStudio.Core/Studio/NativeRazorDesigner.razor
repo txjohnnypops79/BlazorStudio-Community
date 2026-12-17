@@ -293,7 +293,7 @@
     bool Matches(string name) => name.Contains(toolSearch.Trim(), StringComparison.OrdinalIgnoreCase);
     bool working, disposed;
     List<string> selectedIds = [];
-    int snapGrid = 8;
+    int snapGrid = 1;
     string arrangement = "left";
     bool panning;
     string viewport = "page";
@@ -330,9 +330,8 @@
         if (change.NeedsPosition) values["position"] = "relative";
         await NativeRazorLayout.SetAsync(Document, id, values);
     }, true);
-    [JSInvokable] public Task PositionNative(string id, double left, double top, double? right, double? bottom) =>
-        EditAsync(() => NativeRazorLayout.PositionAsync(Document, id, left, top, right, bottom), true);
-    [JSInvokable] public Task ResizeNative(string id, double width, double height, double? left, double? top, bool inline) =>
+    // The canvas keeps a dragged control in place until these report whether it was saved.
+    [JSInvokable] public Task<bool> ResizeNative(string id, double width, double height, double? left, double? top, bool inline) =>
         EditAsync(() => NativeRazorLayout.ResizeAsync(Document, id, width, height, left, top, inline), true);
     string EventName(NativeRazorElement element, string name) => eventNames.GetValueOrDefault(name) ?? Document.Attribute(element, name);
     async Task ClearEventAsync(string id, string name) { await EditAsync(() => Document.SetComponentEventAsync(id, name, null), true); eventNames.Remove(name); }
@@ -372,8 +371,8 @@
     }
     [JSInvokable] public Task DesignerNotice(string message) { error = message; return InvokeAsync(StateHasChanged); }
     [JSInvokable] public Task MoveSelectionNative(string[] ids, string? parent, string? before) => EditAsync(() => Document.MoveManyAsync(ids, parent, before));
-    [JSInvokable] public Task LayoutSelectionNative(NativeRazorLayout.Placement[] placements) => EditAsync(() => PlaceSelectionAsync(placements), true);
-    [JSInvokable] public Task MoveFreeNative(NativeRazorDocument.Offset[] offsets) => EditAsync(async () =>
+    [JSInvokable] public Task<bool> LayoutSelectionNative(NativeRazorLayout.Placement[] placements) => EditAsync(() => PlaceSelectionAsync(placements), true);
+    [JSInvokable] public Task<bool> MoveFreeNative(NativeRazorDocument.Offset[] offsets) => EditAsync(async () =>
     {
         selectedIds = (await Document.MoveFreelyAsync(offsets, selectedIds)).ToList();
         selected = selectedIds.LastOrDefault();
@@ -445,15 +444,16 @@
             return HandlerRequested.InvokeAsync((id, (string?)null));
         return CodeRequested.InvokeAsync(element.Syntax.Start);
     }
-    async Task EditAsync(Func<Task> action, bool retainSelection = false)
+    async Task<bool> EditAsync(Func<Task> action, bool retainSelection = false)
     {
-        if (working) return;
+        if (working) return false;
         working = true; error = "";
         var model = Document;
         var before = model.Text;
         try { await action(); if (!retainSelection) { selected = null; selectedIds.Clear(); } await Changed.InvokeAsync(new NativeRazorEdit(model.Path, before, model.Text)); }
         catch (Exception ex) { error = ex.Message; }
         finally { working = false; await InvokeAsync(StateHasChanged); }
+        return error.Length == 0;
     }
     public async ValueTask DisposeAsync()
     {

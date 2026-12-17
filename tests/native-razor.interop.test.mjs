@@ -99,7 +99,8 @@ test('a press reports its selection on release so a drag never waits for the pro
     dispose(a.root);
 });
 
-test('dragging a control in page flow moves it freely and Shift reorders it instead', () => {
+test('dragging a control in page flow moves it freely and Shift reorders it instead', async () => {
+    const saved = () => new Promise(resolve => setTimeout(resolve));
     const a = instance(), pointer = { button: 0, buttons: 1, isPrimary: true, pointerId: 1, clientX: 5, clientY: 5 };
     a.child.style = { cssText: 'color:red' };
     a.child.hasAttribute = () => false;
@@ -114,6 +115,13 @@ test('dragging a control in page flow moves it freely and Shift reorders it inst
     event(a.doc, a.child, 'pointerup', { ...pointer, clientX: 25, clientY: -35 });
     assert.deepEqual(a.calls, [['SelectNative', '30'],
         ['MoveFreeNative', [{ id: '30', left: 20, top: -40, translate: false, inline: false }]]]);
+    assert.equal(a.child.style.left, '20px', 'The control stays where it was dropped while it is saved.');
+    event(a.doc, a.child, 'click');
+    event(a.doc, a.child, 'click');
+    assert.equal(a.calls.length, 2, 'Later actions wait for the save.');
+    await saved();
+    assert.deepEqual(a.calls.at(-1), ['SelectNative', '30']);
+    assert.equal(a.child.style.cssText, 'color:red', 'A refused save puts the control back.');
     a.calls.length = 0;
     event(a.doc, a.child, 'pointerdown', pointer);
     event(a.doc, a.child, 'pointermove', { ...pointer, clientX: 25 });
@@ -189,6 +197,9 @@ test('a dragged control lines up with nearby edges and centers', () => {
     assert.equal(alignBox(box, [other], 97, 50).y, null);
     assert.deepEqual([alignBox(box, [other], 128, 242).x.delta, alignBox(box, [other], 128, 242).y.delta], [130, 240]);
     assert.equal(alignBox(box, [other], 157, 0).x.delta, 160);
+    // Only the edge under the resize handle lines up.
+    assert.deepEqual([alignBox(box, [other], 62, 198, [1, 0]).x.delta, alignBox(box, [other], 62, 198, [1, 0]).y], [60, null]);
+    assert.equal(alignBox(box, [other], 98, 0, [1, 0]).x, null);
 });
 
 test('alignment anchors the first selection and distribution equalizes gaps', () => {
