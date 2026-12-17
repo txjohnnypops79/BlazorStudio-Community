@@ -113,7 +113,7 @@ test('dragging a control in page flow moves it freely and Shift reorders it inst
     assert.equal(a.container.dataset.nativeDrop, undefined);
     event(a.doc, a.child, 'pointerup', { ...pointer, clientX: 25, clientY: -35 });
     assert.deepEqual(a.calls, [['SelectNative', '30'],
-        ['LayoutSelectionNative', [{ id: '30', left: 20, top: -40, right: null, bottom: null, position: 'relative' }]]]);
+        ['MoveFreeNative', [{ id: '30', left: 20, top: -40, translate: false, inline: false }]]]);
     a.calls.length = 0;
     event(a.doc, a.child, 'pointerdown', pointer);
     // Skip the drawn copy; only the drop is under test.

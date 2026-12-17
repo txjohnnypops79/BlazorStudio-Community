@@ -7,7 +7,7 @@ public sealed partial class NativeRazorDocument
 {
     NativeRazorElement[] SelectionRoots(IEnumerable<string> ids)
     {
-        var selected = ids.Distinct().Take(201).Select(Find).OrderBy(e => e.Syntax.Start).ToArray();
+        var selected = ids.Distinct().Take(201).Select(Find).Select(WithWrapper).Distinct().OrderBy(e => e.Syntax.Start).ToArray();
         if (selected.Length > 200) throw new WorkspaceOperationException("Select at most 200 elements at a time.");
         // A selected parent already owns its children. Never delete the same span twice.
         return selected.Where(e => !selected.Any(parent => parent != e && parent.Syntax.Start <= e.Syntax.Start && parent.Syntax.End >= e.Syntax.End)).ToArray();

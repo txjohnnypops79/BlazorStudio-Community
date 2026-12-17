@@ -373,6 +373,11 @@
     [JSInvokable] public Task DesignerNotice(string message) { error = message; return InvokeAsync(StateHasChanged); }
     [JSInvokable] public Task MoveSelectionNative(string[] ids, string? parent, string? before) => EditAsync(() => Document.MoveManyAsync(ids, parent, before));
     [JSInvokable] public Task LayoutSelectionNative(NativeRazorLayout.Placement[] placements) => EditAsync(() => PlaceSelectionAsync(placements), true);
+    [JSInvokable] public Task MoveFreeNative(NativeRazorDocument.Offset[] offsets) => EditAsync(async () =>
+    {
+        selectedIds = (await Document.MoveFreelyAsync(offsets, selectedIds)).ToList();
+        selected = selectedIds.LastOrDefault();
+    }, true);
     async Task PlaceSelectionAsync(NativeRazorLayout.Placement[] placements)
     {
         selectedIds = (await NativeRazorLayout.PlaceManyAsync(Document, placements)).ToList();

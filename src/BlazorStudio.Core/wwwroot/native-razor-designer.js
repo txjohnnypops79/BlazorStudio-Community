@@ -64,6 +64,8 @@ function attach(state) {
             const holder = owner(hit.parentElement);
             if (holder?.dataset.nativeId) return holder;
         }
+        // Once a component has moved, the div that holds its offset stands in for it.
+        if (hit && !hit.dataset.nativeId && hit.parentElement?.dataset.nativeWrapper) return hit.parentElement;
         return hit;
     };
     let dropTarget;
@@ -100,7 +102,9 @@ function attach(state) {
         return null;
     };
     const dropLocation = event => {
-        const item = targetOf(event.target);
+        const target = targetOf(event.target);
+        // Never drop inside the div that holds a moved component's offset.
+        const item = target?.parentElement?.dataset?.nativeWrapper ? target.parentElement : target;
         if (!item?.dataset.nativeId) return { item, parent: null, before: null };
         const bounds = item.getBoundingClientRect();
         const parent = item.parentElement?.closest('[data-native-id]') ?? null;
@@ -187,30 +191,35 @@ function attach(state) {
         else if (state.ids.length > 1) state.call('MoveSelectionNative', state.ids, location.parent?.dataset.nativeId ?? null, location.before?.dataset.nativeId ?? null);
         else state.call('DropNative', id, location.parent?.dataset.nativeId ?? null, location.before?.dataset.nativeId ?? null, null);
     };
-    // Controls in normal page flow move freely too. An offset from their place in
-    // the flow (position: relative) leaves the controls around them where they are.
-    // Controls that Razor code positions, and registered components, only reorder.
-    const freeBoxes = item => {
-        const picked = state.ids.length > 1 ? state.ids.map(id => doc.querySelector(`[data-native-id="${id}"]`)) : [item];
-        // A control inside another dragged control already moves with it.
-        const items = picked.filter(node => node && !picked.some(other => other && other !== node && other.contains?.(node)));
+    // Any control can move freely by an offset from its own place, so the controls
+    // around it stay where they are. data-native-free says where the source keeps the
+    // offset when a control has no literal style of its own.
+    const wrapperOf = item => item?.parentElement?.dataset?.nativeWrapper ? item.parentElement : null;
+    const canFree = item => !!item && (!!wrapperOf(item) || !!item.dataset.nativeFree ||
+        !item.hasAttribute?.('data-native-layout-locked') && !item.classList?.contains('native-component'));
+    const freeBoxes = items => {
+        const picked = items.map(item => wrapperOf(item) ?? item);
         const boxes = [];
-        for (const node of items) {
+        for (const node of new Set(picked)) {
+            // A control inside another dragged control already moves with it.
+            if (picked.some(other => other !== node && other.contains?.(node))) continue;
+            if (!canFree(node)) return null;
             const style = doc.defaultView.getComputedStyle(node);
-            if (!['static', 'relative'].includes(style.position) || node.hasAttribute?.('data-native-layout-locked') || node.classList?.contains('native-component')) return null;
-            // left and top have no effect on a static control, whatever its CSS says.
-            const offset = value => style.position === 'relative' ? Number.parseFloat(value) || 0 : 0;
-            boxes.push({ id: node.dataset.nativeId, item: node, css: node.style.cssText, left: offset(style.left), top: offset(style.top) });
+            // Keep sticky, absolute and code-controlled positions: shift those with
+            // translate. Others use left and top, which a static control ignores.
+            const translate = node.dataset.nativeFree === 'append' || !['static', 'relative'].includes(style.position);
+            const [left = 0, top = 0] = translate ? (style.translate ?? 'none').split(' ').map(value => Number.parseFloat(value) || 0)
+                : style.position === 'relative' ? [style.left, style.top].map(value => Number.parseFloat(value) || 0) : [];
+            boxes.push({ id: node.dataset.nativeId ?? node.dataset.nativeSource, item: node, css: node.style.cssText, left, top, translate, inline: translate && style.display === 'inline' });
         }
         return boxes.length ? boxes : null;
     };
     const showFree = (gesture, dx, dy) => {
         for (const box of gesture.free) {
-            const style = box.item.style;
-            style.position = 'relative';
-            style.left = `${box.left + dx}px`;
-            style.top = `${box.top + dy}px`;
-            style.right = style.bottom = 'auto';
+            const style = box.item.style, left = `${box.left + dx}px`, top = `${box.top + dy}px`;
+            if (box.translate) style.translate = `${left} ${top}`;
+            else Object.assign(style, { position: 'relative', left, top });
+            if (box.inline) style.display = 'inline-block';
         }
         gesture.freeShown = true;
         doc.documentElement.dataset.nativeMoving = 'true';
@@ -224,10 +233,10 @@ function attach(state) {
         state.updateHandles?.();
     };
     const commitFree = (gesture, dx, dy) => {
-        const placements = gesture.free.map(box => ({ id: box.id, left: box.left + dx, top: box.top + dy, right: null, bottom: null, position: 'relative' }));
+        const offsets = gesture.free.map(box => ({ id: box.id, left: box.left + dx, top: box.top + dy, translate: box.translate, inline: box.inline }));
         // Keep the control where it was dropped until the edited page replaces this
         // one. If the edit was refused, this page stays and the control goes back.
-        state.dotnet.invokeMethodAsync('LayoutSelectionNative', placements)
+        state.dotnet.invokeMethodAsync('MoveFreeNative', offsets)
             .catch(error => { if (!state.stopped) console.error('Source designer action failed:', error); })
             .finally(() => setTimeout(() => { if (!state.stopped && doc === state.frame.contentDocument) hideFree(gesture); }, 500));
     };
@@ -257,6 +266,7 @@ function attach(state) {
             handles.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
             const positioned = ['absolute', 'fixed'].includes(doc.defaultView.getComputedStyle(selected).position);
             for (const handle of handles.children) {
+                if (handle.dataset.nativeMove) { handle.hidden = !canFree(selected); continue; }
                 if (!handle.dataset.nativeResize) continue;
                 const [x, y] = directions[handle.dataset.nativeResize];
                 handle.hidden = state.ids.length > 1 || !positioned && (x < 0 || y < 0);
@@ -274,14 +284,27 @@ function attach(state) {
         const resize = event.target.closest('[data-native-resize]')?.dataset.nativeResize;
         const selectedHandle = resize || event.target.closest('[data-native-move]');
         const item = selectedHandle ? doc.querySelector(`[data-native-id="${state.selected}"]`) : targetOf(event.target);
-        if (!item?.dataset.nativeId) return;
+        // A form field or an unregistered component has no properties to select, but it
+        // still moves. Pressing a field selects the element that holds it; the Move grip
+        // then moves that whole element, label included.
+        const pressed = selectedHandle ? null : owner(event.target);
+        const source = pressed?.dataset.nativeSource ? pressed : null;
+        if (!item?.dataset.nativeId) {
+            const free = source && !event.ctrlKey && !event.metaKey && !event.shiftKey ? freeBoxes([source]) : null;
+            if (!free) return;
+            event.preventDefault();
+            focusCanvas();
+            moving = { item: source, id: null, pointer: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, free,
+                originalWidth: source.style.width, originalHeight: source.style.height, originalDisplay: source.style.display };
+            return;
+        }
         event.preventDefault();
         focusCanvas();
         pointerSelected = true;
         if (event.ctrlKey || event.metaKey || event.shiftKey) { choose(item.dataset.nativeId, true); moving = null; return; }
         choose(item.dataset.nativeId, false, true, true);
         const style = doc.defaultView.getComputedStyle(item);
-        const positioned = ['absolute', 'fixed'].includes(style.position);
+        const positioned = !source && !item.dataset.nativeFree && ['absolute', 'fixed'].includes(style.position);
         const px = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
         moving = { item, id: item.dataset.nativeId, pointer: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, positioned, resize,
             width: px(style.width, item.offsetWidth), height: px(style.height, item.offsetHeight),
@@ -290,7 +313,8 @@ function attach(state) {
             right: px(style.right, null), bottom: px(style.bottom, null),
             left: px(style.left, item.offsetLeft - (Number.parseFloat(style.marginLeft) || 0)),
             top: px(style.top, item.offsetTop - (Number.parseFloat(style.marginTop) || 0)) };
-        if (!resize && !positioned) moving.free = freeBoxes(item);
+        if (!resize && !positioned)
+            moving.free = freeBoxes(state.ids.length > 1 ? state.ids.map(id => doc.querySelector(`[data-native-id="${id}"]`)).filter(Boolean) : [source ?? item]);
         if (state.ids.length > 1 && positioned) {
             try { moving.group = positionedBoxes(state, state.ids); }
             catch (error) { moving = null; reportPressed(); state.call('DesignerNotice', error.message); }
@@ -335,7 +359,7 @@ function attach(state) {
         } else if (moving.positioned) {
             moving.item.style.transform = `translate(${dx}px, ${dy}px) ${moving.originalTransform}`;
             state.updateHandles?.();
-        } else if (moving.free && !event.shiftKey) {
+        } else if (moving.free && (!event.shiftKey || !moving.id)) {
             hideGhost(moving);
             clearDrop();
             showFree(moving, dx, dy);
@@ -353,7 +377,7 @@ function attach(state) {
         if (moving?.pointer !== event.pointerId) return;
         const { dx, dy } = delta(event);
         const gesture = moving;
-        const free = gesture.free && !event.shiftKey;
+        const free = gesture.free && (!event.shiftKey || !gesture.id);
         moving = null;
         clearDrop();
         hideGhost(gesture);
@@ -361,6 +385,7 @@ function attach(state) {
         if (!gesture.dragging) {
             // Keep the group while a drag is possible; a plain click selects
             // just this control once we know the pointer did not move.
+            if (!gesture.id) return;
             if (state.ids.length > 1) choose(gesture.id); else reportPressed();
             return;
         }

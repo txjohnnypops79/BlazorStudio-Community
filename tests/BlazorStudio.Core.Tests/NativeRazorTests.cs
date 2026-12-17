@@ -368,7 +368,9 @@ public sealed class NativeRazorTests : IDisposable
             </EditForm>
             """;
         var document = await NativeRazorDocument.OpenAsync(source, "Login.razor");
-        var html = document.RenderHtml();
+        // Each control also carries its source position, so it can be moved.
+        StringAssert.Contains(document.RenderHtml(), "data-native-source=");
+        var html = System.Text.RegularExpressions.Regex.Replace(document.RenderHtml(), " data-native-source=\"\\d+\" data-native-free=\"style\"", "");
         StringAssert.Contains(html, "<form data-native-boundary data-native-form-control=\"EditForm\" class=\"login-form\">");
         StringAssert.Contains(html, "<input data-native-boundary data-native-form-control=\"InputText\" type=\"text\" id=\"user\" class=\"form-control\" placeholder=\"Username\" readonly tabindex=\"-1\" />");
         StringAssert.Contains(html, "type=\"password\" id=\"pass\"");

@@ -46,10 +46,11 @@ public sealed partial class NativeRazorDocument
     void Index()
     {
         var previous = regions.Values.ToArray();
-        regions.Clear(); Elements.Clear(); Notices.Clear(); Notices.AddRange(Parse.Errors);
+        regions.Clear(); freeMoves.Clear(); wrappers.Clear(); Elements.Clear(); Notices.Clear(); Notices.AddRange(Parse.Errors);
         foreach (var component in Components.Components.Where(c => c.IsStale)) Notices.Add(component.DisplayName + ": metadata is stale. Register its source again; existing markup is code-only until refreshed.");
         if (Parse.Root is null) return;
         Walk(Parse.Root);
+        IndexFreeMoves(Parse.Root);
         void Walk(RazorSyntaxNode node, int scope = -1)
         {
             if (node.Kind == "MarkupElementSyntax")
@@ -163,7 +164,7 @@ public sealed partial class NativeRazorDocument
     /// <summary>Moves an element before a sibling or to the end of a container. Returns the moved element's new id.</summary>
     public async Task<string> MoveAsync(string id, string? parentId, string? beforeId = null)
     {
-        var element = Find(id); var parent = parentId is null ? null : Find(parentId); var before = beforeId is null ? null : Find(beforeId);
+        var element = WithWrapper(Find(id)); var parent = parentId is null ? null : Find(parentId); var before = beforeId is null ? null : Find(beforeId);
         if (element.Scope != (before?.Scope ?? parent?.Scope ?? -1))
             throw new WorkspaceOperationException("A move cannot cross a component, template, loop or conditional branch.");
         // Code inside the element moves with it as written. The scope check above
@@ -236,6 +237,7 @@ public sealed partial class NativeRazorDocument
                 {
                     result.Append("<div class=\"native-component\" data-native-id=\"").Append(element.Id).Append('"');
                     if (element.CanNest) result.Append(" data-native-container=\"true\"");
+                    if (FreeMove(node) is not null) result.Append(" data-native-free=\"wrap\"");
                     result.Append("><div class=\"native-component-label\">")
                         .Append(WebUtility.HtmlEncode(component.Preview.Label.Length == 0 ? component.DisplayName : component.Preview.Label)).Append(" · safe preview</div>");
                     foreach (var parameter in component.Parameters.Where(p => p.Kind != ComponentParameterKind.Unsupported))
@@ -249,6 +251,8 @@ public sealed partial class NativeRazorDocument
                 result.Append('<').Append(element.Tag).Append(" data-native-id=\"").Append(element.Id).Append('"');
                 if (element.CanNest) result.Append(" data-native-container=\"true\"");
                 if (NativeElementProperties.IsReadOnly(element, "style")) result.Append(" data-native-layout-locked=\"true\"");
+                if (FreeMove(node) == FreeMoveMode.Append) result.Append(" data-native-free=\"append\"");
+                if (IsWrapper(node)) result.Append(" data-native-wrapper=\"true\"");
                 foreach (var attr in element.Attributes.Where(a => a.Name is not null && EditableAttributes.Contains(a.Name)))
                 {
                     var value = Attribute(element, attr.Name!);
@@ -257,7 +261,11 @@ public sealed partial class NativeRazorDocument
                         value = imageSource?.Invoke(value) ?? NativeDesignAssets.ExternalImage(value) ?? "";
                         if (value.Length == 0) continue;
                     }
-                    else if (value.Contains('@') || attr.Descendants().Any(n => n.Kind.StartsWith("CSharp", StringComparison.Ordinal))) continue;
+                    else if (value.Contains('@') || attr.Descendants().Any(n => n.Kind.StartsWith("CSharp", StringComparison.Ordinal)))
+                    {
+                        if (attr.Name != "style" || AppendedStyle(attr) is not { Length: > 0 } offset) continue;
+                        value = offset;
+                    }
                     else if (attr.Name is "href" or "src" && !value.StartsWith('#')) continue;
                     result.Append(' ').Append(attr.Name).Append("=\"").Append(WebUtility.HtmlEncode(value)).Append('"');
                 }

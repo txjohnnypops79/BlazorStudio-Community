@@ -64,13 +64,43 @@ public sealed class NativeLayoutTests
         const string source = "<div class=\"d-flex\"><div><h1 class=\"title\">Login</h1><p>Text</p></div></div>";
         var document = await NativeRazorDocument.OpenAsync(source, "Page.razor");
         var id = document.Elements.Single(e => e.Tag == "h1").Id;
-        var moved = await NativeRazorLayout.PlaceManyAsync(document, [new(id, 12, -80, Position: "relative")]);
+        var moved = await document.MoveFreelyAsync([new(id, 12, -80)], [id]);
         Assert.AreEqual("h1", document.Find(moved[0]).Tag);
         foreach (var (name, value) in new[] { ("position", "relative"), ("left", "12px"), ("top", "-80px") })
             Assert.AreEqual(value, NativeRazorLayout.Get(document, document.Find(moved[0]), name));
         StringAssert.StartsWith(document.Text, "<div class=\"d-flex\"><div><h1 ");
         await document.UndoAsync();
         Assert.AreEqual(source, document.Text);
+    }
+
+    [TestMethod]
+    [DataRow("<div style=\"@LayoutStyle\">Hi</div>", "<div style=\"@LayoutStyle;translate:5px -6px;\">Hi</div>")]
+    [DataRow("<div style=\"width:@(Size)px;\">Hi</div>", "<div style=\"width:@(Size)px;translate:5px -6px;\">Hi</div>")]
+    [DataRow("<EditForm Model=\"@M\"><InputText @bind-Value=\"M.Name\" class=\"form-control\" /></EditForm>",
+        "<EditForm Model=\"@M\"><InputText @bind-Value=\"M.Name\" class=\"form-control\" style=\"position:relative;left:5px;top:-6px;\" /></EditForm>")]
+    [DataRow("<section><StockTile Count=\"@Count\" /></section>",
+        "<section><div style=\"position:relative;left:5px;top:-6px;\"><StockTile Count=\"@Count\" /></div></section>")]
+    public async Task ProtectedControlsMoveFreelyWithoutChangingTheirCode(string source, string expected)
+    {
+        var document = await NativeRazorDocument.OpenAsync(source, "Page.razor");
+        string Id() => System.Text.RegularExpressions.Regex.Match(document.RenderHtml(), "data-native-(?:id=\"(\\d+)\" data-native-(?:container=\"true\" data-native-)?(?:layout-locked=\"true\" data-native-free=\"append\"|wrapper)|source=\"(\\d+)\"(?! data-native-free=\"style\">))")
+            is { Success: true } match ? match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value : "";
+        await document.MoveFreelyAsync([new(Id(), 5, -6, source.Contains("@LayoutStyle") || source.Contains("Size"))], []);
+        Assert.AreEqual(expected, document.Text);
+        // Moving again updates the same offset.
+        await document.MoveFreelyAsync([new(Id(), 7, 8, source.Contains("@LayoutStyle") || source.Contains("Size"))], []);
+        Assert.AreEqual(expected.Replace("5px", "7px").Replace("-6px", "8px"), document.Text);
+        await document.UndoAsync();
+        await document.UndoAsync();
+        Assert.AreEqual(source, document.Text);
+    }
+
+    [TestMethod]
+    public async Task ComponentTemplatesAndGridColumnsAreNeverWrapped()
+    {
+        var document = await NativeRazorDocument.OpenAsync("<StockGrid><Columns><NameColumn /></Columns></StockGrid><ul><StockItem /></ul>", "Page.razor");
+        // Only the outer grid may be wrapped. Its templates and columns, and list items, keep their parent.
+        Assert.AreEqual(1, document.RenderHtml().Split("data-native-source", StringSplitOptions.None).Length - 1);
     }
 
     [TestMethod]

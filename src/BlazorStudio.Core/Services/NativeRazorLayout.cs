@@ -24,7 +24,11 @@ public static class NativeRazorLayout
         var element = document.Find(id);
         if (NativeElementProperties.IsReadOnly(element, "style"))
             throw new WorkspaceOperationException("This layout is controlled by Razor code. Edit its style in Code.");
-        var style = document.Attribute(element, "style");
+        return Apply(document.Attribute(element, "style"), values);
+    }
+
+    internal static string Apply(string style, IReadOnlyDictionary<string, string> values)
+    {
         foreach (var (name, raw) in values)
         {
             var value = raw.Trim();
@@ -42,22 +46,17 @@ public static class NativeRazorLayout
         return style;
     }
 
-    public sealed record Placement(string Id, double Left, double Top, double? Right = null, double? Bottom = null, string? Position = null);
+    public sealed record Placement(string Id, double Left, double Top, double? Right = null, double? Bottom = null);
 
     public static Task<string[]> PlaceManyAsync(NativeRazorDocument document, IReadOnlyList<Placement> placements)
     {
         if (placements.Count is 0 or > 200 || placements.Select(p => p.Id).Distinct().Count() != placements.Count)
             throw new WorkspaceOperationException("Choose between 1 and 200 distinct controls.");
-        var styles = placements.ToDictionary(p => p.Id, p =>
+        var styles = placements.ToDictionary(p => p.Id, p => BuildStyle(document, p.Id, new Dictionary<string, string>
         {
-            var values = new Dictionary<string, string>
-            {
-                ["left"] = Pixels(p.Left), ["top"] = Pixels(p.Top),
-                ["right"] = p.Right.HasValue ? Pixels(p.Right.Value) : "auto", ["bottom"] = p.Bottom.HasValue ? Pixels(p.Bottom.Value) : "auto"
-            };
-            if (p.Position is not null) values["position"] = p.Position;
-            return BuildStyle(document, p.Id, values);
-        });
+            ["left"] = Pixels(p.Left), ["top"] = Pixels(p.Top),
+            ["right"] = p.Right.HasValue ? Pixels(p.Right.Value) : "auto", ["bottom"] = p.Bottom.HasValue ? Pixels(p.Bottom.Value) : "auto"
+        }));
         return document.SetStylesAsync(styles);
     }
 
@@ -74,7 +73,7 @@ public static class NativeRazorLayout
         return SetAsync(document, id, values);
     }
 
-    static string Pixels(double value)
+    internal static string Pixels(double value)
     {
         if (!double.IsFinite(value) || Math.Abs(value) > 100000)
             throw new WorkspaceOperationException("Choose a position or size within 100,000 pixels.");
@@ -83,13 +82,14 @@ public static class NativeRazorLayout
 
     static void Validate(string name, string value)
     {
-        if (name is not ("position" or "left" or "top" or "right" or "bottom" or "width" or "height" or "z-index" or "display"))
+        if (name is not ("position" or "left" or "top" or "right" or "bottom" or "width" or "height" or "z-index" or "display" or "translate"))
             throw new WorkspaceOperationException("Unsupported layout property.");
         if (value.Length == 0) return;
         var valid = name switch
         {
             "position" => value is "static" or "relative" or "absolute" or "fixed" or "sticky",
             "display" => value == "inline-block",
+            "translate" => Regex.IsMatch(value, @"^-?\d+(?:\.\d+)?px -?\d+(?:\.\d+)?px$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)),
             "z-index" => value == "auto" || int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
             _ => value is "auto" or "min-content" or "max-content" or "fit-content" ||
                 value.Length <= 64 && Regex.IsMatch(value, @"^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|%|rem|em|vw|vh|dvw|dvh)$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100))

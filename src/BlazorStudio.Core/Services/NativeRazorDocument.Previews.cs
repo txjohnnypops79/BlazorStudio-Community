@@ -20,6 +20,9 @@ public sealed partial class NativeRazorDocument
         return "Value";
     }
 
+    // These have no editable element, so the canvas moves them by source position.
+    string Source(RazorSyntaxNode node) => FreeMove(node) is { } mode ? $" data-native-source=\"{node.Start}\" data-native-free=\"{mode.ToString().ToLowerInvariant()}\"" : "";
+
     void RenderBoundary(RazorSyntaxNode node, RazorSyntaxNode start, StringBuilder html, Action<RazorSyntaxNode> render)
     {
         string Literal(string key)
@@ -32,7 +35,7 @@ public sealed partial class NativeRazorDocument
         var title = Literal("Title");
         var hint = Literal("Placeholder");
         var folded = start.Children.Any(a => a.Name is "DialogClass" or "ConfirmButtonText" or "Context");
-        html.Append(folded ? "<details class=\"native-boundary\" data-native-boundary><summary data-native-disclosure>" : "<div class=\"native-boundary\" data-native-boundary><small>")
+        html.Append(folded ? "<details" : "<div").Append(" class=\"native-boundary\" data-native-boundary").Append(Source(node)).Append(folded ? "><summary data-native-disclosure>" : "><small>")
             .Append(Encode(start.Name!)).Append(folded ? "</summary>" : "</small>");
         if (title.Length > 0) html.Append("<strong class=\"native-title\">").Append(Encode(title)).Append("</strong>");
         if (Literal("Subtitle") is { Length: > 0 } subtitle) html.Append("<span>").Append(Encode(subtitle)).Append("</span>");
@@ -89,6 +92,7 @@ public sealed partial class NativeRazorDocument
         foreach (var attribute in FormAttributes)
             if (literal(attribute) is { Length: > 0 } value) html.Append(' ').Append(attribute).Append("=\"").Append(Encode(value)).Append('"');
         if (tag is "input" or "textarea") html.Append(" readonly tabindex=\"-1\"");
+        html.Append(Source(node));
         if (tag == "input") { html.Append(" />"); return true; }
         html.Append('>');
         foreach (var child in node.Children.Where(c => c != start && c.Kind != "MarkupEndTagSyntax")) render(child);
