@@ -1,0 +1,66 @@
+name: Mac build
+
+# Builds the Mac .dmg files on one of GitHub's Mac computers.
+# Start it by hand: GitHub > Actions > Mac build > Run workflow.
+#
+# Signing is optional. Without these repository secrets the app is ad-hoc signed,
+# so testers must right-click > Open it the first time:
+#   MAC_CERTIFICATE_P12        your "Developer ID Application" certificate, exported as .p12 and base64-encoded
+#   MAC_CERTIFICATE_PASSWORD   the password you chose when exporting the .p12
+#   MAC_SIGN_IDENTITY          the certificate's name, e.g. "Developer ID Application: Your Name (TEAMID)"
+#   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD   for notarizing (an app-specific password from appleid.apple.com)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number for the app
+        default: 1.0.1
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.402'
+
+      # Puts the signing certificate in a temporary keychain that is thrown away with the Mac afterwards.
+      - name: Load signing certificate
+        env:
+          MAC_CERTIFICATE_P12: ${{ secrets.MAC_CERTIFICATE_P12 }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+        if: ${{ env.MAC_CERTIFICATE_P12 != '' }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$MAC_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$MAC_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/certificate.p12"
+
+      - name: Build the .app and .dmg files
+        env:
+          MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          VERSION: ${{ inputs.version }}
+        run: bash installer/mac/build-mac.sh "$VERSION"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: blazor-studio-community-mac-${{ inputs.version }}
+          path: artifacts/mac/*.dmg
+          if-no-files-found: error

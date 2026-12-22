@@ -1,5 +1,5 @@
 /* Designer chrome belongs to this component; application CSS stays inside its iframe. */
-.native-designer{--nd-panel:#1b222c;--nd-line:#323d4c;--nd-muted:#a1afc2;--nd-blue:#70b2ff;display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:#141a22;color:#dce4ef;font:12px/1.45 "Segoe UI",sans-serif}
+.native-designer{--nd-panel:#1b222c;--nd-line:#323d4c;--nd-muted:#a1afc2;--nd-blue:#70b2ff;display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:#141a22;color:#dce4ef;font:12px/1.45 "Segoe UI", system-ui, sans-serif}
 .native-designer>header{display:flex;flex:none;align-items:center;gap:6px;padding:5px 10px;border-bottom:1px solid var(--nd-line);overflow-x:auto;white-space:nowrap;background:#1b222c}
 .native-document-title{display:flex;flex-direction:column;min-width:140px;margin-right:auto;padding-right:12px}
 .native-document-title strong{font-size:13px;font-weight:600;color:#f0f4fa}
@@ -56,7 +56,7 @@
 .native-designer:has(footer details[open]) footer{box-sizing:border-box;height:clamp(35px,var(--studio-notices,100px),40%);max-height:none}
 .native-designer:not(:has(footer details[open])) ::deep [data-split=notices]{display:none}
 .native-delete-dialog ul{margin:8px 0 12px;padding-left:18px;display:grid;gap:4px}
-.native-delete-dialog code{font:12px Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere}
+.native-delete-dialog code{font:12px Consolas,"Cascadia Mono",Menlo,monospace;overflow-wrap:anywhere}
 .native-delete-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .native-delete-dialog .native-danger{background:#b42335;border-color:#b42335;color:#fff}
 .native-delete-dialog .native-danger:hover{background:#c8303f;border-color:#c8303f}

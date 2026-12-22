@@ -67,3 +67,6 @@ src/BlazorStudio.Core/wwwroot/monaco/** -text
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Shell scripts must keep Unix line endings or bash on Mac/Linux fails to run them.
+*.sh text eol=lf

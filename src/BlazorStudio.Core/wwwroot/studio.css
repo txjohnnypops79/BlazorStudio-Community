@@ -133,7 +133,7 @@
 }
 
 .st-root .st-run-crash { background: #fff5f5; color: #9b1c1c; padding: 24px; box-sizing: border-box; font-size: 13px; }
-.st-root .st-run-crash pre { white-space: pre-wrap; font: 12px Consolas, monospace; }
+.st-root .st-run-crash pre { white-space: pre-wrap; font: 12px Consolas, Menlo, monospace; }
 
 /* design surface */
 .st-root .st-design {
@@ -168,7 +168,7 @@
     font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
 }
 .st-root .st-output-head button { padding: 1px 8px; font-size: 11px; text-transform: none; letter-spacing: 0; }
-.st-root .st-output-body { flex: 1; overflow-y: auto; font: 12.5px Consolas, "Cascadia Code", monospace; user-select: text; }
+.st-root .st-output-body { flex: 1; overflow-y: auto; font: 12.5px Consolas, "Cascadia Code", Menlo, monospace; user-select: text; }
 .st-root .st-out-empty { color: var(--muted); padding: 4px 10px; font-family: inherit; }
 .st-root .st-out { display: flex; gap: 10px; padding: 3px 10px; cursor: pointer; }
 .st-root .st-out:hover { background: var(--panel-2); }
@@ -191,14 +191,14 @@
     background: var(--bg); border: 1px solid var(--line); border-radius: 5px;
     padding: 4px 7px; user-select: text;
 }
-.st-root .st-props textarea { resize: vertical; font-family: Consolas, monospace; font-size: 12px; }
+.st-root .st-props textarea { resize: vertical; font-family: Consolas, Menlo, monospace; font-size: 12px; }
 .st-root .st-props input:focus, .st-root .st-props textarea:focus { outline: none; border-color: var(--accent); }
 .st-root .st-props input[type=checkbox] { width: 15px; height: 15px; margin: 4px 0; accent-color: var(--accent); }
 .st-root .st-props select { flex: 1; min-width: 0; width: 100%; padding: 4px 7px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; font: inherit; }
 .st-root .st-binding-hint { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .st-root .st-binding-error { color: #ffb4b8; font-size: 11px; line-height: 1.5; }
 .st-root .st-binding-columns { margin-left: 86px; }
-.st-root .st-command-backdrop { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: #0008; color: var(--text); font: 13px/1.4 "Segoe UI", sans-serif; }
+.st-root .st-command-backdrop { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: #0008; color: var(--text); font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
 .st-root .st-command-dialog, .st-root .st-control-menu { width: min(480px, 85vw); max-height: 80vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 16px 45px #0006; }
 .st-root .st-command-dialog h3 { margin: 0 0 12px; font-size: 15px; }
 .st-root .st-command-dialog ul { max-height: 220px; overflow: auto; }
@@ -271,7 +271,7 @@
     position: fixed; inset: 0; z-index: 1000; overflow: auto; padding: 28px;
     display: grid; place-items: center; color: #e7e9ee;
     background: linear-gradient(145deg, #12141a 0%, #171a22 48%, #101217 100%);
-    font: 13px/1.4 "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font: 13px/1.4 "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
 .st-root .vs-start-window {
     width: min(1080px, 100%); height: min(720px, calc(100vh - 56px)); min-height: 570px;
@@ -347,7 +347,7 @@
 .st-root .vs-new-actions button.primary { color: #fff; background: #0878d1; border-color: #168be4; }
 .st-root .vs-new-actions button.primary:hover { background: #1688df; }
 .st-root .ws-error { position: absolute; bottom: 44px; left: 50%; width: min(680px, calc(100% - 80px)); transform: translateX(-50%); padding: 12px 14px; color: #ffc1c5; background: #3b1f24; border: 1px solid #7e3941; border-radius: 7px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
-.st-root .ws-error pre { max-height: 130px; overflow: auto; margin: 8px 0 0; white-space: pre-wrap; font: 11.5px Consolas, monospace; }
+.st-root .ws-error pre { max-height: 130px; overflow: auto; margin: 8px 0 0; white-space: pre-wrap; font: 11.5px Consolas, Menlo, monospace; }
 
 /* solution explorer */
 .st-root .ws-explorer { margin: -10px -10px 10px; max-height: 48vh; overflow: auto; border-bottom: 1px solid var(--line); padding-bottom: 8px; }

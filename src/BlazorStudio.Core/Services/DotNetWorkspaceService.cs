@@ -351,7 +351,7 @@ public sealed partial class DotNetWorkspaceService : IWorkspaceService
     }
 
     private static Task RunDotNetAsync(string workingDirectory, CancellationToken cancellationToken, params string[] args) =>
-        RunProcessAsync("dotnet", workingDirectory, cancellationToken, args);
+        RunProcessAsync(DotNetCommand.Path, workingDirectory, cancellationToken, args);
 
 #pragma warning disable CA1416 // This service is registered only in server and desktop hosts, never WebAssembly.
     private static async Task RunProcessAsync(string fileName, string workingDirectory, CancellationToken cancellationToken, params string[] args)

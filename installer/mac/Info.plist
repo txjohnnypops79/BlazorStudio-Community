@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The Mac "ID card" for Blazor Studio Community.app. Finder reads it to know the app's name, version and which file to start.
+  build-mac.sh replaces __VERSION__ with the real version number.
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Blazor Studio Community</string>
+    <key>CFBundleDisplayName</key>
+    <string>Blazor Studio Community</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.blazorstudio.community</string>
+    <key>CFBundleVersion</key>
+    <string>__VERSION__</string>
+    <key>CFBundleShortVersionString</key>
+    <string>__VERSION__</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <!-- The program inside Contents/MacOS that starts when you double-click the app. -->
+    <key>CFBundleExecutable</key>
+    <string>BlazorStudio.Photino</string>
+    <key>CFBundleIconFile</key>
+    <string>BlazorStudio</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.developer-tools</string>
+    <!-- .NET 10 runs on macOS 14 (Sonoma) and newer. -->
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <!-- Sharp text on Retina screens. -->
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>

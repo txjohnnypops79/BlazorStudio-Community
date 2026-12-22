@@ -6,7 +6,7 @@
 .ws-build-settings-panel { position:absolute; top:100%; left:0; z-index:15; display:grid; grid-template-columns:1fr 1fr; gap:12px; width:min(420px,75vw); box-sizing:border-box; padding:15px; border:1px solid var(--line); border-radius:5px; background:var(--panel); box-shadow:0 8px 24px #0005; }
 .ws-build-settings-panel label:first-child { grid-column:1/-1; }
 .ws-workbench-toolbar label { display: grid; gap: 3px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
-.ws-workbench-toolbar select, .ws-preview-toolbar select, .ws-preview-toolbar input { min-width: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); background: var(--bg); font: 12px "Segoe UI", sans-serif; }
+.ws-workbench-toolbar select, .ws-preview-toolbar select, .ws-preview-toolbar input { min-width: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); background: var(--bg); font: 12px "Segoe UI", system-ui, sans-serif; }
 .ws-workbench-toolbar label:first-child { width:100%; }
 .ws-workbench-toolbar button { white-space: nowrap; font-size: 11px; }
 .ws-workbench-toolbar .ws-primary { background: #1662bd; color: #fff; border-color: #2472cb; }
@@ -36,7 +36,7 @@
 .ws-build-output > header { display: flex; align-items: center; gap: 14px; padding: 5px 10px; font-size: 10px; text-transform: uppercase; color: var(--muted); }
 .ws-build-output > header button { font-size: 10px; padding: 2px 8px; }
 .ws-build-output .ws-dock-output { margin-left: auto; }
-.ws-build-lines { flex: 1; min-height: 0; overflow: auto; padding: 3px 10px 10px; font: 11px/1.5 Consolas, monospace; user-select: text; }
+.ws-build-lines { flex: 1; min-height: 0; overflow: auto; padding: 3px 10px 10px; font: 11px/1.5 Consolas, Menlo, monospace; user-select: text; }
 .ws-build-lines > div { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ws-build-lines .ws-diagnostic { display: block; text-align: left; border: 0; padding: 2px 0; color: #e6ba72; background: transparent; border-radius: 0; font: inherit; }
 .ws-build-lines .ws-diagnostic.error, .ws-log-error { color: #fba0a9; }

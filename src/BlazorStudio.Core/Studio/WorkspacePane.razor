@@ -269,13 +269,46 @@
             projectPath = Solution.Projects.FirstOrDefault(p => p.IsRunnable && p.ProjectType == "Blazor Web App")?.Path
                 ?? Solution.Projects.FirstOrDefault(p => p.IsRunnable)?.Path ?? "";
             SelectDefaultProfile();
+            SelectDefaultFramework();
         }
         if (lastOpenRequest == OpenRequestId) return;
         lastOpenRequest = OpenRequestId;
         if (RequestedAction is not null) await HandleFileRequestAsync(RequestedAction);
         else if (RequestedPath is not null) await OpenFileAsync(RequestedPath);
     }
-    void ProjectChanged(ChangeEventArgs e) { projectPath = e.Value?.ToString() ?? ""; framework = ""; SelectDefaultProfile(); }
+    void ProjectChanged(ChangeEventArgs e) { projectPath = e.Value?.ToString() ?? ""; SelectDefaultProfile(); SelectDefaultFramework(); }
+
+    /// <summary>
+    /// A MAUI project lists several targets (Android, iOS, Mac Catalyst, Windows), and "dotnet run" won't guess.
+    /// Pick the one this computer can run: Mac Catalyst on a Mac, Windows on a PC.
+    /// Single-target projects keep "Project default".
+    /// </summary>
+    void SelectDefaultFramework()
+    {
+        framework = "";
+        var project = SelectedProject;
+        if (project is null || project.TargetFrameworks.Count < 2)
+        {
+            return;
+        }
+
+        string runsHere = "";
+        if (OperatingSystem.IsMacOS()) runsHere = "-maccatalyst";
+        if (OperatingSystem.IsWindows()) runsHere = "-windows";
+        if (runsHere.Length == 0)
+        {
+            return;
+        }
+
+        foreach (string tfm in project.TargetFrameworks)
+        {
+            if (tfm.Contains(runsHere, StringComparison.OrdinalIgnoreCase))
+            {
+                framework = tfm;
+                return;
+            }
+        }
+    }
     void SelectDefaultProfile()
     {
         profile = SelectedProject?.LaunchProfiles.FirstOrDefault(p => p.Name.Equals("http", StringComparison.OrdinalIgnoreCase))?.Name ?? SelectedProject?.LaunchProfiles.FirstOrDefault()?.Name ?? "";

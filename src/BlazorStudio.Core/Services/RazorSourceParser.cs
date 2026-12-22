@@ -77,7 +77,7 @@ public static class RazorSourceParser
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
         using var process = new Process
         {
-            StartInfo = new("dotnet")
+            StartInfo = new(DotNetCommand.Path)
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,

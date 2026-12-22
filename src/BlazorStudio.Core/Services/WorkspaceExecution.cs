@@ -186,7 +186,7 @@ public sealed partial class DotNetWorkspaceExecution : IWorkspaceExecution
 
     private static Process NewProcess(string directory, IEnumerable<string> args)
     {
-        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        var start = new ProcessStartInfo(DotNetCommand.Path) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var arg in args) start.ArgumentList.Add(arg);
         start.Environment["DOTNET_NOLOGO"] = "1";
         return new() { StartInfo = start };
